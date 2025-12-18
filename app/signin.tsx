@@ -1,5 +1,6 @@
 import {View, Text, TextInput,
-  Image, StyleSheet, TouchableOpacity} from 'react-native';
+  Image, StyleSheet, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useEffect } from 'react';
 import {useRouter} from 'expo-router';
 import { FontAwesome } from '@expo/vector-icons';
@@ -73,61 +74,72 @@ export default function Signin(){
    
   }
     return(
-        <View style={styles.container}>
-            <Image source={require("../assets/images/Component2.png")} style={styles.focuslogo} />
-            <Text style={styles.signtext}>Sign Into Your Account</Text>
-              
-          <View style={styles.textinputcontainer}>
-            {error ? <Text style={{ color: 'darkred'}}>{error}</Text> : null}
-        <View style={styles.firstinputcontainer}>
-            <FontAwesome name='envelope' size={13} color={'#007582ff'}  style={styles.icons}/>
-          <TextInput
-            style={styles.input}
-            placeholder="Email"
-            placeholderTextColor={'gray'}
-            value={email}
-            onChangeText={setEmail}
-          />
-          </View>
-          <View style={styles.secondinputcontainer}>
-            <FontAwesome name='lock' size={17} color={'#007582ff'} style={styles.icons} />
-          <TextInput
-            style={styles.input}
-            placeholder="Password"
-            placeholderTextColor={'gray'}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry={true}
-          />
-          </View>
-          </View>
-          <TouchableOpacity onPress={handlesignin} style={[styles.button, {backgroundColor: '#007582ff', borderColor: '#007582ff', }]}>
-            <Text style={styles.signin}>Sign In</Text>
-          </TouchableOpacity>
-          <Text style={{marginBottom: 30}}>Don't have an account? 
-            <TouchableOpacity onPress={handlesignup}>
-              <Text style={{color: '#007582ff', textDecorationLine: 'underline'}}> Sign Up</Text>
+      <SafeAreaView style={{ flex: 1, backgroundColor: 'white' }}>
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{ flex: 1 }}
+        >
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+            <ScrollView contentContainerStyle={styles.container}>
+              <Image source={require("../assets/images/Component2.png")} style={styles.focuslogo} />
+              <Text style={styles.signtext}>Sign Into Your Account</Text>
+                 
+            <View style={styles.textinputcontainer}>
+             
+              {error ? <Text style={{ color: 'darkred'}}>{error}</Text> : null}
+          <View style={styles.firstinputcontainer}>
+              <FontAwesome name='envelope' size={13} color={'#007582ff'}  style={styles.icons}/>
+            <TextInput
+              style={styles.input}
+              placeholder="Email"
+              placeholderTextColor={'gray'}
+              value={email}
+              onChangeText={setEmail}
+            />
+            </View>
+            <View style={styles.secondinputcontainer}>
+              <FontAwesome name='lock' size={17} color={'#007582ff'} style={styles.icons} />
+            <TextInput
+              style={styles.input}
+              placeholder="Password"
+              placeholderTextColor={'gray'}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={true}
+            />
+            </View>
+            </View>
+            <TouchableOpacity onPress={handlesignin} style={[styles.button, {backgroundColor: '#007582ff', borderColor: '#007582ff', }]}>
+              <Text style={styles.signin}>Sign In</Text>
             </TouchableOpacity>
-          </Text>
-          <TouchableOpacity onPress={handleguest}>
-            <Text style={{color: '#007582ff', textDecorationLine: 'underline'}}>
-              Continue as a Guest
+            <Text style={{marginBottom: 30}}>Don't have an account? 
+              <TouchableOpacity onPress={handlesignup}>
+                <Text style={{color: '#007582ff', textDecorationLine: 'underline', fontWeight: 'bold'}}> Sign Up</Text>
+              </TouchableOpacity>
             </Text>
-          </TouchableOpacity>
-          {/* <TouchableOpacity style={styles.google} onPress={handleGoogleSignIn}>
-            <FontAwesome name='google' size={21} color={'red'}/>
-            <Text style={styles.signin}>Sign In with Google</Text>
-          </TouchableOpacity> */}
-        </View>
+            <TouchableOpacity onPress={handleguest}>
+              <Text style={{color: '#007582ff', textDecorationLine: 'underline', fontWeight: 'bold'}}>
+                Continue as a Guest
+              </Text>
+            </TouchableOpacity>
+            {/* <TouchableOpacity style={styles.google} onPress={handleGoogleSignIn}>
+              <FontAwesome name='google' size={21} color={'red'}/>
+              <Text style={styles.signin}>Sign In with Google</Text>
+            </TouchableOpacity> */}
+          </ScrollView>
+          </TouchableWithoutFeedback>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
     );
 }
 
 const styles = StyleSheet.create({
     container: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: "center",
-    justifyContent: 'flex-start',
+    justifyContent: 'center',
     gap: 20,
+    marginBottom: 100
     },
     focuslogo: {
     width: "90%",
@@ -153,7 +165,7 @@ const styles = StyleSheet.create({
   },
   firstinputcontainer:{
         flexDirection: 'row',
-        borderWidth: 0.3,
+        borderWidth: 0.7,
         borderColor: "#19a0ae",
         alignItems: 'center',
         borderRadius: 10,
@@ -162,7 +174,7 @@ const styles = StyleSheet.create({
   },
   secondinputcontainer:{
         flexDirection: 'row',
-        borderWidth: 0.3,
+        borderWidth: 0.7,
         borderColor: "#19a0ae",
         alignItems: 'center',
         borderRadius: 10,

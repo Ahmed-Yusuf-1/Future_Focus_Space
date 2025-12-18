@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {auth} from '../../firebase/firebaseConfig';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'expo-router';
@@ -16,11 +17,11 @@ export default function MainScreen() {
         }
     }
     return (
-        <View style={styles.container}>
+        <SafeAreaView style={styles.container}>
             <TouchableOpacity style={styles.button} onPress={handlelogout}>
                 <Text style={styles.signin}>Log out</Text>
             </TouchableOpacity>
-        </View>
+        </SafeAreaView>
     );
 }
 
