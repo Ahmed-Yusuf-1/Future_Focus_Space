@@ -109,7 +109,7 @@ export default function Signin(){
             />
             </View>
             </View>
-            <TouchableOpacity onPress={handlesignin} style={[styles.button, {backgroundColor: '#007582ff', borderColor: '#007582ff', }]}>
+            <TouchableOpacity onPress={handlesignin} style={[styles.button, {backgroundColor: '#44cae2ff', borderColor: '#007582ff', }]}>
               <Text style={styles.signin}>Sign In</Text>
             </TouchableOpacity>
             <Text style={{marginBottom: 30}}>Don't have an account? 
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   firstinputcontainer:{
         flexDirection: 'row',
         borderWidth: 0.7,
-        borderColor: "#19a0ae",
+        borderColor: "#44cae2ff",
         alignItems: 'center',
         borderRadius: 10,
         backgroundColor: 'white',
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   secondinputcontainer:{
         flexDirection: 'row',
         borderWidth: 0.7,
-        borderColor: "#19a0ae",
+        borderColor: "#44cae2ff",
         alignItems: 'center',
         borderRadius: 10,
         backgroundColor: 'white'
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
     height: "4%",
   },
   signin: {
-    color: "white",
+    color: "black",
     fontWeight: "bold",
     fontSize: 20,
   },
