@@ -1,8 +1,27 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
+
+SplashScreen.preventAutoHideAsync();
 
 export default function Layout(){
+  const [loaded, error] = useFonts({
+    'SanMarinoBeach-2OOLW': require('../assets/fonts/SanMarinoBeach-2OOLW.ttf')
+  });
+
+  useEffect(() => {
+    if (loaded || error){
+      SplashScreen.hideAsync();
+    }
+  }, [loaded, error]);
+
+  if (!loaded && !error){
+    return null;
+  }
+
   return (
   <SafeAreaProvider>
     <Stack>
@@ -11,7 +30,7 @@ export default function Layout(){
       <Stack.Screen name='(tabs)'options={{headerShown: false}}/>
       <Stack.Screen name='activeRecall'options={{headerShown: false}}/>
     </Stack>
-    <StatusBar style="inverted" />
+    <StatusBar style="dark" />
   </SafeAreaProvider>
   );
 }

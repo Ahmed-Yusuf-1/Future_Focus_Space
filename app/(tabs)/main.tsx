@@ -56,7 +56,7 @@ export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonPr
           colors={['rgba(255, 255, 255, 0.36)', 'transparent']}
           style={styles.shine}
         />
-          <Text style={{ fontSize: 20, fontWeight: 'bold' }}>{title}</Text>
+          <Text style={{ fontSize: 20}}>{title}</Text>
           {children}
        </View>
     </Pressable>
@@ -103,8 +103,11 @@ const styles = StyleSheet.create({
         gap: 70
     },
     text: {
-        fontSize: 30,
-        fontWeight: 'bold',
+      textAlign: 'center',
+        fontSize: 62,
+        resizeMode: 'contain',
+        fontFamily: 'SanMarinoBeach-2OOLW',
+        color: 'rgba(41, 154, 173, 1)',
     },
     buttoncontainer: {
         gap: 30
