@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     width: '80%',
     height: '40%',
     resizeMode: 'contain',
-    opacity: .9,
+    opacity: .85,
   }
 
 })
