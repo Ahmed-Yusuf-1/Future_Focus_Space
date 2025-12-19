@@ -4,6 +4,7 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Image, Pressable, StyleProp, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import {useRouter} from 'expo-router';
 
 interface ThreeDButtonProps {
   title: string;
@@ -11,6 +12,7 @@ interface ThreeDButtonProps {
   onPress?: () => void;
   style?: StyleProp<ViewStyle>
 }
+
 
 export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonProps) => {
   const [isPressed, setIsPressed] = useState(false);
@@ -33,7 +35,7 @@ export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonPr
           borderRadius: 15,
           borderWidth: 0.5,
           backgroundColor: '#21c5e2ff', 
-          transform: [{ translateY: 6 }, {translateX: 2}] 
+          transform: [{ translateY: 6 }, {translateX: 3}] 
        }} />
        
        {/* 2. FACE LAYER (The Top) */}
@@ -46,15 +48,15 @@ export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonPr
           borderWidth: 0.5,
           justifyContent: 'center',
           alignItems: 'center',
-          transform: [{ translateY: isPressed ? 6 : 0 }, {translateX: isPressed ? 2 : 0}],
+          transform: [{ translateY: isPressed ? 6 : 0 }, {translateX: isPressed ? 3 : 0}],
           flexDirection: 'row-reverse', 
-          gap: 7
+          gap: 7,
        }}>
         <LinearGradient
           colors={['rgba(255, 255, 255, 0.36)', 'transparent']}
           style={styles.shine}
         />
-          <Text style={{ fontSize: 18, fontWeight: 'bold' }}>{title}</Text>
+          <Text style={{ fontSize: 20, fontWeight: 'bold' }}>{title}</Text>
           {children}
        </View>
     </Pressable>
@@ -63,13 +65,15 @@ export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonPr
 
 export default function Main() {
 
+  const router = useRouter();
+
     return (
         <View style={styles.container}>
             <Image source={require("../../assets/images/background.png")} style={styles.focuslogo} />
             <Text style={styles.text}>Study Methods</Text>
             <View style={styles.buttoncontainer}>
              
-            <ThreeDButton title="Active Recall" style={{width: 250, height: 60}}>
+            <ThreeDButton title="Active Recall" style={{width: 250, height: 60}} onPress={() => router.push('/activeRecall')}>
                 <MaterialCommunityIcons name="brain" size={24} color="black" />
             </ThreeDButton>
             
