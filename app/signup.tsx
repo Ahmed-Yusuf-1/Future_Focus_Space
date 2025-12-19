@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {auth} from '../firebase/firebaseConfig';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { emailregex, passwordregex } from '@/components/regex';
+import { ThreeDButton } from './(tabs)/main';
 
 export default function SignUp(){
 
@@ -46,13 +47,14 @@ export default function SignUp(){
         >
           <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
             <ScrollView contentContainerStyle={styles.container}>
-              <Image source={require("../assets/images/Component2.png")} style={styles.focuslogo} />
+              <Image source={require("../assets/images/background.png")} style={styles.focuslogo} />
+              <Image source={require("../assets/images/focus.png")} style={styles.focusspace} />
               <Text style={styles.signtext}>Sign up for a new account</Text>
             <View style={styles.textinputcontainer}>
 
               {error ? <Text style={{color: 'darkred'}}>{error}</Text> : null}
               <View style={styles.username}>
-                <FontAwesome name='user' size={17} color={'#007582ff'} style={styles.icons} />
+                <FontAwesome name='user' size={17}  style={styles.icons} />
                 <TextInput
                   style={styles.input}
                   placeholder="Full Name"
@@ -64,7 +66,7 @@ export default function SignUp(){
 
 
           <View style={styles.firstinputcontainer}>
-              <FontAwesome name='envelope' size={13} color={'#007582ff'}  style={styles.icons}/>
+              <FontAwesome name='envelope' size={13}   style={styles.icons}/>
             <TextInput
               style={styles.input}
               placeholder="Email"
@@ -74,7 +76,7 @@ export default function SignUp(){
             />
             </View>
             <View style={styles.secondinputcontainer}>
-              <FontAwesome name='lock' size={17} color={'#007582ff'} style={styles.icons} />
+              <FontAwesome name='lock' size={17}  style={styles.icons} />
             <TextInput
               style={styles.input}
               placeholder="Password"
@@ -87,9 +89,8 @@ export default function SignUp(){
             </View>
             <View style={styles.signcontainer}>
             <View style={styles.buttoncontainer}>
-            <TouchableOpacity style={styles.button} onPress={handleSignUp}>
-              <Text style={styles.signin}>Sign Up</Text>
-            </TouchableOpacity>
+            <ThreeDButton title="Sign Up" onPress={handleSignUp} style={{width: 180, height: 40}}>
+            </ThreeDButton>
             </View>
             </View>
           </ScrollView>
@@ -105,12 +106,6 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: 'flex-start',
         gap: 25
-    },
-    focuslogo: {
-    width: "90%",
-    height: undefined,
-    aspectRatio: 1,
-    resizeMode: "contain",
     },
      signtext: {
     fontSize: 30,
@@ -130,8 +125,8 @@ const styles = StyleSheet.create({
   },
   firstinputcontainer:{
         flexDirection: 'row',
-        borderWidth: 0.3,
-        borderColor: "#19a0ae",
+        borderWidth: 0.7,
+        borderColor: "black",
         alignItems: 'center',
         borderRadius: 10,
         backgroundColor: 'white',
@@ -139,8 +134,8 @@ const styles = StyleSheet.create({
   },
   secondinputcontainer:{
         flexDirection: 'row',
-        borderWidth: 0.3,
-        borderColor: "#19a0ae",
+        borderWidth: 0.7,
+        borderColor: "black",
         alignItems: 'center',
         borderRadius: 10,
         backgroundColor: 'white'
@@ -181,12 +176,25 @@ const styles = StyleSheet.create({
   username:{
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 0.3,
-    borderColor: "#19a0ae",
+    borderWidth: 0.7,
+    borderColor: "black",
     borderRadius: 10,
     backgroundColor: 'white',
     width: '100%',
     resizeMode: 'contain',
+
+  },
+  focuslogo: {
+    position: 'absolute',
+    width: "100%",
+    height: "100%",
+    opacity: 0.1,
+    },
+    focusspace: {
+    width: '80%',
+    height: '40%',
+    resizeMode: 'contain',
+    opacity: .9,
   }
 
 })

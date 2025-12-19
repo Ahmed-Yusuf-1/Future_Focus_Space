@@ -2,16 +2,28 @@ import React, {useState} from 'react';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Image, Pressable } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Image, Pressable, StyleProp, ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 
-const ThreeDButton = ({ children , title }: { title: string; children?: React.ReactNode }) => {
+interface ThreeDButtonProps {
+  title: string;
+  children?: React.ReactNode;
+  onPress?: () => void;
+  style?: StyleProp<ViewStyle>
+}
+
+export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonProps) => {
   const [isPressed, setIsPressed] = useState(false);
 
   return (
     <Pressable
       onPressIn={() => setIsPressed(true)}
       onPressOut={() => setIsPressed(false)}
-      style={{ height: 60, width: 250, marginTop: 20 }}
+      onPress={onPress}
+      style={[
+        style,
+    {  marginTop: 20}     
+  ]}
     >
        {/* 1. SHADOW LAYER (The Bottom) */}
        <View style={{ 
@@ -20,8 +32,8 @@ const ThreeDButton = ({ children , title }: { title: string; children?: React.Re
           height: '100%', 
           borderRadius: 15,
           borderWidth: 0.5,
-          backgroundColor: '#44cae2ff', 
-          transform: [{ translateY: 7 }, {translateX: 2}] 
+          backgroundColor: '#21c5e2ff', 
+          transform: [{ translateY: 6 }, {translateX: 2}] 
        }} />
        
        {/* 2. FACE LAYER (The Top) */}
@@ -34,10 +46,14 @@ const ThreeDButton = ({ children , title }: { title: string; children?: React.Re
           borderWidth: 0.5,
           justifyContent: 'center',
           alignItems: 'center',
-          transform: [{ translateY: isPressed ? 7 : 0 }, {translateX: isPressed ? 2 : 0}],
+          transform: [{ translateY: isPressed ? 6 : 0 }, {translateX: isPressed ? 2 : 0}],
           flexDirection: 'row-reverse', 
           gap: 7
        }}>
+        <LinearGradient
+          colors={['rgba(255, 255, 255, 0.36)', 'transparent']}
+          style={styles.shine}
+        />
           <Text style={{ fontSize: 18, fontWeight: 'bold' }}>{title}</Text>
           {children}
        </View>
@@ -49,22 +65,23 @@ export default function Main() {
 
     return (
         <View style={styles.container}>
+            <Image source={require("../../assets/images/background.png")} style={styles.focuslogo} />
             <Text style={styles.text}>Study Methods</Text>
             <View style={styles.buttoncontainer}>
              
-            <ThreeDButton title="Active Recall">
+            <ThreeDButton title="Active Recall" style={{width: 250, height: 60}}>
                 <MaterialCommunityIcons name="brain" size={24} color="black" />
             </ThreeDButton>
             
-            <ThreeDButton title="Pomodoro">
+            <ThreeDButton title="Pomodoro" style={{width: 250, height: 60}}>
                 <AntDesign name="field-time" size={24} color="black" />
             </ThreeDButton>
 
-            <ThreeDButton title="Space Repetition">
+            <ThreeDButton title="Space Repetition" style={{width: 250, height: 60}}>
                 <MaterialIcons name="event-repeat" size={24} color="black" />
             </ThreeDButton>
 
-            <ThreeDButton title="Chat with AI">
+            <ThreeDButton title="Study with AI" style={{width: 250, height: 60}}>
                 <MaterialIcons name="speaker-notes" size={24} color="black" />
             </ThreeDButton>
 
@@ -104,6 +121,17 @@ const styles = StyleSheet.create({
         height: 45,
         gap: 10,
     },
-    buttoncontain: {
-    }
+    shine: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '60%',
+  },
+  focuslogo: {
+    position: 'absolute',
+    width: "100%",
+    height: "100%",
+    opacity: 0.1,
+    },
 });

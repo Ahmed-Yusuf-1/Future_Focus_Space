@@ -8,6 +8,7 @@ import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithCredential } 
 import{ auth} from '../firebase/firebaseConfig';
 import { emailregex, passwordregex } from '@/components/regex';
 import {useAuthRequest} from 'expo-auth-session/providers/google';
+import { ThreeDButton } from './(tabs)/main';
 
 export default function Signin(){
   const [password, setPassword] = useState<string>("");
@@ -81,14 +82,16 @@ export default function Signin(){
         >
           <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
             <ScrollView contentContainerStyle={styles.container}>
-              <Image source={require("../assets/images/Component2.png")} style={styles.focuslogo} />
+              
+              <Image source={require("../assets/images/background.png")} style={styles.focuslogo} />
+              <Image source={require("../assets/images/focus.png")} style={styles.focusspace} />
               <Text style={styles.signtext}>Sign Into Your Account</Text>
                  
             <View style={styles.textinputcontainer}>
              
               {error ? <Text style={{ color: 'darkred'}}>{error}</Text> : null}
           <View style={styles.firstinputcontainer}>
-              <FontAwesome name='envelope' size={13} color={'#007582ff'}  style={styles.icons}/>
+              <FontAwesome name='envelope' size={13}   style={styles.icons}/>
             <TextInput
               style={styles.input}
               placeholder="Email"
@@ -98,7 +101,7 @@ export default function Signin(){
             />
             </View>
             <View style={styles.secondinputcontainer}>
-              <FontAwesome name='lock' size={17} color={'#007582ff'} style={styles.icons} />
+              <FontAwesome name='lock' size={17}  style={styles.icons} />
             <TextInput
               style={styles.input}
               placeholder="Password"
@@ -109,16 +112,20 @@ export default function Signin(){
             />
             </View>
             </View>
-            <TouchableOpacity onPress={handlesignin} style={[styles.button, {backgroundColor: '#44cae2ff', borderColor: '#007582ff', }]}>
-              <Text style={styles.signin}>Sign In</Text>
-            </TouchableOpacity>
-            <Text style={{marginBottom: 30}}>Don't have an account? 
+            <View >
+              <ThreeDButton title="Sign In" onPress={handlesignin} style={{width: 180, height: 40}}>
+              </ThreeDButton>
+            </View>
+            
+            
+            
+            <Text style={{marginBottom: 30, fontSize: 16}}>Don't have an account? 
               <TouchableOpacity onPress={handlesignup}>
-                <Text style={{color: '#007582ff', textDecorationLine: 'underline', fontWeight: 'bold'}}> Sign Up</Text>
+                <Text style={{color: '#007582ff', textDecorationLine: 'underline', fontWeight: 'bold', fontSize:16}}> Sign Up</Text>
               </TouchableOpacity>
             </Text>
             <TouchableOpacity onPress={handleguest}>
-              <Text style={{color: '#007582ff', textDecorationLine: 'underline', fontWeight: 'bold'}}>
+              <Text style={{color: '#007582ff', textDecorationLine: 'underline', fontWeight: 'bold', fontSize:17}}>
                 Continue as a Guest
               </Text>
             </TouchableOpacity>
@@ -138,14 +145,14 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: "center",
     justifyContent: 'center',
-    gap: 20,
+    gap: 30,
     marginBottom: 100
     },
     focuslogo: {
-    width: "90%",
-    height: undefined,
-    aspectRatio: 1,
-    resizeMode: "contain",
+    position: 'absolute',
+    width: "100%",
+    height: "115%",
+    opacity: 0.1,
     },
      signtext: {
     fontSize: 30,
@@ -154,7 +161,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
      },
      textinputcontainer:{
-        width: '70%',
+        width: '80%',
         gap: 10,
      },
      input: {
@@ -166,7 +173,7 @@ const styles = StyleSheet.create({
   firstinputcontainer:{
         flexDirection: 'row',
         borderWidth: 0.7,
-        borderColor: "#44cae2ff",
+        borderColor: "#000000ff",
         alignItems: 'center',
         borderRadius: 10,
         backgroundColor: 'white',
@@ -175,7 +182,7 @@ const styles = StyleSheet.create({
   secondinputcontainer:{
         flexDirection: 'row',
         borderWidth: 0.7,
-        borderColor: "#44cae2ff",
+        borderColor: "#000000ff",
         alignItems: 'center',
         borderRadius: 10,
         backgroundColor: 'white'
@@ -218,5 +225,11 @@ const styles = StyleSheet.create({
     height: '5%',
     marginTop: 50
   }, 
+  focusspace: {
+    width: '80%',
+    height: '40%',
+    resizeMode: 'contain',
+    opacity: .9,
+  }
 
 })
