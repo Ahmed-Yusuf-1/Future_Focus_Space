@@ -7,6 +7,7 @@ export default function ActiveRecall(){
     const [prompt, setPrompt] = useState('');
     const [step, setStep] = useState(0);
     const [error, setError] = useState('');
+    const [question, setQuestion] = useState(["what is Javascript", "what is === used for?"]);
 
     const handleGenerate = () =>{
         if (prompt != null && prompt.length > 0){
@@ -29,22 +30,27 @@ export default function ActiveRecall(){
     return(
     <View style={styles.container}>
         <Image source={require("../assets/images/background.png")} style={styles.focuslogo} />
-        {error? <Text style={{color: 'darkred'}}>{error}</Text> : null}
+        
         {step === 0 && (
+            <View style={styles.quizContainer}>
+            <Text style={styles.text}>Topic</Text>
+            {error? <Text style={{color: 'darkred'}}>{error}</Text> : null}
             <TextInput
         style={styles.input}
             placeholder='Enter topic here'
             value={prompt}
             onChangeText={setPrompt}
         />
-        ) }
-        {step === 0 && (
+
         <ThreeDButton title='Generate' style={{width: 130, height: 35}} onPress={handleGenerate}>
         </ThreeDButton>
-        )
-        }
+            </View>
+            
+        )}
         
-        <View style={{ gap: 40, alignItems: 'center'}}>
+
+        
+        <View style={{ gap: 40, alignItems: 'center', width:'100%'}}>
         {step === 1 && (
             <Text style={styles.text}>{prompt}</Text>
         )}
@@ -65,21 +71,13 @@ export default function ActiveRecall(){
         </View>
         </View>
         {step === 2 && (
-            <Text style={styles.text}>{prompt}</Text>
-        )}
-        {step === 2 && (
-            <Text>What is Javascript? </Text>
-        )}
-        {step === 2 && (
-            <TextInput
-                style={styles.input}
-                placeholder='Input answer here'
-            />
-        )}
-        {step === 2 && (
-            <ThreeDButton title='Submit' style={{width: 130, height: 35}} >
-        </ThreeDButton>
-        )}
+    <View style={styles.quizContainer}>
+        <Text style={styles.text}>{prompt}</Text>
+        <Text>{question[0]}</Text> 
+        <TextInput style={styles.input} placeholder='Input answer here' />
+        <ThreeDButton title='Submit' onPress={() => setStep(3)} style={{width: 100, height: 30}} />
+    </View>
+)}
         
     </View>
     );
@@ -101,7 +99,7 @@ const styles = StyleSheet.create({
     input: {
     backgroundColor: "white",
     borderRadius: 9,
-    width: "70%",
+    width: "100%",
     color: 'black',
     borderWidth: .3,
     textAlign: 'center'
@@ -111,7 +109,16 @@ const styles = StyleSheet.create({
         textDecorationLine: 'underline',
         fontSize: 40,
         resizeMode: 'contain',
+        width: '100%',
         fontFamily: 'SanMarinoBeach-2OOLW',
-        color: 'rgba(41, 154, 173, 1)',
+        color: 'rgba(0, 0, 0, 1)',
     },
+    quizContainer:{
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: 15,
+        width: "50%",
+        height: "50%"  
+
+    }
 })
