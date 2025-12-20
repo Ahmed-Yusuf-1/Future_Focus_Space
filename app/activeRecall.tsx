@@ -5,28 +5,32 @@ import { ThreeDButton } from './(tabs)/main';
 
 export default function ActiveRecall(){
     const [prompt, setPrompt] = useState('');
-    const [flip, setFlip] = useState<Boolean>(false);
+    const [step, setStep] = useState(0);
     const [error, setError] = useState('');
 
     const handleGenerate = () =>{
         if (prompt != null && prompt.length > 0){
             setPrompt(prompt)
-            setFlip(true)
+            setStep(1)
             setError('')
         } else {
             setError("Please Enter Topic")
         }
-    }
+    };
     const handlerestart = () =>{
         setPrompt('')
-        setFlip(false)
+        setStep(0)
         setError('')
-    }
+    };
+
+    const handlenext= () =>{
+        setStep(2)
+    };
     return(
     <View style={styles.container}>
         <Image source={require("../assets/images/background.png")} style={styles.focuslogo} />
         {error? <Text style={{color: 'darkred'}}>{error}</Text> : null}
-        {!flip && (
+        {step === 0 && (
             <TextInput
         style={styles.input}
             placeholder='Enter topic here'
@@ -34,32 +38,48 @@ export default function ActiveRecall(){
             onChangeText={setPrompt}
         />
         ) }
-        {!flip && (
+        {step === 0 && (
         <ThreeDButton title='Generate' style={{width: 130, height: 35}} onPress={handleGenerate}>
         </ThreeDButton>
         )
         }
         
         <View style={{ gap: 40, alignItems: 'center'}}>
-        {flip && (
+        {step === 1 && (
             <Text style={styles.text}>{prompt}</Text>
         )}
-        {flip && (
+        {step === 1 && (
             <Text style={{textAlign: 'center', fontSize: 20}}>   at TypeScriptParserMixin.parseMaybeAssignAllowIn (C:\Users\ahned\Documents\GitHub\Future_Focus_Space\node_modules\@babel\parser\lib\index.js:10804:17)
     at TypeScriptParserts (C:\Users\ahn@babel\parser\lib\index.js:9857:18)
  ERROR  SyntaxError: C:\Users\ahned\Documents\GitHub\Future_Focus_Space\app\activeRecall.tsx: Unexpected token, expected "," (44:8)</Text>
         )}
         <View style={{flexDirection: 'row', gap: 50}}>
-            {flip && (
+            {step === 1 && (
             <ThreeDButton title='Restart' style={{width: 150, height: 40}} onPress={handlerestart}>
         </ThreeDButton>
         )}
-        {flip && (
-            <ThreeDButton title='Next' style={{width: 150, height: 40}} >
+        {step === 1 && (
+            <ThreeDButton title='Next' style={{width: 150, height: 40}} onPress={handlenext}>
         </ThreeDButton>
         )}
         </View>
         </View>
+        {step === 2 && (
+            <Text style={styles.text}>{prompt}</Text>
+        )}
+        {step === 2 && (
+            <Text>What is Javascript? </Text>
+        )}
+        {step === 2 && (
+            <TextInput
+                style={styles.input}
+                placeholder='Input answer here'
+            />
+        )}
+        {step === 2 && (
+            <ThreeDButton title='Submit' style={{width: 130, height: 35}} >
+        </ThreeDButton>
+        )}
         
     </View>
     );
