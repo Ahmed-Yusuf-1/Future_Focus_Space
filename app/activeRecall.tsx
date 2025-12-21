@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
-import {Text, View, Image, StyleSheet, TextInput} from 'react-native';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import {Text, View, Image, StyleSheet, TextInput, Touchable, TouchableOpacity, ScrollView} from 'react-native';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { ThreeDButton } from './(tabs)/main';
 
 export default function ActiveRecall(){
@@ -33,7 +33,17 @@ export default function ActiveRecall(){
         
         {step === 0 && (
             <View style={styles.quizContainer}>
-            <Text style={styles.text}>Topic</Text>
+                
+                <View style={styles.board}>
+                    <ScrollView>
+                <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>
+                    Most students study by input: reading, highlighting, or watching videos. Active recall flips the script to output.
+                </Text>
+                <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>Instead of trying to put information into your brain, you are practicing the act of pulling information out of your brain. This "retrieval effort" creates stronger neural pathways, making the information much harder to forget.
+                </Text>
+                    </ScrollView>
+                </View>
+            
             {error? <Text style={{color: 'darkred'}}>{error}</Text> : null}
             <TextInput
         style={styles.input}
@@ -48,33 +58,34 @@ export default function ActiveRecall(){
         )}
         
 
-        
-        <View style={{ gap: 40, alignItems: 'center', width:'100%'}}>
         {step === 1 && (
-            <Text style={styles.text}>{prompt}</Text>
+            <View style={{gap: 30}}>
+                <View style={{gap: 30}}>
+                    <Text style={styles.text}>{prompt}</Text>
+                    <Text style={{textAlign: 'center', fontSize: 20}}>   at TypeScriptParserMixin.parseMaybeAssignAllowIn (C:\Users\ahned\Documents\GitHub\Future_Focus_Space\node_modules\@babel\parser\lib\index.js:10804:17)
+        at TypeScriptParserts (C:\Users\ahn@babel\parser\lib\index.js:9857:18)
+    ERROR  SyntaxError: C:\Users\ahned\Documents\GitHub\Future_Focus_Space\app\activeRecall.tsx: Unexpected token, expected "," (44:8)</Text>
+                </View>
+                <View style={{flexDirection: 'row', gap: 60, justifyContent: 'center'}}>
+                    <ThreeDButton title='Restart' style={{width: 150, height: 40}} onPress={handlerestart}>
+            </ThreeDButton>
+                <ThreeDButton title='Next' style={{width: 150, height: 40}} onPress={handlenext}>
+            </ThreeDButton>
+                </View>
+
+            </View>
+
+            
         )}
-        {step === 1 && (
-            <Text style={{textAlign: 'center', fontSize: 20}}>   at TypeScriptParserMixin.parseMaybeAssignAllowIn (C:\Users\ahned\Documents\GitHub\Future_Focus_Space\node_modules\@babel\parser\lib\index.js:10804:17)
-    at TypeScriptParserts (C:\Users\ahn@babel\parser\lib\index.js:9857:18)
- ERROR  SyntaxError: C:\Users\ahned\Documents\GitHub\Future_Focus_Space\app\activeRecall.tsx: Unexpected token, expected "," (44:8)</Text>
-        )}
-        <View style={{flexDirection: 'row', gap: 50}}>
-            {step === 1 && (
-            <ThreeDButton title='Restart' style={{width: 150, height: 40}} onPress={handlerestart}>
-        </ThreeDButton>
-        )}
-        {step === 1 && (
-            <ThreeDButton title='Next' style={{width: 150, height: 40}} onPress={handlenext}>
-        </ThreeDButton>
-        )}
-        </View>
-        </View>
+            
+
+            
 
         {step === 2 && (
     <View style={styles.quizContainer}>
         <Text style={styles.text}>{prompt}</Text>
-        <Text>{question[0]}</Text> 
-        <TextInput style={styles.input} placeholder='Input answer here' />
+        <Text style={{ fontSize: 20}}>Question: {question[0]}</Text> 
+        <TextInput style={styles.input} placeholder='Answer here' />
         <ThreeDButton title='Submit' onPress={() => setStep(3)} style={{width: 100, height: 30}} />
     </View>
 )}
@@ -107,18 +118,31 @@ const styles = StyleSheet.create({
     text: {
         textAlign: 'center',
         textDecorationLine: 'underline',
-        fontSize: 40,
+        fontSize: 30,
         resizeMode: 'contain',
         width: '100%',
-        fontFamily: 'SanMarinoBeach-2OOLW',
+        fontFamily: 'KGBrokenVesselsSketch',
         color: 'rgba(0, 0, 0, 1)',
     },
     quizContainer:{
         justifyContent: 'center',
         alignItems: 'center',
-        gap: 15,
+        gap: 35,
         width: "50%",
         height: "50%"  
 
+    },
+    board:{
+        borderWidth: 7,
+        borderColor: '#5a5755ff',
+        borderRadius: 8,
+        width: '180%',
+        height: '50%',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 15,
+        backgroundColor: 'white',
+        
+        
     }
 })
