@@ -45,7 +45,6 @@ export default function ActiveRecall(){
         <ThreeDButton title='Generate' style={{width: 130, height: 35}} onPress={handleGenerate}>
         </ThreeDButton>
             </View>
-            
         )}
         
 
@@ -70,6 +69,7 @@ export default function ActiveRecall(){
         )}
         </View>
         </View>
+
         {step === 2 && (
     <View style={styles.quizContainer}>
         <Text style={styles.text}>{prompt}</Text>
