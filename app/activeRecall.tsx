@@ -89,6 +89,12 @@ export default function ActiveRecall(){
         <ThreeDButton title='Submit' onPress={() => setStep(3)} style={{width: 100, height: 30}} />
     </View>
 )}
+
+{step === 3 && (
+        <View>
+            
+        </View>
+    )}
         
     </View>
     );

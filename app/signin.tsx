@@ -85,7 +85,7 @@ export default function Signin(){
               
               <Image source={require("../assets/images/background.png")} style={styles.focuslogo} />
               <Image source={require("../assets/images/focus.png")} style={styles.focusspace} />
-              <Text style={styles.signtext}>Sign In</Text>
+              <Text style={styles.signtext}>Sign Into Your Account</Text>
                  
             <View style={styles.textinputcontainer}>
              
