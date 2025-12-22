@@ -70,7 +70,7 @@ export default function Main() {
     return (
         <View style={styles.container}>
             <Image source={require("../../assets/images/background.png")} style={styles.focuslogo} />
-            <Text style={styles.text}>Study Methods</Text>
+            <Text style={styles.text}>Study Methods for new studies</Text>
             <View style={styles.buttoncontainer}>
              
             <ThreeDButton title="Active Recall" style={{width: 250, height: 60}} onPress={() => router.push('/activeRecall')}>
