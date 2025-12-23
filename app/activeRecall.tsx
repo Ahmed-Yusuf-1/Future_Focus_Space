@@ -7,7 +7,7 @@ export default function ActiveRecall(){
     const [prompt, setPrompt] = useState('');
     const [step, setStep] = useState(0);
     const [error, setError] = useState('');
-    const [question, setQuestion] = useState(["what is Javascript", "what is === used for?"]);
+    const [question, setQuestion] = useState(["What is Javascript", "What is === used for?"]);
 
     const handleGenerate = () =>{
         if (prompt != null && prompt.length > 0){
@@ -62,9 +62,12 @@ export default function ActiveRecall(){
             <View style={{gap: 30}}>
                 <View style={{gap: 30}}>
                     <Text style={styles.text}>{prompt}</Text>
-                    <Text style={{textAlign: 'center', fontSize: 20}}>   at TypeScriptParserMixin.parseMaybeAssignAllowIn (C:\Users\ahned\Documents\GitHub\Future_Focus_Space\node_modules\@babel\parser\lib\index.js:10804:17)
+                    <View  style={styles.board2}>
+                        <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>   at TypeScriptParserMixin.parseMaybeAssignAllowIn (C:\Users\ahned\Documents\GitHub\Future_Focus_Space\node_modules\@babel\parser\lib\index.js:10804:17)
         at TypeScriptParserts (C:\Users\ahn@babel\parser\lib\index.js:9857:18)
     ERROR  SyntaxError: C:\Users\ahned\Documents\GitHub\Future_Focus_Space\app\activeRecall.tsx: Unexpected token, expected "," (44:8)</Text>
+                    </View>
+                    
                 </View>
                 <View style={{flexDirection: 'row', gap: 60, justifyContent: 'center'}}>
                     <ThreeDButton title='Restart' style={{width: 150, height: 40}} onPress={handlerestart}>
@@ -148,7 +151,16 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         padding: 15,
         backgroundColor: 'white',
-        
-        
+    },
+    board2:{
+        borderWidth: 7,
+        borderColor: '#5a5755ff',
+        borderRadius: 8,
+        width: '95%',
+        height: '50%',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 15,
+        backgroundColor: 'white',
     }
 })
