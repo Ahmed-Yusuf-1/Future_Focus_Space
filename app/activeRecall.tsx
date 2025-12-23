@@ -60,12 +60,14 @@ export default function ActiveRecall(){
 
         {step === 1 && (
             <View style={{ justifyContent: 'center', alignItems: 'center'}}>
-                <View style={{gap: 30}}>
+                <View style={{gap: 30, justifyContent: 'center', alignItems: 'center'}}>
                     <Text style={styles.text}>{prompt}</Text>
                     <View  style={styles.board2}>
+                        <ScrollView>
                         <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>   at TypeScriptParserMixin.parseMaybeAssignAllowIn (C:\Users\ahned\Documents\GitHub\Future_Focus_Space\node_modules\@babel\parser\lib\index.js:10804:17)
         at TypeScriptParserts (C:\Users\ahn@babel\parser\lib\index.js:9857:18)
     ERROR  SyntaxError: C:\Users\ahned\Documents\GitHub\Future_Focus_Space\app\activeRecall.tsx: Unexpected token, expected "," (44:8)</Text>
+    </ScrollView>
                     </View>
                     
                 </View>
