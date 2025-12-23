@@ -59,7 +59,7 @@ export default function ActiveRecall(){
         
 
         {step === 1 && (
-            <View style={{gap: 30}}>
+            <View style={{ justifyContent: 'center', alignItems: 'center'}}>
                 <View style={{gap: 30}}>
                     <Text style={styles.text}>{prompt}</Text>
                     <View  style={styles.board2}>
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
         borderColor: '#5a5755ff',
         borderRadius: 8,
         width: '95%',
-        height: '50%',
+        height: '55%',
         justifyContent: 'center',
         alignItems: 'center',
         padding: 15,
