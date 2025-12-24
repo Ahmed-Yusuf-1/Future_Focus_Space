@@ -90,7 +90,7 @@ export default function ActiveRecall(){
             <View style={styles.boardview}>
                 <View style={styles.board}>
                     <ScrollView>
-                        <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline', color: 'darkred'}}>
+                        <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline', color: 'rgba(41, 154, 173, 1)'}}>
                    What is Active Recall?
                 </Text>
                 <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>
@@ -129,7 +129,7 @@ export default function ActiveRecall(){
             <View style={styles.step0container} >
                 
                 <View style={styles.boardview}>
-                    <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline'}}>{prompt}</Text>
+                    <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline', color: 'rgba(41, 154, 173, 1)'}}>Summary for {prompt}</Text>
                     <View  style={styles.board}>
                         
                         <ScrollView>
@@ -155,7 +155,7 @@ export default function ActiveRecall(){
         {step === 2 && (
     <View style={styles.quizContainer}>
         
-        <Text style={styles.text}>{prompt}</Text>
+        <Text style={styles.text}>Quiz</Text>
         <Text style={{ fontSize: 20, fontWeight: 'bold'}}>Question: {question[currentQuestionIndex]}</Text> 
         <View style={styles.inputcontainer}><TextInput value={answer} onChangeText={setAnswer} style={styles.input} placeholder='Answer here' /></View>
         {error? <Text style={{color: 'darkred'}}>{error}</Text> : null }
@@ -170,7 +170,7 @@ export default function ActiveRecall(){
                     <ScrollView>
                     <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Now Try to explain PROMPT , in your own words, just like you're teaching someone that is new to PROMPT</Text>
                     <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Make the explanation at least 1 minute long</Text>
-                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'darkred'}}>Press The Start Button to Begin</Text>
+                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'rgba(41, 154, 173, 1)'}}>Press The Start Button to Begin</Text>
                     </ScrollView>
                 </View>
 
@@ -222,7 +222,8 @@ const styles = StyleSheet.create({
         resizeMode: 'contain',
         width: '100%',
         fontFamily: 'KGBrokenVesselsSketch',
-        color: 'rgba(0, 0, 0, 1)',
+        color: 'rgba(41, 154, 173, 1)',
+        
     },
     contain:{
         width: '50%',
@@ -263,6 +264,6 @@ const styles = StyleSheet.create({
     movingdots: {
         fontFamily: 'KGBrokenVesselsSketch',
         fontSize: 50,
-
+        color:'rgba(41, 154, 173, 1)'
     }
 })
