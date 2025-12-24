@@ -32,10 +32,10 @@ export default function ActiveRecall(){
     };
 
     const handlequestion = () => {
+        if(answer != null && answer.length > 0){
         setAnswerList(prev => [...prev, answer]);
 
         setAnswer('')
-
         if(currentQuestionIndex < question.length - 1){
             setCurrentQuestionIndex(currentQuestionIndex + 1 )
             
@@ -43,15 +43,22 @@ export default function ActiveRecall(){
             setStep(3)
         }
     }
+        else {
+            setError("Please Enter Answer")
+        }
+    }
+
+    
     return(
     <View style={styles.container}>
+        
         <Image source={require("../assets/images/background.png")} style={styles.focuslogo} />
         {step === 0 && (
             <View style={styles.step0container}>
             <View style={styles.boardview}>
                 <View style={styles.board}>
                     <ScrollView>
-                        <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline'}}>
+                        <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline', color: 'darkred'}}>
                    What is Active Recall?
                 </Text>
                 <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>
@@ -122,6 +129,7 @@ export default function ActiveRecall(){
         <Text style={styles.text}>{prompt}</Text>
         <Text style={{ fontSize: 20, fontWeight: 'bold'}}>Question: {question[currentQuestionIndex]}</Text> 
         <View style={styles.inputcontainer}><TextInput value={answer} onChangeText={setAnswer} style={styles.input} placeholder='Answer here' /></View>
+        {error? <Text style={{color: 'darkred'}}>{error}</Text> : null }
         <ThreeDButton title='Submit' onPress={handlequestion} style={{width: 100, height: 30}} />
     </View>
 )}
