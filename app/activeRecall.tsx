@@ -1,5 +1,5 @@
-import React, {useState} from 'react';
-import {Text, View, Image, StyleSheet, TextInput, Touchable, TouchableOpacity, ScrollView} from 'react-native';
+import React, {useState, useRef, useEffect} from 'react';
+import {Text, View, Image, StyleSheet, TextInput, Touchable, TouchableOpacity, ScrollView, Animated, Easing} from 'react-native';
 import { ThreeDButton } from './(tabs)/main';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -12,6 +12,38 @@ export default function ActiveRecall(){
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
     const [question, setQuestion] = useState(["What is Javascript", "What is === used for?"]);
 
+    const dot1 = useRef(new Animated.Value(0)).current;
+    const dot2 = useRef(new Animated.Value(0)).current;
+    const dot3 = useRef(new Animated.Value(0)).current;
+    
+    useEffect(() => {
+  if (step === 4) {
+    // Function to create a single 'up and down' movement for one dot
+    const createBouncyAnimation = (value: Animated.Value): Animated.CompositeAnimation => {
+      return Animated.sequence([
+        Animated.timing(value, {
+          toValue: -15, // Move UP 15 pixels
+          duration: 400,
+          useNativeDriver: true,
+        }),
+        Animated.timing(value, {
+          toValue: 0, // Move back DOWN to original position
+          duration: 400,
+          useNativeDriver: true,
+        }),
+      ]);
+    };
+
+    // Run the animations in a staggered loop
+    Animated.loop(
+      Animated.stagger(150, [
+        createBouncyAnimation(dot1),
+        createBouncyAnimation(dot2),
+        createBouncyAnimation(dot3),
+      ])
+    ).start();
+  }
+}, [step]); // Only re-run if 'step' changes
     const handleGenerate = () =>{
         if (prompt != null && prompt.length > 0){
             setPrompt(prompt)
@@ -152,12 +184,13 @@ export default function ActiveRecall(){
     )}
 
     {step === 4 && (
-        <View style={styles.step0container}>
-            <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 50}}>. . .</Text>
-        </View>
-    )
-
-    }
+  <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 15 }}>
+    <Text style={styles.movingdots}>Explain</Text>
+    <Animated.Text style={[styles.movingdots, { transform: [{ translateY: dot1 }] }]}>.</Animated.Text>
+    <Animated.Text style={[styles.movingdots, { transform: [{ translateY: dot2 }] }]}>.</Animated.Text>
+    <Animated.Text style={[styles.movingdots, { transform: [{ translateY: dot3 }] }]}>.</Animated.Text>
+  </View>
+)}
         
     </View>
     );
@@ -226,5 +259,10 @@ const styles = StyleSheet.create({
     },
     inputcontainer:{
         width: "60%"
+    },
+    movingdots: {
+        fontFamily: 'KGBrokenVesselsSketch',
+        fontSize: 50,
+
     }
 })
