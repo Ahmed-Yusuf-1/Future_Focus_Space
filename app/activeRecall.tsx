@@ -112,9 +112,10 @@ export default function ActiveRecall(){
 
         {step === 2 && (
     <View style={styles.quizContainer}>
+        
         <Text style={styles.text}>{prompt}</Text>
-        <Text style={{ fontSize: 20}}>Question: {question[currentQuestionIndex]}</Text> 
-        <TextInput style={styles.input} placeholder='Answer here' />
+        <Text style={{ fontSize: 20, fontWeight: 'bold'}}>Question: {question[currentQuestionIndex]}</Text> 
+        <View style={styles.inputcontainer}><TextInput style={styles.input} placeholder='Answer here' /></View>
         <ThreeDButton title='Submit' onPress={handlequestion} style={{width: 100, height: 30}} />
     </View>
 )}
@@ -187,6 +188,10 @@ const styles = StyleSheet.create({
         backgroundColor: 'white',
     },
     quizContainer:{
-        
+        alignItems: 'center',
+        gap: 20,
+    },
+    inputcontainer:{
+        width: "60%"
     }
 })
