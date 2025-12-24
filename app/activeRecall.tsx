@@ -7,7 +7,8 @@ export default function ActiveRecall(){
     const [prompt, setPrompt] = useState('');
     const [step, setStep] = useState(0);
     const [error, setError] = useState('');
-    const [answer, setAnswer] = useState([]);
+    const [answer, setAnswer] = useState('');
+    const [answerlist, setAnswerList] = useState<string[]>([])
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
     const [question, setQuestion] = useState(["What is Javascript", "What is === used for?"]);
 
@@ -31,8 +32,13 @@ export default function ActiveRecall(){
     };
 
     const handlequestion = () => {
+        setAnswerList(prev => [...prev, answer]);
+
+        setAnswer('')
+
         if(currentQuestionIndex < question.length - 1){
             setCurrentQuestionIndex(currentQuestionIndex + 1 )
+            
         } else {
             setStep(3)
         }
@@ -115,7 +121,7 @@ export default function ActiveRecall(){
         
         <Text style={styles.text}>{prompt}</Text>
         <Text style={{ fontSize: 20, fontWeight: 'bold'}}>Question: {question[currentQuestionIndex]}</Text> 
-        <View style={styles.inputcontainer}><TextInput style={styles.input} placeholder='Answer here' /></View>
+        <View style={styles.inputcontainer}><TextInput value={answer} onChangeText={setAnswer} style={styles.input} placeholder='Answer here' /></View>
         <ThreeDButton title='Submit' onPress={handlequestion} style={{width: 100, height: 30}} />
     </View>
 )}
