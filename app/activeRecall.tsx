@@ -1,7 +1,7 @@
 import React, {useState} from 'react';
 import {Text, View, Image, StyleSheet, TextInput, Touchable, TouchableOpacity, ScrollView} from 'react-native';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { ThreeDButton } from './(tabs)/main';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 export default function ActiveRecall(){
     const [prompt, setPrompt] = useState('');
@@ -119,9 +119,6 @@ export default function ActiveRecall(){
 
             
         )}
-            
-
-            
 
         {step === 2 && (
     <View style={styles.quizContainer}>
@@ -135,8 +132,22 @@ export default function ActiveRecall(){
 )}
 
 {step === 3 && (
-        <View>
-            
+        <View style={styles.step0container}>
+            <View style={styles.boardview}>
+                <View style={styles.board}>
+                    <ScrollView>
+                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Now Try to explain PROMPT , in your own words, just like you're teaching someone that is new to PROMPT</Text>
+                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Make the explanation at least 1 minute long</Text>
+                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'darkred'}}>Press The Start Button to Begin</Text>
+                    </ScrollView>
+                </View>
+
+            </View>
+            <View style={{ height: "50%"}}>
+                <ThreeDButton title='Start' style={{width: 130, height: 40}} >
+                <Ionicons name="chatbubble-ellipses-outline" size={24} color="black" />
+                 </ThreeDButton>
+            </View>
         </View>
     )}
         
