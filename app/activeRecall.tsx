@@ -81,9 +81,9 @@ export default function ActiveRecall(){
 
 
         {step === 1 && (
-            <View style={{gap: 30, justifyContent: 'center', alignItems: 'center'}}>
-                <View style={{gap: 35, justifyContent: 'center', alignItems: 'center', height: '50%'}}>
-                    <View  style={styles.board2}>
+            <View >
+                <View style={styles.boardview}>
+                    <View  style={styles.board}>
                         <ScrollView>
                         <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>   at TypeScriptParserMixin.parseMaybeAssignAllowIn (C:\Users\ahned\Documents\GitHub\Future_Focus_Space\node_modules\@babel\parser\lib\index.js:10804:17)
         at TypeScriptParserts (C:\Users\ahn@babel\parser\lib\index.js:9857:18)
@@ -129,6 +129,7 @@ export default function ActiveRecall(){
 const styles = StyleSheet.create({
     container:{
         flex: 1,
+        justifyContent: 'center',
     },
     focuslogo: {
     position: 'absolute',
@@ -157,19 +158,20 @@ const styles = StyleSheet.create({
         width: '50%',
         height: '50%',
         gap: 15,
+        alignItems: 'center'
 
     },
 
     step0container:{
-        flex: 1,
+        alignItems:'center',
         justifyContent: 'center',
-        alignItems: 'center',
-        gap: 50
+        gap:50,
+        marginTop: 100
 
     },
     boardview:{
-        height: '20%',
-        aspectRatio: 2,
+        height: '30%',
+        width: '95%'
 
     },
 
@@ -177,18 +179,7 @@ const styles = StyleSheet.create({
         borderWidth: 7,
         borderColor: '#5a5755ff',
         borderRadius: 8,
-        padding: 15,
+        padding: 10,
         backgroundColor: 'white',
     },
-    boar:{
-        flex: 1,
-        aspectRatio: 1.4,
-        borderWidth: 7,
-        borderColor: '#5a5755ff',
-        borderRadius: 8,
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: 15,
-        backgroundColor: 'white',
-    }
 })
