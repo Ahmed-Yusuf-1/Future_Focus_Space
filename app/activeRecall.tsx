@@ -15,7 +15,7 @@ export default function ActiveRecall(){
     const handleGenerate = () =>{
         if (prompt != null && prompt.length > 0){
             setPrompt(prompt)
-            setStep(1)
+            setStep(step + 1)
             setError('')
         } else {
             setError("Please Enter Topic")
@@ -28,7 +28,7 @@ export default function ActiveRecall(){
     };
 
     const handlenext= () =>{
-        setStep(2)
+        setStep(step + 1)
     };
 
     const handlequestion = () => {
@@ -144,12 +144,20 @@ export default function ActiveRecall(){
 
             </View>
             <View style={{ height: "50%"}}>
-                <ThreeDButton title='Start' style={{width: 130, height: 40}} >
+                <ThreeDButton title='Start' style={{width: 130, height: 40}} onPress={handlenext} >
                 <Ionicons name="chatbubble-ellipses-outline" size={24} color="black" />
                  </ThreeDButton>
             </View>
         </View>
     )}
+
+    {step === 4 && (
+        <View style={styles.step0container}>
+            <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 50}}>. . .</Text>
+        </View>
+    )
+
+    }
         
     </View>
     );
