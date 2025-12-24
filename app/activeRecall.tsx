@@ -7,6 +7,8 @@ export default function ActiveRecall(){
     const [prompt, setPrompt] = useState('');
     const [step, setStep] = useState(0);
     const [error, setError] = useState('');
+    const [answer, setAnswer] = useState([]);
+    const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
     const [question, setQuestion] = useState(["What is Javascript", "What is === used for?"]);
 
     const handleGenerate = () =>{
@@ -27,15 +29,25 @@ export default function ActiveRecall(){
     const handlenext= () =>{
         setStep(2)
     };
+
+    const handlequestion = () => {
+        if(currentQuestionIndex < question.length - 1){
+            setCurrentQuestionIndex(currentQuestionIndex + 1 )
+        } else {
+            setStep(3)
+        }
+    }
     return(
     <View style={styles.container}>
         <Image source={require("../assets/images/background.png")} style={styles.focuslogo} />
-        
         {step === 0 && (
-            <View style={styles.quizContainer}>
-                
+            <View style={styles.step0container}>
+            <View style={styles.boardview}>
                 <View style={styles.board}>
                     <ScrollView>
+                        <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline'}}>
+                   What is Active Recall?
+                </Text>
                 <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>
                     Most students study by input: reading, highlighting, or watching videos. Active recall flips the script to output.
                 </Text>
@@ -43,6 +55,11 @@ export default function ActiveRecall(){
                 </Text>
                     </ScrollView>
                 </View>
+            </View>
+
+            
+            <View style={styles.quizContainer}>
+
             
             {error? <Text style={{color: 'darkred'}}>{error}</Text> : null}
             <TextInput
@@ -55,13 +72,17 @@ export default function ActiveRecall(){
         <ThreeDButton title='Generate' style={{width: 130, height: 35}} onPress={handleGenerate}>
         </ThreeDButton>
             </View>
+
+            </View>
         )}
         
 
+
+
+
         {step === 1 && (
-            <View style={{ justifyContent: 'center', alignItems: 'center'}}>
-                <View style={{gap: 30, justifyContent: 'center', alignItems: 'center'}}>
-                    <Text style={styles.text}>{prompt}</Text>
+            <View style={{gap: 30, justifyContent: 'center', alignItems: 'center'}}>
+                <View style={{gap: 35, justifyContent: 'center', alignItems: 'center', height: '50%'}}>
                     <View  style={styles.board2}>
                         <ScrollView>
                         <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>   at TypeScriptParserMixin.parseMaybeAssignAllowIn (C:\Users\ahned\Documents\GitHub\Future_Focus_Space\node_modules\@babel\parser\lib\index.js:10804:17)
@@ -89,9 +110,9 @@ export default function ActiveRecall(){
         {step === 2 && (
     <View style={styles.quizContainer}>
         <Text style={styles.text}>{prompt}</Text>
-        <Text style={{ fontSize: 20}}>Question: {question[0]}</Text> 
+        <Text style={{ fontSize: 20}}>Question: {question[currentQuestionIndex]}</Text> 
         <TextInput style={styles.input} placeholder='Answer here' />
-        <ThreeDButton title='Submit' onPress={() => setStep(3)} style={{width: 100, height: 30}} />
+        <ThreeDButton title='Submit' onPress={handlequestion} style={{width: 100, height: 30}} />
     </View>
 )}
 
@@ -108,9 +129,6 @@ export default function ActiveRecall(){
 const styles = StyleSheet.create({
     container:{
         flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        gap: 20
     },
     focuslogo: {
     position: 'absolute',
@@ -136,30 +154,38 @@ const styles = StyleSheet.create({
         color: 'rgba(0, 0, 0, 1)',
     },
     quizContainer:{
-        justifyContent: 'center',
-        alignItems: 'center',
-        gap: 35,
-        width: "50%",
-        height: "50%"  
+        width: '50%',
+        height: '50%',
+        gap: 15,
 
     },
+
+    step0container:{
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: 50
+
+    },
+    boardview:{
+        height: '20%',
+        aspectRatio: 2,
+
+    },
+
     board:{
         borderWidth: 7,
         borderColor: '#5a5755ff',
         borderRadius: 8,
-        width: '180%',
-        height: '50%',
-        justifyContent: 'center',
-        alignItems: 'center',
         padding: 15,
         backgroundColor: 'white',
     },
-    board2:{
+    boar:{
+        flex: 1,
+        aspectRatio: 1.4,
         borderWidth: 7,
         borderColor: '#5a5755ff',
         borderRadius: 8,
-        width: '95%',
-        height: '55%',
         justifyContent: 'center',
         alignItems: 'center',
         padding: 15,
