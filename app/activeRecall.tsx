@@ -58,7 +58,7 @@ export default function ActiveRecall(){
             </View>
 
             
-            <View style={styles.quizContainer}>
+            <View style={styles.contain}>
 
             
             {error? <Text style={{color: 'darkred'}}>{error}</Text> : null}
@@ -81,9 +81,12 @@ export default function ActiveRecall(){
 
 
         {step === 1 && (
-            <View >
+            <View style={styles.step0container} >
+                
                 <View style={styles.boardview}>
+                    <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline'}}>{prompt}</Text>
                     <View  style={styles.board}>
+                        
                         <ScrollView>
                         <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>   at TypeScriptParserMixin.parseMaybeAssignAllowIn (C:\Users\ahned\Documents\GitHub\Future_Focus_Space\node_modules\@babel\parser\lib\index.js:10804:17)
         at TypeScriptParserts (C:\Users\ahn@babel\parser\lib\index.js:9857:18)
@@ -92,7 +95,7 @@ export default function ActiveRecall(){
                     </View>
                     
                 </View>
-                <View style={{flexDirection: 'row', gap: 60, justifyContent: 'center'}}>
+                <View style={{flexDirection: 'row', gap: 50, height: "50%"}}>
                     <ThreeDButton title='Restart' style={{width: 150, height: 40}} onPress={handlerestart}>
             </ThreeDButton>
                 <ThreeDButton title='Next' style={{width: 150, height: 40}} onPress={handlenext}>
@@ -154,11 +157,11 @@ const styles = StyleSheet.create({
         fontFamily: 'KGBrokenVesselsSketch',
         color: 'rgba(0, 0, 0, 1)',
     },
-    quizContainer:{
+    contain:{
         width: '50%',
         height: '50%',
         gap: 15,
-        alignItems: 'center'
+        alignItems: 'center',
 
     },
 
@@ -171,7 +174,8 @@ const styles = StyleSheet.create({
     },
     boardview:{
         height: '30%',
-        width: '95%'
+        width: '95%',
+        alignItems: 'center'
 
     },
 
@@ -182,4 +186,7 @@ const styles = StyleSheet.create({
         padding: 10,
         backgroundColor: 'white',
     },
+    quizContainer:{
+        
+    }
 })
