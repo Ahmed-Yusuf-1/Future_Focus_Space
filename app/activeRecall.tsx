@@ -11,13 +11,34 @@ export default function ActiveRecall(){
     const [answerlist, setAnswerList] = useState<string[]>([])
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
     const [question, setQuestion] = useState(["What is Javascript", "What is === used for?"]);
+    const [secondsLeft, setSecondsLeft] = useState(5);
 
     const dot1 = useRef(new Animated.Value(0)).current;
     const dot2 = useRef(new Animated.Value(0)).current;
     const dot3 = useRef(new Animated.Value(0)).current;
+
+    useEffect(() => {
+        let intervalId: any;
+
+        if (step === 4 && secondsLeft > 0){
+            intervalId = setInterval(() => {
+        setSecondsLeft((prev) => prev -1);
+    }, 1000);
+        }else if (secondsLeft === 0){
+    clearInterval(intervalId)
+  }
+
+  return () => clearInterval(intervalId);
+
+    },[secondsLeft, step]);
     
     useEffect(() => {
+        
+
   if (step === 4) {
+
+    
+
     // Function to create a single 'up and down' movement for one dot
     const createBouncyAnimation = (value: Animated.Value): Animated.CompositeAnimation => {
       return Animated.sequence([
@@ -42,7 +63,7 @@ export default function ActiveRecall(){
         createBouncyAnimation(dot3),
       ])
     ).start();
-  }
+  } 
 }, [step]); // Only re-run if 'step' changes
     const handleGenerate = () =>{
         if (prompt != null && prompt.length > 0){
@@ -168,7 +189,8 @@ export default function ActiveRecall(){
             <View style={styles.boardview}>
                 <View style={styles.board}>
                     <ScrollView>
-                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Now Try to explain PROMPT , in your own words, just like you're teaching someone that is new to PROMPT</Text>
+                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Now Try to explain PROMPT out loud, in your own words, just like you're teaching someone that is new to PROMPT.</Text>
+                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, textDecorationLine: 'underline'}}>There will be an AI listening to what you say, to see if your explaination is correct</Text>
                     <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Make the explanation at least 1 minute long</Text>
                     <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'rgba(41, 154, 173, 1)'}}>Press The Start Button to Begin</Text>
                     </ScrollView>
@@ -184,13 +206,33 @@ export default function ActiveRecall(){
     )}
 
     {step === 4 && (
-  <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 15 }}>
+        <View style={{gap: 70}}>
+
+            <View style={{ alignItems:'center'}}>
+                <Text style={[styles.movingdots, {fontSize: 100}]}>{secondsLeft}</Text>
+            </View>
+
+            <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 15 }}>
     <Text style={styles.movingdots}>Explain</Text>
     <Animated.Text style={[styles.movingdots, { transform: [{ translateY: dot1 }] }]}>.</Animated.Text>
     <Animated.Text style={[styles.movingdots, { transform: [{ translateY: dot2 }] }]}>.</Animated.Text>
     <Animated.Text style={[styles.movingdots, { transform: [{ translateY: dot3 }] }]}>.</Animated.Text>
   </View>
+  <View style={{alignItems: 'center'}}>
+    {secondsLeft > 0 && (<ThreeDButton title='Done' style={{width: 110, height:30, opacity: 0}}/>)}
+    {secondsLeft === 0 && (<ThreeDButton title='Done' style={{width: 110, height:30, opacity: 1}} onPress={handlenext}/>)}
+  </View>
+
+        </View>
+        
+  
 )}
+
+    {step === 5 && (
+        <View>
+            <Text>Your Results</Text>
+        </View>
+    )}
         
     </View>
     );
