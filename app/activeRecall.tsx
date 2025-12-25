@@ -99,6 +99,7 @@ export default function ActiveRecall(){
         setPrompt('')
         setStep(0)
         setError('')
+        setSecondsLeft(1)
     };
 
     const handlenext= () =>{
@@ -153,7 +154,6 @@ const renderLegendComponent = () => {
     return(
     <View style={styles.container}>
         
-        <Image source={require("../assets/images/background.png")} style={styles.focuslogo} />
         {step === 0 && (
             <View style={styles.step0container}>
             <View style={styles.boardview}>
@@ -277,10 +277,10 @@ const renderLegendComponent = () => {
 )}
 
     {step === 5 && (
-    <View style={{ backgroundColor: 'white', alignItems:'center',
+    <View style={{flex: 1,  backgroundColor: 'white', alignItems:'center',
         justifyContent: 'center',
-        gap:30,}}>
-        <Text style={styles.text}>Performance Analysis</Text>
+        gap:30}}>
+        <Text style={{fontWeight: 'bold', fontSize: 30}}>Performance Analysis</Text>
         
         <View style={{ 
             alignItems: 'center', 
@@ -311,10 +311,12 @@ const renderLegendComponent = () => {
 {renderLegendComponent()}
         </View>
 
-        <View style={[styles.board, { marginTop: 20, width: '90%' }]}>
+        <View style={[styles.board, { marginTop: 20, width: '90%', height: '20%' }]}>
+            <ScrollView>
             <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'darkred', textDecorationLine: 'underline'}}>
-                Areas to Improve:
+                Areas to Improve: adfadsgasdfasdfaagggggggggggggggggggggggggggggggggggggggggggggdfaagggggggggggggggggggggggggggggggggggggggggggggdfaagggggggggggggggggggggggggggggggggggggggggggggdfaagggggggggggggggggggggggggggggggggggggggggggggdfaagggggggggggggggggggggggggggggggggggggggggggggdfaagggggggggggggggggggggggggggggggggggggggggggggdfaagggggggggggggggggggggggggggggggggggggggggggggdfaaggggggggggggggggggggggggggggggggggggggggggggg
             </Text>
+            </ScrollView>
             {/* We will map the weaknesses state here once we start the logic step */}
             {answerlist.length === 0 && (
                 <Text style={{fontFamily: 'KGBrokenVesselsSketch'}}>No data yet</Text>
