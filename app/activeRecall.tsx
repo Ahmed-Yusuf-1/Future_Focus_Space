@@ -2,8 +2,10 @@ import React, {useState, useRef, useEffect} from 'react';
 import {Text, View, Image, StyleSheet, TextInput, Touchable, TouchableOpacity, ScrollView, Animated, Easing} from 'react-native';
 import { ThreeDButton } from './(tabs)/main';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { PieChart } from "react-native-gifted-charts";
 
 export default function ActiveRecall(){
+    const [overallScore, setOverallScore] = useState(100)
     const [prompt, setPrompt] = useState('');
     const [step, setStep] = useState(0);
     const [error, setError] = useState('');
@@ -12,6 +14,18 @@ export default function ActiveRecall(){
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
     const [question, setQuestion] = useState(["What is Javascript", "What is === used for?"]);
     const [secondsLeft, setSecondsLeft] = useState(1);
+    const [finalScores, setFinalScores] = useState({
+        quizScore: 0,
+        aiScore: 0,
+        weaknesses: [] as string[]
+    });
+    const [pieData, setPieData] = useState([
+    {value: 80, color: 'rgba(41, 154, 173, 1)', text: 'Quiz'},
+    {value: 70, color: '#3BE9DE', text: 'Clarity'},
+    {value: 90, color: '#8F80F3', text: 'Keywords'},
+    {value: 60, color: '#FF7F97', text: 'Detail'},
+]);
+    const [weaknesses, setWeaknesses] = useState<string[]>([]);
 
     const dot1 = useRef(new Animated.Value(0)).current;
     const dot2 = useRef(new Animated.Value(0)).current;
@@ -107,7 +121,34 @@ export default function ActiveRecall(){
             setError("Please Enter Answer")
         }
     }
+    const renderDot = (color: string) => {
+    return (
+        <View
+            style={{
+                height: 10,
+                width: 10,
+                borderRadius: 5,
+                backgroundColor: color,
+                marginRight: 10,
+            }}
+        />
+    );
+};
 
+const renderLegendComponent = () => {
+    return (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 20, gap: 15 }}>
+            {pieData.map((item, index) => (
+                <View key={index} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    {renderDot(item.color)}
+                    <Text style={{ color: 'black' }}>
+                        {item.text}: {item.value}%
+                    </Text>
+                </View>
+            ))}
+        </View>
+    );
+};
     
     return(
     <View style={styles.container}>
@@ -236,11 +277,55 @@ export default function ActiveRecall(){
 )}
 
     {step === 5 && (
-        <View>
-            <Text>Your Results</Text>
-            <Text>Your Graph results here</Text>
+    <View style={{ backgroundColor: 'white', alignItems:'center',
+        justifyContent: 'center',
+        gap:30,}}>
+        <Text style={styles.text}>Performance Analysis</Text>
+        
+        <View style={{ 
+            alignItems: 'center', 
+            
+        }}>
+            <PieChart
+    data={pieData}
+    donut
+    showGradient
+    sectionAutoFocus
+    radius={125}
+    innerRadius={80}
+    innerCircleColor={'white'}
+    innerCircleBorderColor={'black'}
+    innerCircleBorderWidth={.5}
+    
+    centerLabelComponent={() => {
+        return (
+            <View style={{justifyContent: 'center', alignItems: 'center'}}>
+                <Text style={{fontSize: 22, fontWeight: 'bold',}}>
+                    {overallScore}%
+                </Text>
+                <Text style={{fontSize: 14, color: 'black',  fontWeight: 'bold'}}>Overall Score</Text>
+            </View>
+        );
+    }}
+/>
+{renderLegendComponent()}
         </View>
-    )}
+
+        <View style={[styles.board, { marginTop: 20, width: '90%' }]}>
+            <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'darkred', textDecorationLine: 'underline'}}>
+                Areas to Improve:
+            </Text>
+            {/* We will map the weaknesses state here once we start the logic step */}
+            {answerlist.length === 0 && (
+                <Text style={{fontFamily: 'KGBrokenVesselsSketch'}}>No data yet</Text>
+            )}
+        </View>
+
+        <View style={{marginTop: 30}}>
+            <ThreeDButton title='Finish' style={{width: 150, height: 40}} onPress={handlerestart} />
+        </View>
+    </View>
+)}
         
     </View>
     );
