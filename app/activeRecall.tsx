@@ -238,6 +238,7 @@ export default function ActiveRecall(){
     {step === 5 && (
         <View>
             <Text>Your Results</Text>
+            <Text>Your Graph results here</Text>
         </View>
     )}
         
