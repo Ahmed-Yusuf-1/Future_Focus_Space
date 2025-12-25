@@ -11,7 +11,7 @@ export default function ActiveRecall(){
     const [answerlist, setAnswerList] = useState<string[]>([])
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
     const [question, setQuestion] = useState(["What is Javascript", "What is === used for?"]);
-    const [secondsLeft, setSecondsLeft] = useState(5);
+    const [secondsLeft, setSecondsLeft] = useState(1);
 
     const dot1 = useRef(new Animated.Value(0)).current;
     const dot2 = useRef(new Animated.Value(0)).current;
@@ -33,38 +33,45 @@ export default function ActiveRecall(){
     },[secondsLeft, step]);
     
     useEffect(() => {
-        
+  // 1. Create a variable to hold the animation instance
+  let activeAnimation: Animated.CompositeAnimation;
 
   if (step === 4) {
-
-    
-
-    // Function to create a single 'up and down' movement for one dot
-    const createBouncyAnimation = (value: Animated.Value): Animated.CompositeAnimation => {
+    const createBouncyAnimation = (value: Animated.Value) => {
       return Animated.sequence([
         Animated.timing(value, {
-          toValue: -15, // Move UP 15 pixels
+          toValue: -15,
           duration: 400,
           useNativeDriver: true,
         }),
         Animated.timing(value, {
-          toValue: 0, // Move back DOWN to original position
+          toValue: 0,
           duration: 400,
           useNativeDriver: true,
         }),
       ]);
     };
 
-    // Run the animations in a staggered loop
-    Animated.loop(
+    // 2. Assign the loop to your variable
+    activeAnimation = Animated.loop(
       Animated.stagger(150, [
         createBouncyAnimation(dot1),
         createBouncyAnimation(dot2),
         createBouncyAnimation(dot3),
       ])
-    ).start();
-  } 
-}, [step]); // Only re-run if 'step' changes
+    );
+
+    // 3. Start it
+    activeAnimation.start();
+  }
+
+  // 4. The Cleanup: This stops the dots from bouncing if the user leaves step 4
+  return () => {
+    if (activeAnimation) {
+      activeAnimation.stop();
+    }
+  };
+}, [step]);
     const handleGenerate = () =>{
         if (prompt != null && prompt.length > 0){
             setPrompt(prompt)
