@@ -24,6 +24,7 @@ export default function ActiveRecall(){
         aiScore: 0,
         weaknesses: [] as string[]
     });
+    const [questionandAnswer, setQuestionandAnswer] = useState<Record<string, string>>({})
     const [pieData, setPieData] = useState([
     {value: 80, color: 'rgba(41, 154, 173, 1)', text: 'Quiz'},
     {value: 70, color: '#3BE9DE', text: 'Clarity'},
@@ -31,6 +32,13 @@ export default function ActiveRecall(){
     {value: 60, color: '#FF7F97', text: 'Detail'},
 ]);
     const [weaknesses, setWeaknesses] = useState<string[]>([]);
+
+    if(questions.length === 10 && answerlist.length === 10){
+        for(let i = 0; i < questions.length; i++){
+            questionandAnswer[questions[i]] = answerlist[i];
+        }
+    }
+    
 
     const dot1 = useRef(new Animated.Value(0)).current;
     const dot2 = useRef(new Animated.Value(0)).current;
@@ -93,6 +101,10 @@ export default function ActiveRecall(){
             setLoading(false);
         }
     };
+
+    const evaluateScore = async () => {
+
+    }
 
     
 
@@ -188,6 +200,9 @@ export default function ActiveRecall(){
             
         } else {
             setStep(3)
+            console.log(questionandAnswer)
+            console.log(questions.length)
+            console.log(answerlist.length)
         }
     }
         else {
@@ -259,7 +274,7 @@ const renderLegendComponent = () => {
             <Text>{error}</Text> : null
         }
         {loading ?(
-            <ActivityIndicator size='large' color="#299AAD"/>
+            <ActivityIndicator size='small' color="#299AAD"/>
         ) : (
             <ThreeDButton title='Generate' style={{width: 130, height: 35}} onPress={handleGenerate}>
         </ThreeDButton>
