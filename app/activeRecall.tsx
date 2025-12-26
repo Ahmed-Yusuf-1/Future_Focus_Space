@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { PieChart } from "react-native-gifted-charts";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { Audio } from 'expo-av';
-import * as FileSystem from 'expo-file-system';
+import { readAsStringAsync, EncodingType } from 'expo-file-system/legacy';
 
 const ai = new GoogleGenerativeAI(process.env.EXPO_PUBLIC_GEMINI_API_KEY || ""); 
 
@@ -21,7 +21,7 @@ export default function ActiveRecall(){
     const [answerlist, setAnswerList] = useState<string[]>([])
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
     const [questions, setQuestions] = useState<string[]>([]);
-    const [secondsLeft, setSecondsLeft] = useState(30);
+    const [secondsLeft, setSecondsLeft] = useState(5);
     const [summaryText, setSummaryText] = useState('');
     const [finalScores, setFinalScores] = useState({
         quizScore: 0,
@@ -72,32 +72,21 @@ export default function ActiveRecall(){
   const uri = recording.getURI();
 
   setRecording(null)
+  setRecordingUri(uri || '');
 
   if (uri) {
     // 2. THE BRIDGE: Read the file and convert to Base64
-    const base64 = await FileSystem.readAsStringAsync(uri, {
+    const base64 = await readAsStringAsync(uri, {
       encoding: 'base64',
     });
     
     // 3. Save to your state
     setAudioBase64String(base64);
     console.log("Audio prepared for Gemini!");
+    return base64;
   }
   } catch (error){
     console.log("Error stopping recording:", error);
-  }
-}
-
-async function playSound() {
-  if (!recordingUri) return;
-
-  try {
-    const { sound } = await Audio.Sound.createAsync(
-      { uri: recordingUri }
-    );
-    await sound.playAsync();
-  } catch (error) {
-    console.error("Error playing sound:", error);
   }
 }
 
@@ -319,11 +308,18 @@ async function playSound() {
         setPrompt('')
         setStep(0)
         setError('')
-        setSecondsLeft(30)
+        setSecondsLeft(5)
     };
 
     const handlenext= () =>{
         setStep(step + 1)
+    };
+    const startrecordingstep= () =>{
+        startRecording()
+        setStep(step + 1)
+    };
+    const stopRecordingstep= () =>{
+        stopRecording()
     };
 
     const handlequestion = () => {
@@ -483,7 +479,7 @@ const renderLegendComponent = () => {
 
             </View>
             <View style={{ height: "50%"}}>
-                <ThreeDButton title='Start' style={{width: 130, height: 40}} onPress={handlenext} >
+                <ThreeDButton title='Start' style={{width: 130, height: 40}} onPress={startrecordingstep} >
                 <Ionicons name="chatbubble-ellipses-outline" size={24} color="black" />
                  </ThreeDButton>
             </View>
@@ -505,12 +501,8 @@ const renderLegendComponent = () => {
   </View>
   <View style={{alignItems: 'center'}}>
     {secondsLeft > 0 && (<ThreeDButton title='Done' style={{width: 110, height:30, opacity: 0}}/>)}
-    {secondsLeft === 0 && (<ThreeDButton title='Done' style={{width: 110, height:30, opacity: 1}} onPress={handlenext}/>)}
-    {!recording && recordingUri ? (
-  <View style={{ marginTop: 10 }}>
-    <ThreeDButton title='▶ Play Recording' onPress={playSound} style={{width: 150, height: 40}} />
-  </View>
-) : null}
+    {secondsLeft === 0 && (<ThreeDButton title='Done' style={{width: 110, height:30, opacity: 1}} onPress={stopRecordingstep}/>)}
+    
   </View>
 
         </View>
