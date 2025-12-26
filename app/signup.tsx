@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   },
   button: {
     backgroundColor: "#007582ff",
-    borderRadius: 15,
+    borderRadius: 14,
     width: '100%',
     alignItems: "center",
     borderColor: "#363636ff",

@@ -403,7 +403,7 @@ const renderLegendComponent = () => {
         <View style={[styles.board, { marginTop: 20, width: '90%', height: '20%' }]}>
             <ScrollView>
             <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'darkred', textDecorationLine: 'underline'}}>
-                Areas to Improve: adfadsgasdfasdfaagggggggggggggggggggggggggggggggggggggggggggggdfaagggggggggggggggggggggggggggggggggggggggggggggdfaagggggggggggggggggggggggggggggggggggggggggggggdfaagggggggggggggggggggggggggggggggggggggggggggggdfaagggggggggggggggggggggggggggggggggggggggggggggdfaagggggggggggggggggggggggggggggggggggggggggggggdfaagggggggggggggggggggggggggggggggggggggggggggggdfaaggggggggggggggggggggggggggggggggggggggggggggg
+                Areas to Improve: 
             </Text>
             </ScrollView>
             {/* We will map the weaknesses state here once we start the logic step */}
