@@ -11,6 +11,7 @@ const ai = new GoogleGenerativeAI(process.env.EXPO_PUBLIC_GEMINI_API_KEY || "");
 
 export default function ActiveRecall(){
     const [recording, setRecording] = useState<Audio.Recording | null>(null);
+    const [recordingUri, setRecordingUri] = useState('');
     const [overallScore, setOverallScore] = useState(100)
     const [prompt, setPrompt] = useState('');
     const [loading, setLoading] = useState(false);
@@ -20,7 +21,7 @@ export default function ActiveRecall(){
     const [answerlist, setAnswerList] = useState<string[]>([])
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
     const [questions, setQuestions] = useState<string[]>([]);
-    const [secondsLeft, setSecondsLeft] = useState(1);
+    const [secondsLeft, setSecondsLeft] = useState(30);
     const [summaryText, setSummaryText] = useState('');
     const [finalScores, setFinalScores] = useState({
         quizScore: 0,
@@ -64,11 +65,13 @@ export default function ActiveRecall(){
     //Audio end record
     async function stopRecording() {
   if (!recording) return;
-  setRecording(null);
   
-  // 1. Stop and unload the recorder
+  try{
+    // 1. Stop and unload the recorder
   await recording.stopAndUnloadAsync();
   const uri = recording.getURI();
+
+  setRecording(null)
 
   if (uri) {
     // 2. THE BRIDGE: Read the file and convert to Base64
@@ -79,6 +82,22 @@ export default function ActiveRecall(){
     // 3. Save to your state
     setAudioBase64String(base64);
     console.log("Audio prepared for Gemini!");
+  }
+  } catch (error){
+    console.log("Error stopping recording:", error);
+  }
+}
+
+async function playSound() {
+  if (!recordingUri) return;
+
+  try {
+    const { sound } = await Audio.Sound.createAsync(
+      { uri: recordingUri }
+    );
+    await sound.playAsync();
+  } catch (error) {
+    console.error("Error playing sound:", error);
   }
 }
 
@@ -300,7 +319,7 @@ export default function ActiveRecall(){
         setPrompt('')
         setStep(0)
         setError('')
-        setSecondsLeft(1)
+        setSecondsLeft(30)
     };
 
     const handlenext= () =>{
@@ -487,6 +506,11 @@ const renderLegendComponent = () => {
   <View style={{alignItems: 'center'}}>
     {secondsLeft > 0 && (<ThreeDButton title='Done' style={{width: 110, height:30, opacity: 0}}/>)}
     {secondsLeft === 0 && (<ThreeDButton title='Done' style={{width: 110, height:30, opacity: 1}} onPress={handlenext}/>)}
+    {!recording && recordingUri ? (
+  <View style={{ marginTop: 10 }}>
+    <ThreeDButton title='▶ Play Recording' onPress={playSound} style={{width: 150, height: 40}} />
+  </View>
+) : null}
   </View>
 
         </View>
