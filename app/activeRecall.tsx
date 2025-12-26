@@ -1,13 +1,16 @@
 import React, {useState, useRef, useEffect} from 'react';
-import {Text, View, Image, StyleSheet, TextInput, Touchable, TouchableOpacity, ScrollView, Animated, Easing, ActivityIndicator} from 'react-native';
+import {Text, View, Image, StyleSheet, TextInput, ScrollView, Animated, ActivityIndicator} from 'react-native';
 import { ThreeDButton } from './(tabs)/main';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PieChart } from "react-native-gifted-charts";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { Audio } from 'expo-av';
+import * as FileSystem from 'expo-file-system';
 
 const ai = new GoogleGenerativeAI(process.env.EXPO_PUBLIC_GEMINI_API_KEY || ""); 
 
 export default function ActiveRecall(){
+    const [recording, setRecording] = useState<Audio.Recording | null>(null);
     const [overallScore, setOverallScore] = useState(100)
     const [prompt, setPrompt] = useState('');
     const [loading, setLoading] = useState(false);
@@ -37,6 +40,50 @@ export default function ActiveRecall(){
     const dot1 = useRef(new Animated.Value(0)).current;
     const dot2 = useRef(new Animated.Value(0)).current;
     const dot3 = useRef(new Animated.Value(0)).current;
+
+    //Audio start record
+    async function startRecording(){
+        try {
+    // 1. Request Permissions
+    const permission = await Audio.requestPermissionsAsync();
+    if (permission.status === 'granted') {
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: true,
+        playsInSilentModeIOS: true,
+      });
+      const { recording } = await Audio.Recording.createAsync(
+        Audio.RecordingOptionsPresets.HIGH_QUALITY
+      );
+      setRecording(recording);
+    }
+  } catch (err) {
+    console.error('Failed to start recording', err);
+  }
+    }
+
+    //Audio end record
+    async function stopRecording() {
+  if (!recording) return;
+  setRecording(null);
+  
+  // 1. Stop and unload the recorder
+  await recording.stopAndUnloadAsync();
+  const uri = recording.getURI();
+
+  if (uri) {
+    // 2. THE BRIDGE: Read the file and convert to Base64
+    const base64 = await FileSystem.readAsStringAsync(uri, {
+      encoding: 'base64',
+    });
+    
+    // 3. Save to your state
+    setAudioBase64String(base64);
+    console.log("Audio prepared for Gemini!");
+  }
+}
+
+
+
 
     // Gemini //
     const generateContent = async () => {
@@ -150,7 +197,7 @@ export default function ActiveRecall(){
         const audioPart = {
             inlineData: {
                 data: audioBase64String,
-                mimeType: "audio/mp3"
+                mimeType: "audio/m4a"
             }
         };
 
@@ -167,8 +214,6 @@ export default function ActiveRecall(){
 
         setFinalScores(data)
         setStep(step + 1)
-        console.log(data)
-        console.log(finalScores)
 
     } catch(err){
         console.error("ScoreChecker Error:", err);
