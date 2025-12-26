@@ -1,19 +1,24 @@
 import React, {useState, useRef, useEffect} from 'react';
-import {Text, View, Image, StyleSheet, TextInput, Touchable, TouchableOpacity, ScrollView, Animated, Easing} from 'react-native';
+import {Text, View, Image, StyleSheet, TextInput, Touchable, TouchableOpacity, ScrollView, Animated, Easing, ActivityIndicator} from 'react-native';
 import { ThreeDButton } from './(tabs)/main';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PieChart } from "react-native-gifted-charts";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+
+const ai = new GoogleGenerativeAI(process.env.EXPO_PUBLIC_GEMINI_API_KEY || ""); 
 
 export default function ActiveRecall(){
     const [overallScore, setOverallScore] = useState(100)
     const [prompt, setPrompt] = useState('');
+    const [loading, setLoading] = useState(false);
     const [step, setStep] = useState(0);
     const [error, setError] = useState('');
     const [answer, setAnswer] = useState('');
     const [answerlist, setAnswerList] = useState<string[]>([])
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
-    const [question, setQuestion] = useState(["What is Javascript", "What is === used for?"]);
+    const [questions, setQuestions] = useState<string[]>([]);
     const [secondsLeft, setSecondsLeft] = useState(1);
+    const [summaryText, setSummaryText] = useState('');
     const [finalScores, setFinalScores] = useState({
         quizScore: 0,
         aiScore: 0,
@@ -30,6 +35,51 @@ export default function ActiveRecall(){
     const dot1 = useRef(new Animated.Value(0)).current;
     const dot2 = useRef(new Animated.Value(0)).current;
     const dot3 = useRef(new Animated.Value(0)).current;
+
+    // Gemini //
+    const generateContent = async () => {
+        if (!prompt){
+            setError("Please Enter Topic");
+            return;
+        }
+
+        setLoading(true);
+        setError('');
+
+        try{
+            const model = ai.getGenerativeModel({ model: "gemini-2.5-flash-lit"});
+            const promptQuery = `I am studying the topic: "${prompt.trim()}".
+                Please provide a response in valid JSON format with the following structure:
+                {
+                    "summary": "A concise summary of the topic (approx 100 words).",
+                    "quiz": 10 Quiz questions ranging easy to hard respectivly (strictly questions only).
+                }
+                Do not include markdown formatting (like \`\`\`json). Just the raw JSON object.
+            `;
+
+            const result = await model.generateContent(promptQuery);
+            const response = result.response;
+            const text = response.text()
+
+            const cleanText = text.replace(/```json|```/g, '').trim();
+            
+            const data = JSON.parse(cleanText);
+
+            setSummaryText(data.summary);
+            setQuestions(data.quiz)
+            setStep(step + 1)
+            console.log(questions)
+            console.log(data.quiz)
+            console.log(data.summary)
+        } catch (err){
+            console.error("AI Error:", err)
+            setError("AI Limit Reached or Network Error. Please try again.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    
 
     useEffect(() => {
         let intervalId: any;
@@ -87,13 +137,7 @@ export default function ActiveRecall(){
   };
 }, [step]);
     const handleGenerate = () =>{
-        if (prompt != null && prompt.length > 0){
-            setPrompt(prompt)
-            setStep(step + 1)
-            setError('')
-        } else {
-            setError("Please Enter Topic")
-        }
+        generateContent()
     };
     const handlerestart = () =>{
         setPrompt('')
@@ -111,7 +155,7 @@ export default function ActiveRecall(){
         setAnswerList(prev => [...prev, answer]);
 
         setAnswer('')
-        if(currentQuestionIndex < question.length - 1){
+        if(currentQuestionIndex < questions.length - 1){
             setCurrentQuestionIndex(currentQuestionIndex + 1 )
             
         } else {
@@ -163,9 +207,9 @@ const renderLegendComponent = () => {
                    What is Active Recall?
                 </Text>
                 <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>
-                    Most students study by input: reading, highlighting, or watching videos. Active recall flips the script to output.
+                    Active recall is a powerful study technique that involves deliberately retrieving information from a memory rather than passively re-reading or reviewing notes.
                 </Text>
-                <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>Instead of trying to put information into your brain, you are practicing the act of pulling information out of your brain. This "retrieval effort" creates stronger neural pathways, making the information much harder to forget.
+                <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>It actively strengthens neurl pathways, making information easier to recall in the future.
                 </Text>
                     </ScrollView>
                 </View>
@@ -181,10 +225,17 @@ const renderLegendComponent = () => {
             placeholder='Enter topic here'
             value={prompt}
             onChangeText={setPrompt}
+            editable={!loading}
         />
-
-        <ThreeDButton title='Generate' style={{width: 130, height: 35}} onPress={handleGenerate}>
+        {loading ?(
+            <ActivityIndicator size='large' color="#299AAD"/>
+        ) : (
+            <ThreeDButton title='Generate' style={{width: 130, height: 35}} onPress={handleGenerate}>
         </ThreeDButton>
+        )
+
+        }
+
             </View>
 
             </View>
@@ -202,9 +253,7 @@ const renderLegendComponent = () => {
                     <View  style={styles.board}>
                         
                         <ScrollView>
-                        <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>   at TypeScriptParserMixin.parseMaybeAssignAllowIn (C:\Users\ahned\Documents\GitHub\Future_Focus_Space\node_modules\@babel\parser\lib\index.js:10804:17)
-        at TypeScriptParserts (C:\Users\ahn@babel\parser\lib\index.js:9857:18)
-    ERROR  SyntaxError: C:\Users\ahned\Documents\GitHub\Future_Focus_Space\app\activeRecall.tsx: Unexpected token, expected "," (44:8)</Text>
+                        <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>{summaryText}</Text>
     </ScrollView>
                     </View>
                     
@@ -225,7 +274,14 @@ const renderLegendComponent = () => {
     <View style={styles.quizContainer}>
         
         <Text style={styles.text}>Quiz</Text>
-        <Text style={{ fontSize: 20, fontWeight: 'bold'}}>Question: {question[currentQuestionIndex]}</Text> 
+        <View style={styles.boardview}>
+            <View style={[styles.board, {height: '105%'}]}>
+            <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, }}>Question {currentQuestionIndex + 1}: {questions[currentQuestionIndex]}</Text> 
+        </View>
+
+        </View>
+        
+        
         <View style={styles.inputcontainer}><TextInput value={answer} onChangeText={setAnswer} style={styles.input} placeholder='Answer here' /></View>
         {error? <Text style={{color: 'darkred'}}>{error}</Text> : null }
         <ThreeDButton title='Submit' onPress={handlequestion} style={{width: 100, height: 30}} />
