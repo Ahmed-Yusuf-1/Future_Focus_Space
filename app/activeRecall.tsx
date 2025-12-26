@@ -47,7 +47,7 @@ export default function ActiveRecall(){
         setError('');
 
         try{
-            const model = ai.getGenerativeModel({ model: "gemini-2.5-flash-lit"});
+            const model = ai.getGenerativeModel({ model: "gemini-2.5-flash-lite"});
             const promptQuery = `I am studying the topic: "${prompt.trim()}".
                 Please provide a response in valid JSON format with the following structure:
                 {
@@ -274,12 +274,14 @@ const renderLegendComponent = () => {
     <View style={styles.quizContainer}>
         
         <Text style={styles.text}>Quiz</Text>
-        <View style={styles.boardview}>
-            <View style={[styles.board, {height: '105%'}]}>
-            <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, }}>Question {currentQuestionIndex + 1}: {questions[currentQuestionIndex]}</Text> 
+        <View style={{width: '95%', height: '30%',}}>
+            <View style={[styles.board, {height: '100%'}]}>
+                
+            <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, }}><Text style={{color: 'darkred'}}>Question {currentQuestionIndex + 1} :</Text> {questions[currentQuestionIndex]}</Text> 
         </View>
 
         </View>
+            
         
         
         <View style={styles.inputcontainer}><TextInput value={answer} onChangeText={setAnswer} style={styles.input} placeholder='Answer here' /></View>
