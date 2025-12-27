@@ -5,11 +5,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { PieChart } from "react-native-gifted-charts";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { Audio } from 'expo-av';
+import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import { readAsStringAsync } from 'expo-file-system/legacy';
 
 const ai = new GoogleGenerativeAI(process.env.EXPO_PUBLIC_GEMINI_API_KEY || ""); 
 
 export default function ActiveRecall(){
+    const questionOptions = ["10", "20", "30", "40", "50"];
     const [recording, setRecording] = useState<Audio.Recording | null>(null);
     const [recordingUri, setRecordingUri] = useState('');
     const [overallScore, setOverallScore] = useState(100)
@@ -24,6 +26,8 @@ export default function ActiveRecall(){
     const [questions, setQuestions] = useState<string[]>([]);
     const [secondsLeft, setSecondsLeft] = useState(59);
     const [summaryText, setSummaryText] = useState('');
+    const [difficulty, setDifficulty] = useState("Easy");
+    const [numberofquestions, setNumberofQuestions] = useState("10")
     const [finalScores, setFinalScores] = useState({
         quizscore: 0,
         clarity: 0,
@@ -355,6 +359,19 @@ useEffect(() => {
         console.log(finalScores)
     };
 
+    const cyclethroughquiz = () => {
+        const currentIndex = questionOptions.indexOf(numberofquestions);
+        let nextIndex = 0;
+
+        if(currentIndex < questionOptions.length - 1){
+           nextIndex =  currentIndex + 1
+           
+        } else {
+            nextIndex = 0;
+        }
+        setNumberofQuestions(questionOptions[nextIndex])
+    }
+
     const handlequestion = () => {
         if(answer != null && answer.length > 0){
         setAnswerList(prev => [...prev, answer.trim()]);
@@ -405,6 +422,19 @@ const renderLegendComponent = () => {
         
         {step === 0 && (
             <View style={styles.step0container}>
+                <View style={{alignItems:'flex-end', marginLeft: '35%', gap: 10}}>
+                    <View style={{flexDirection: 'row', alignItems: 'flex-end', gap: 15, }}>
+                    <Text style={{fontSize: 15}}>Number of questions</Text>
+                    <ThreeDButton title={numberofquestions} style={{width: 70, height: 30}} onPress={cyclethroughquiz}/>
+                       
+                </View>
+                <View style={{flexDirection: 'row', alignItems: 'flex-end', gap: 15, }}>
+                    <Text style={{fontSize: 15}}>Difficulty</Text>
+                    <ThreeDButton title={difficulty} style={{width: 70, height: 30}}/>
+                    
+                </View>
+
+                </View>
             <View style={styles.boardview}>
                 <View style={styles.board}>
                     <ScrollView showsVerticalScrollIndicator>
