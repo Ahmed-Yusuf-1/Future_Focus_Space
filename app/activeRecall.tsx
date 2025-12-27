@@ -21,17 +21,19 @@ export default function ActiveRecall(){
     const [answerlist, setAnswerList] = useState<string[]>([])
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
     const [questions, setQuestions] = useState<string[]>([]);
-    const [secondsLeft, setSecondsLeft] = useState(5);
+    const [secondsLeft, setSecondsLeft] = useState(30);
     const [summaryText, setSummaryText] = useState('');
     const [finalScores, setFinalScores] = useState({
-        quizScore: 0,
-        aiScore: 0,
+        quizscore: 0,
+        Clarity: 0,
+        Keywords: 0,
+        Detail: 0,
         weaknesses: [] as string[]
     });
     const [questionandAnswer, setQuestionandAnswer] = useState<Record<string, string>>({})
     const [audioBase64String, setAudioBase64String] = useState('');
     const [pieData, setPieData] = useState([
-    {value: 80, color: 'rgba(41, 154, 173, 1)', text: 'Quiz'},
+    {value: 80, color: 'rgba(41, 154, 173, 1)', text: 'Quiz Score'},
     {value: 70, color: '#3BE9DE', text: 'Clarity'},
     {value: 90, color: '#8F80F3', text: 'Keywords'},
     {value: 60, color: '#FF7F97', text: 'Detail'},
@@ -152,7 +154,10 @@ export default function ActiveRecall(){
         }
     };
 
-    const evaluateScore = async () => {
+    const evaluateScore = async (directAudioBase64?: string) => {
+
+        const audioToSend = directAudioBase64 || audioBase64String;
+
         if (questions.length === 0 || answerlist.length === 0) {
         setError("Data Not Available");
         return;
@@ -204,7 +209,7 @@ export default function ActiveRecall(){
 
         const audioPart = {
             inlineData: {
-                data: audioBase64String,
+                data: audioToSend,
                 mimeType: "audio/m4a"
             }
         };
@@ -218,6 +223,7 @@ export default function ActiveRecall(){
 
         const response = result.response;
         const data = JSON.parse(response.text())
+        console.log(data)
 
 
         setFinalScores(data)
@@ -308,7 +314,7 @@ export default function ActiveRecall(){
         setPrompt('')
         setStep(0)
         setError('')
-        setSecondsLeft(5)
+        setSecondsLeft(30)
     };
 
     const handlenext= () =>{
@@ -318,8 +324,15 @@ export default function ActiveRecall(){
         startRecording()
         setStep(step + 1)
     };
-    const stopRecordingstep= () =>{
-        stopRecording()
+    const stopRecordingstep= async () =>{
+        const base64 = await stopRecording();
+
+        if(base64){
+            setLoading(true);
+
+            await evaluateScore(base64);
+        }
+        console.log(finalScores)
     };
 
     const handlequestion = () => {
@@ -501,7 +514,15 @@ const renderLegendComponent = () => {
   </View>
   <View style={{alignItems: 'center'}}>
     {secondsLeft > 0 && (<ThreeDButton title='Done' style={{width: 110, height:30, opacity: 0}}/>)}
-    {secondsLeft === 0 && (<ThreeDButton title='Done' style={{width: 110, height:30, opacity: 1}} onPress={stopRecordingstep}/>)}
+    
+    {secondsLeft === 0 && (
+        loading ? (
+            <ActivityIndicator size='small' color="#299AAD"/>
+        ) : (
+            <ThreeDButton title='Done' style={{width: 110, height:30, opacity: 1}} onPress={stopRecordingstep}/>
+        )
+    )}
+        
     
   </View>
 
