@@ -12,6 +12,7 @@ const ai = new GoogleGenerativeAI(process.env.EXPO_PUBLIC_GEMINI_API_KEY || "");
 
 export default function ActiveRecall(){
     const questionOptions = ["10", "20", "30", "40", "50"];
+    const difficultyOptions = ["Easy", "Medium", "Hard", "Expert"]
     const [recording, setRecording] = useState<Audio.Recording | null>(null);
     const [recordingUri, setRecordingUri] = useState('');
     const [overallScore, setOverallScore] = useState(100)
@@ -26,7 +27,7 @@ export default function ActiveRecall(){
     const [questions, setQuestions] = useState<string[]>([]);
     const [secondsLeft, setSecondsLeft] = useState(59);
     const [summaryText, setSummaryText] = useState('');
-    const [difficulty, setDifficulty] = useState("Easy");
+    const [difficulty, setDifficulty] = useState("Medium");
     const [numberofquestions, setNumberofQuestions] = useState("10")
     const [finalScores, setFinalScores] = useState({
         quizscore: 0,
@@ -136,7 +137,7 @@ useEffect(() => {
                             4. JSON Structure:
                             {
                                 "summary": "A concise summary of the topic (approx 100 words).",
-                                "quiz": ["Question 1", "Question 2"...] (10 questions, easy to hard, strictly questions only)
+                                "quiz": ["Question 1", "Question 2"...] (${numberofquestions} questions, ${difficulty} level, short answer based questions, strictly questions only)
                             }
                                 `
                     }]
@@ -364,12 +365,24 @@ useEffect(() => {
         let nextIndex = 0;
 
         if(currentIndex < questionOptions.length - 1){
-           nextIndex =  currentIndex + 1
+           nextIndex =  currentIndex + 1;
            
         } else {
             nextIndex = 0;
         }
         setNumberofQuestions(questionOptions[nextIndex])
+    };
+
+    const cyclethroughdifficulty = () =>{
+        const currentIndex = difficultyOptions.indexOf(difficulty);
+        let nextIndex = 0;
+
+        if(currentIndex < difficultyOptions.length - 1){
+            nextIndex = currentIndex + 1;
+        } else {
+            nextIndex = 0;
+        }
+        setDifficulty(difficultyOptions[nextIndex])
     }
 
     const handlequestion = () => {
@@ -430,7 +443,7 @@ const renderLegendComponent = () => {
                 </View>
                 <View style={{flexDirection: 'row', alignItems: 'flex-end', gap: 15, }}>
                     <Text style={{fontSize: 15}}>Difficulty</Text>
-                    <ThreeDButton title={difficulty} style={{width: 70, height: 30}}/>
+                    <ThreeDButton title={difficulty} style={{width: 85, height: 30}} onPress={cyclethroughdifficulty}/>
                     
                 </View>
 
