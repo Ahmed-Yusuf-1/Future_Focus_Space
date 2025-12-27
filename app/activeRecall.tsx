@@ -15,6 +15,7 @@ export default function ActiveRecall(){
     const [overallScore, setOverallScore] = useState(100)
     const [prompt, setPrompt] = useState('');
     const [loading, setLoading] = useState(false);
+    const [pressed, setPressed] = useState(false)
     const [step, setStep] = useState(0);
     const [error, setError] = useState('');
     const [answer, setAnswer] = useState('');
@@ -28,7 +29,8 @@ export default function ActiveRecall(){
         clarity: 0,
         keywords: 0,
         detail: 0,
-        weaknesses: [] as string[]
+        weaknesses: [] as string[],
+        toImporove: ""
     });
     const [audioBase64String, setAudioBase64String] = useState('');
 
@@ -46,6 +48,8 @@ useEffect(() => {
     {value: finalScores.keywords *10, color: '#8F80F3', text: 'Keywords'},
     {value: finalScores.detail *10, color: '#FF7F97', text: 'Detail'},
         ])
+
+        setOverallScore(((finalScores.clarity + finalScores.detail + finalScores.keywords + finalScores.quizscore) * 10) / 4)
     }, [finalScores])
 
 
@@ -203,7 +207,8 @@ useEffect(() => {
                                 "clarity": 8,
                                 "keywords": 4,
                                 "detail": 7,
-                                "weaknesses": [] parts where the user is strugling and got wrong in the quiz and explanation (single word, example: interpreted)
+                                "weaknesses": [] parts where the user is strugling and got wrong in the quiz and explanation (single word, example: interpreted),
+                                "toImporove": "a concise explaination of what the user should improve their understanding of, on based on the weaknesses"
                             }
                                 `
                     }]
@@ -343,6 +348,7 @@ useEffect(() => {
 
         if(base64){
             setLoading(true);
+            setPressed(true)
 
             await evaluateScore(base64);
         }
@@ -517,11 +523,21 @@ const renderLegendComponent = () => {
         <View style={{gap: 70}}>
 
             <View style={{ alignItems:'center'}}>
-                <Text style={[styles.movingdots, {fontSize: 100}]}>{secondsLeft}</Text>
+                { secondsLeft > 0 && (
+                    <Text style={[styles.movingdots, {fontSize: 100}]}>{secondsLeft}</Text>
+                )
+                }
             </View>
 
             <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 15 }}>
-    <Text style={styles.movingdots}>Explain</Text>
+                {pressed ? (
+                    <Text style={styles.movingdots}>Evaluating Your Score</Text>
+                ) :
+                (
+                    <Text style={styles.movingdots}>Explain</Text>
+                )
+            }
+    
     <Animated.Text style={[styles.movingdots, { transform: [{ translateY: dot1 }] }]}>.</Animated.Text>
     <Animated.Text style={[styles.movingdots, { transform: [{ translateY: dot2 }] }]}>.</Animated.Text>
     <Animated.Text style={[styles.movingdots, { transform: [{ translateY: dot3 }] }]}>.</Animated.Text>
@@ -583,7 +599,7 @@ const renderLegendComponent = () => {
         <View style={[styles.board, { marginTop: 20, width: '90%', height: '20%' }]}>
             <ScrollView>
             <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'darkred', textDecorationLine: 'underline'}}>
-                Areas to Improve: 
+                Areas to Improve: <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18}}>{finalScores.toImporove}</Text>
             </Text>
             </ScrollView>
             {/* We will map the weaknesses state here once we start the logic step */}
