@@ -22,7 +22,7 @@ export default function ActiveRecall(){
     const [answerlist, setAnswerList] = useState<string[]>([])
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
     const [questions, setQuestions] = useState<string[]>([]);
-    const [secondsLeft, setSecondsLeft] = useState(30);
+    const [secondsLeft, setSecondsLeft] = useState(59);
     const [summaryText, setSummaryText] = useState('');
     const [finalScores, setFinalScores] = useState({
         quizscore: 0,
@@ -333,7 +333,7 @@ useEffect(() => {
         setPrompt('')
         setStep(0)
         setError('')
-        setSecondsLeft(30)
+        setSecondsLeft(59)
     };
 
     const handlenext= () =>{
@@ -407,7 +407,7 @@ const renderLegendComponent = () => {
             <View style={styles.step0container}>
             <View style={styles.boardview}>
                 <View style={styles.board}>
-                    <ScrollView>
+                    <ScrollView showsVerticalScrollIndicator>
                         <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline', color: 'rgba(41, 154, 173, 1)'}}>
                    What is Active Recall?
                 </Text>
@@ -685,7 +685,7 @@ const styles = StyleSheet.create({
     },
     movingdots: {
         fontFamily: 'KGBrokenVesselsSketch',
-        fontSize: 50,
+        fontSize: 30,
         color:'rgba(41, 154, 173, 1)'
     }
 })
