@@ -14,7 +14,7 @@ export default function ActiveRecall(){
     const difficultyOptions = ["Easy", "Medium", "Hard", "Expert"]
     const [recording, setRecording] = useState<Audio.Recording | null>(null);
     const [recordingUri, setRecordingUri] = useState('');
-    const [overallScore, setOverallScore] = useState()
+    const [overallScore, setOverallScore] = useState(100)
     const [prompt, setPrompt] = useState('');
     const [loading, setLoading] = useState(false);
     const [pressed, setPressed] = useState(false)
