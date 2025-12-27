@@ -47,7 +47,7 @@ export default function SignUp(){
         >
           <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
             <ScrollView contentContainerStyle={styles.container}>
-              <Image source={require("../assets/images/background.png")} style={styles.focuslogo} />
+              <Image source={require("../assets/images/background.jpg")} style={styles.focuslogo} />
               <Image source={require("../assets/images/focus.png")} style={styles.focusspace} />
               <Text style={styles.signtext}>Sign up for a new account</Text>
             <View style={styles.textinputcontainer}>

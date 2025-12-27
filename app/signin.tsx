@@ -83,7 +83,7 @@ export default function Signin(){
           <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
             <ScrollView contentContainerStyle={styles.container}>
               
-              <Image source={require("../assets/images/background.png")} style={styles.focuslogo} />
+              <Image source={require("../assets/images/background.jpg")} style={styles.focuslogo} />
               <Image source={require("../assets/images/focus.png")} style={styles.focusspace} />
               <Text style={styles.signtext}>Sign Into Your Account</Text>
                  
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
     focuslogo: {
     position: 'absolute',
     width: "100%",
-    height: "115%",
+    height: "120%",
     opacity: 0.1,
     },
      signtext: {

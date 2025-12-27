@@ -438,23 +438,21 @@ const renderLegendComponent = () => {
     
     return(
     <View style={styles.container}>
-        
+        <Image source={require("../assets/images/background.jpg")} style={styles.focuslogo} />
         {step === 0 && (
-            <View style={styles.step0container}>
-                <View style={{alignItems:'flex-end', marginLeft: '35%', gap: 10}}>
+            <View style={[styles.step0container, {gap: 70}]}>
+                <View style={{alignItems:'flex-end', marginLeft: '35%', gap: 10, marginTop: '30%'}}>
                     <View style={{flexDirection: 'row', alignItems: 'flex-end', gap: 15, }}>
-                    <Text style={{fontSize: 15}}>Number of questions</Text>
-                    <ThreeDButton title={numberofquestions} style={{width: 70, height: 30}} onPress={cyclethroughquiz}/>
+                    <ThreeDButton title={"Number of Questions: " + numberofquestions} style={{width: 210, height: 30}} onPress={cyclethroughquiz}/>
                        
                 </View>
                 <View style={{flexDirection: 'row', alignItems: 'flex-end', gap: 15, }}>
-                    <Text style={{fontSize: 15}}>Difficulty</Text>
-                    <ThreeDButton title={difficulty} style={{width: 85, height: 30}} onPress={cyclethroughdifficulty}/>
+                    <ThreeDButton title={"Difficulty: " + difficulty} style={{width: 160, height: 30}} onPress={cyclethroughdifficulty}/>
                     
                 </View>
 
                 </View>
-            <View style={styles.boardview}>
+            <View style={[styles.boardview]}>
                 <View style={styles.board}>
                     <ScrollView showsVerticalScrollIndicator>
                         <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline', color: 'rgba(41, 154, 173, 1)'}}>
@@ -477,6 +475,7 @@ const renderLegendComponent = () => {
             <TextInput
         style={styles.input}
             placeholder='Enter topic here'
+            placeholderTextColor={"black"}
             value={prompt}
             onChangeText={setPrompt}
             editable={!loading}
@@ -611,7 +610,7 @@ const renderLegendComponent = () => {
 )}
 
     {step === 5 && (
-    <View style={{flex: 1,  backgroundColor: 'white', alignItems:'center',
+    <View style={{ alignItems:'center',
         justifyContent: 'center',
         gap:30}}>
         <Text style={{fontWeight: 'bold', fontSize: 30}}>Performance Analysis</Text>
@@ -648,7 +647,7 @@ const renderLegendComponent = () => {
         <View style={[styles.board, { marginTop: 20, width: '90%', height: '20%' }]}>
             <ScrollView>
             <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'darkred', textDecorationLine: 'underline'}}>
-                Areas to Improve: <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18}}>{finalScores.toImporove}</Text>
+                Areas to Improve: <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'black'}}>{finalScores.toImporove}</Text>
             </Text>
             </ScrollView>
             {/* We will map the weaknesses state here once we start the logic step */}
@@ -676,7 +675,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: "100%",
     height: "100%",
-    opacity: 0.1,
+    opacity: .5,
     },
     input: {
     backgroundColor: "white",
@@ -699,7 +698,7 @@ const styles = StyleSheet.create({
     contain:{
         width: '50%',
         height: '50%',
-        gap: 15,
+        gap: 25,
         alignItems: 'center',
 
     },

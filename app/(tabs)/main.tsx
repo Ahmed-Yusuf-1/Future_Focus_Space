@@ -35,7 +35,7 @@ export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonPr
           borderRadius: 15,
           borderWidth: 0.5,
           backgroundColor: '#21c5e2ff', 
-          transform: [{ translateY: 6 }, {translateX: 3}] 
+          transform: [{ translateY: 4 }, {translateX: 2}] 
        }} />
        
        {/* 2. FACE LAYER (The Top) */}
@@ -48,7 +48,7 @@ export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonPr
           borderWidth: 0.5,
           justifyContent: 'center',
           alignItems: 'center',
-          transform: [{ translateY: isPressed ? 6 : 0 }, {translateX: isPressed ? 3 : 0}],
+          transform: [{ translateY: isPressed ? 4 : 0 }, {translateX: isPressed ? 2 : 0}],
           flexDirection: 'row-reverse', 
           gap: 7,
        }}>
@@ -69,7 +69,7 @@ export default function Main() {
 
     return (
         <View style={styles.container}>
-            <Image source={require("../../assets/images/background.png")} style={styles.focuslogo} />
+            <Image source={require("../../assets/images/background.jpg")} style={styles.focuslogo} />
             <Text style={styles.text}>Study Methods</Text>
             <View style={styles.buttoncontainer}>
              
@@ -139,6 +139,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: "100%",
     height: "100%",
-    opacity: 0.1,
+    opacity: 0.3,
     },
 });
