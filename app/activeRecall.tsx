@@ -5,7 +5,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { PieChart } from "react-native-gifted-charts";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { Audio } from 'expo-av';
-import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import { readAsStringAsync } from 'expo-file-system/legacy';
 
 const ai = new GoogleGenerativeAI(process.env.EXPO_PUBLIC_GEMINI_API_KEY || ""); 
@@ -15,7 +14,7 @@ export default function ActiveRecall(){
     const difficultyOptions = ["Easy", "Medium", "Hard", "Expert"]
     const [recording, setRecording] = useState<Audio.Recording | null>(null);
     const [recordingUri, setRecordingUri] = useState('');
-    const [overallScore, setOverallScore] = useState(100)
+    const [overallScore, setOverallScore] = useState()
     const [prompt, setPrompt] = useState('');
     const [loading, setLoading] = useState(false);
     const [pressed, setPressed] = useState(false)
@@ -339,6 +338,13 @@ useEffect(() => {
         setStep(0)
         setError('')
         setSecondsLeft(59)
+        setCurrentQuestionIndex(0)
+        setAnswerList([])
+        setAnswerList([])
+        setSummaryText('')
+        setDifficulty("Medium")
+        setNumberofQuestions("10")
+
     };
 
     const handlenext= () =>{
