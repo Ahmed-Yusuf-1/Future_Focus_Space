@@ -31,12 +31,22 @@ export default function ActiveRecall(){
         weaknesses: [] as string[]
     });
     const [audioBase64String, setAudioBase64String] = useState('');
+
     const [pieData, setPieData] = useState([
-    {value: 80, color: 'rgba(41, 154, 173, 1)', text: 'Quiz Score'},
-    {value: 70, color: '#3BE9DE', text: 'Clarity'},
-    {value: 90, color: '#8F80F3', text: 'Keywords'},
-    {value: 60, color: '#FF7F97', text: 'Detail'},
+    {value: finalScores.quizscore, color: 'rgba(41, 154, 173, 1)', text: 'Quiz Score'},
+    {value: finalScores.clarity, color: '#3BE9DE', text: 'Clarity'},
+    {value: finalScores.keywords, color: '#8F80F3', text: 'Keywords'},
+    {value: finalScores.detail, color: '#FF7F97', text: 'Detail'},
 ]);
+
+useEffect(() => {
+        setPieData([
+            {value: finalScores.quizscore *10, color: 'rgba(41, 154, 173, 1)', text: 'Quiz Score'},
+    {value: finalScores.clarity *10, color: '#3BE9DE', text: 'Clarity'},
+    {value: finalScores.keywords *10, color: '#8F80F3', text: 'Keywords'},
+    {value: finalScores.detail *10, color: '#FF7F97', text: 'Detail'},
+        ])
+    }, [finalScores])
 
 
     const dot1 = useRef(new Animated.Value(0)).current;
