@@ -10,7 +10,7 @@ import { readAsStringAsync } from 'expo-file-system/legacy';
 const ai = new GoogleGenerativeAI(process.env.EXPO_PUBLIC_GEMINI_API_KEY || ""); 
 
 export default function ActiveRecall(){
-    const questionOptions = ["10", "20", "30", "40", "50"];
+    const questionOptions = ["10", "15", "20", "25", "30"];
     const difficultyOptions = ["Easy", "Medium", "Hard", "Expert"]
     const [recording, setRecording] = useState<Audio.Recording | null>(null);
     const [recordingUri, setRecordingUri] = useState('');
@@ -452,7 +452,7 @@ const renderLegendComponent = () => {
                 </View>
 
                 </View>
-            <View style={[styles.boardview]}>
+            <View style={[styles.boardview, {height: '25%'}]}>
                 <View style={styles.board}>
                     <ScrollView showsVerticalScrollIndicator>
                         <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline', color: 'rgba(41, 154, 173, 1)'}}>
@@ -675,7 +675,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: "100%",
     height: "100%",
-    opacity: .5,
+    opacity: .2,
     },
     input: {
     backgroundColor: "white",
