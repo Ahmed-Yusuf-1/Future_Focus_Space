@@ -1,6 +1,7 @@
 import React, {useState, useRef, useEffect} from 'react';
-import {Text, View, Image, StyleSheet, TextInput, ScrollView, Animated, ActivityIndicator} from 'react-native';
+import {Text, View, Image, StyleSheet, TextInput, ScrollView, Animated, ActivityIndicator, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard} from 'react-native';
 import { ThreeDButton } from './(tabs)/main';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PieChart } from "react-native-gifted-charts";
 import { GoogleGenerativeAI } from "@google/generative-ai";
@@ -114,10 +115,6 @@ useEffect(() => {
 
     // Gemini //
     const generateContent = async () => {
-        if (!prompt){
-            setError("Please Enter Topic");
-            return;
-        }
 
         setLoading(true);
         setError('');
@@ -319,17 +316,17 @@ useEffect(() => {
 }, [step]);
 
     const ValidateInput = (prompttest: string) => {
-        if(prompttest.length > 40) return false;
+        if(!prompt && prompttest.length > 50) return false;
 
         const regex = /^[a-zA-Z0-9\s-]+$/;
         return regex.test(prompttest)
-    }
+    };
 
     const handleGenerate = () =>{
         if(ValidateInput(prompt)){
             generateContent()
         } else{
-            setError("Please input valid topic")
+            setError("Please input valid topic.")
         }
         
     };
@@ -339,7 +336,6 @@ useEffect(() => {
         setError('')
         setSecondsLeft(59)
         setCurrentQuestionIndex(0)
-        setAnswerList([])
         setAnswerList([])
         setSummaryText('')
         setDifficulty("Medium")
@@ -396,6 +392,7 @@ useEffect(() => {
         setAnswerList(prev => [...prev, answer.trim()]);
 
         setAnswer('')
+        setError('')
         if(currentQuestionIndex < questions.length - 1){
             setCurrentQuestionIndex(currentQuestionIndex + 1 )
             
@@ -438,6 +435,7 @@ const renderLegendComponent = () => {
     
     return(
     <View style={styles.container}>
+        
         <Image source={require("../assets/images/background.jpg")} style={styles.focuslogo} />
         {step === 0 && (
             <View style={[styles.step0container, {gap: 70}]}>
@@ -480,9 +478,6 @@ const renderLegendComponent = () => {
             onChangeText={setPrompt}
             editable={!loading}
         />
-        {error? 
-            <Text>{error}</Text> : null
-        }
         {loading ?(
             <ActivityIndicator size='small' color="#299AAD"/>
         ) : (
@@ -502,9 +497,9 @@ const renderLegendComponent = () => {
 
 
         {step === 1 && (
-            <View style={styles.step0container} >
+            <View style={[styles.step0container, {gap: 70}]} >
                 
-                <View style={styles.boardview}>
+                <View style={[styles.boardview, {gap: 20}]}>
                     <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline', color: 'rgba(41, 154, 173, 1)'}}>Summary for {prompt}</Text>
                     <View  style={styles.board}>
                         
@@ -661,7 +656,6 @@ const renderLegendComponent = () => {
         </View>
     </View>
 )}
-        
     </View>
     );
 }
@@ -669,7 +663,14 @@ const renderLegendComponent = () => {
 const styles = StyleSheet.create({
     container:{
         flex: 1,
-        justifyContent: 'center',
+        justifyContent: 'center'
+    },
+    scrollContainer:{
+        flexGrow: 1,
+    alignItems: "center",
+    justifyContent: 'center',
+    gap: 30,
+    marginBottom: 100
     },
     focuslogo: {
     position: 'absolute',
