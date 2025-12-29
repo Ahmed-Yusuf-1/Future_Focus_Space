@@ -546,7 +546,7 @@ const renderLegendComponent = () => {
             <View style={styles.boardview}>
                 <View style={styles.board}>
                     <ScrollView>
-                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Now Try to explain PROMPT out loud, in your own words, just like you're teaching someone that is new to PROMPT.</Text>
+                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Now Try to explain {prompt} out loud, in your own words, just like you're teaching someone that is new to {prompt}.</Text>
                     <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, textDecorationLine: 'underline'}}>There will be an AI listening to what you say, to see if your explaination is correct</Text>
                     <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Make the explanation at least 1 minute long</Text>
                     <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'rgba(41, 154, 173, 1)'}}>Press The Start Button to Begin</Text>
