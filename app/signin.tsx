@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: "100%",
     height: "120%",
-    opacity: 0.2,
+    opacity: 0.1,
     },
      signtext: {
     fontSize: 30,

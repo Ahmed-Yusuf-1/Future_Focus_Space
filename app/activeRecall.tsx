@@ -676,7 +676,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: "100%",
     height: "100%",
-    opacity: .2,
+    opacity: .1,
     },
     input: {
     backgroundColor: "white",
