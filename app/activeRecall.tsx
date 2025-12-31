@@ -1,7 +1,6 @@
 import React, {useState, useRef, useEffect} from 'react';
 import {Text, View, Image, StyleSheet, TextInput, ScrollView, Animated, ActivityIndicator, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard} from 'react-native';
 import { ThreeDButton } from './(tabs)/main';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PieChart } from "react-native-gifted-charts";
 import { GoogleGenerativeAI } from "@google/generative-ai";
@@ -506,7 +505,7 @@ const renderLegendComponent = () => {
             <View style={[styles.step0container, {gap: 70}]} >
                 
                 <View style={[styles.boardview, {gap: 20}]}>
-                    <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline', color: 'rgba(41, 154, 173, 1)'}}>Summary for {prompt}</Text>
+                    <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline', color: 'rgba(41, 154, 173, 1)'}}>Summary of {prompt}</Text>
                     <View  style={styles.board}>
                         
                         <ScrollView>
