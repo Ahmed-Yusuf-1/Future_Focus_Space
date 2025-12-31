@@ -436,7 +436,7 @@ const renderLegendComponent = () => {
     return(
     <View style={styles.container}>
         
-        <Image source={require("../assets/images/background.jpg")} style={styles.focuslogo} />
+        <Image source={require("../assets/images/background2.jpg")} style={styles.focuslogo} />
         {step === 0 && (
             <View style={[styles.step0container, {gap: 70}]}>
                 <View style={{alignItems:'flex-end', marginLeft: '35%', gap: 10, marginTop: '30%'}}>
@@ -471,7 +471,7 @@ const renderLegendComponent = () => {
             
             {error? <Text style={{color: 'darkred'}}>{error}</Text> : null}
             <TextInput
-        style={styles.input}
+        style={[styles.input, {borderColor: 'rgba(41, 154, 173, 1)', borderWidth: .5}]}
             placeholder='Enter topic here'
             placeholderTextColor={"black"}
             value={prompt}

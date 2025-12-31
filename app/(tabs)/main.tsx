@@ -69,7 +69,7 @@ export default function Main() {
 
     return (
         <View style={styles.container}>
-            <Image source={require("../../assets/images/background.jpg")} style={styles.focuslogo} />
+            <Image source={require("../../assets/images/background2.jpg")} style={styles.focuslogo} />
             <Text style={styles.text}>Study Methods</Text>
             <View style={styles.buttoncontainer}>
              
