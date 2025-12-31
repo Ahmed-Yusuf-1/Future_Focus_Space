@@ -5,6 +5,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Image, Pressable, StyleProp, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {useRouter} from 'expo-router';
+import {auth} from '../../firebase/firebaseConfig';
 
 interface ThreeDButtonProps {
   title: string;
@@ -66,12 +67,24 @@ export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonPr
 export default function Main() {
 
   const router = useRouter();
+  const user = auth.currentUser?.displayName?.split(" ")[0]
 
     return (
         <View style={styles.container}>
             <Image source={require("../../assets/images/background2.jpg")} style={styles.focuslogo} />
-            <Text style={styles.text}>Study Methods</Text>
+            <View style={{alignItems: 'center', gap: 20, width: '100%'}}>
+              {user ? (
+              <Text style={styles.text}>Welcome back {user}</Text>
+            ) : 
+            <Text style={styles.text}>Welcome back</Text>
+
+            }
+            
+
+            </View>
+            
             <View style={styles.buttoncontainer}>
+              <Text style={styles.text}>Study Methods</Text>
              
             <ThreeDButton title="Active Recall" style={{width: 250, height: 60}} onPress={() => router.push('/activeRecall')}>
                 <MaterialCommunityIcons name="brain" size={24} color="black" />
@@ -104,13 +117,16 @@ const styles = StyleSheet.create({
     },
     text: {
       textAlign: 'center',
-        fontSize: 62,
+        fontSize: 30,
         resizeMode: 'contain',
         fontFamily: 'SanMarinoBeach-2OOLW',
         color: 'rgba(41, 154, 173, 1)',
+        width: '100%'
     },
     buttoncontainer: {
-        gap: 30
+        gap: 30,
+        alignItems: 'center',
+        width: '100%'
     },
     buttontext: {
         fontSize: 20,
