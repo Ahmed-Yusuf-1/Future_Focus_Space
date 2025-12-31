@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {auth} from '../../firebase/firebaseConfig';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'expo-router';
+import { ThreeDButton } from './main';
 
 export default function MainScreen() {
 
@@ -18,9 +19,7 @@ export default function MainScreen() {
     }
     return (
         <SafeAreaView style={styles.container}>
-            <TouchableOpacity style={styles.button} onPress={handlelogout}>
-                <Text style={styles.signin}>Log out</Text>
-            </TouchableOpacity>
+            <ThreeDButton title="Log Out" style={{ width: 150, height: 35}} onPress={handlelogout}/>
         </SafeAreaView>
     );
 }

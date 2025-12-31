@@ -36,7 +36,7 @@ export default function SignUp(){
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
           await updateProfile(user, {displayName: name})
-        router.replace("/signin")
+        router.replace("/(tabs)/main")
       } catch(err){
         setError("Failed to sign up, perhaps you're email exist already?")
       }

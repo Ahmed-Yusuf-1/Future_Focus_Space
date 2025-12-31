@@ -68,19 +68,22 @@ export default function Main() {
 
   const router = useRouter();
   const user = auth.currentUser?.displayName?.split(" ")[0]
+  const creationTime = auth.currentUser?.metadata?.creationTime;
+  const lastSigninTime = auth.currentUser?.metadata?.lastSignInTime;
 
     return (
         <View style={styles.container}>
             <Image source={require("../../assets/images/background2.jpg")} style={styles.focuslogo} />
             <View style={{alignItems: 'center', gap: 20, width: '100%'}}>
               {user ? (
-              <Text style={styles.text}>Welcome back {user}</Text>
-            ) : 
-            <Text style={styles.text}>Welcome back</Text>
-
-            }
-            
-
+                creationTime === lastSigninTime ? (
+                  <Text style={styles.text}>Welcome {user}</Text>
+                ) : (
+                  <Text style={styles.text}>Welcome back {user}</Text>
+                )
+              ) : (
+                <Text style={styles.text}>Welcome back</Text>
+              )}
             </View>
             
             <View style={styles.buttoncontainer}>
@@ -117,7 +120,7 @@ const styles = StyleSheet.create({
     },
     text: {
       textAlign: 'center',
-        fontSize: 30,
+        fontSize: 35,
         resizeMode: 'contain',
         fontFamily: 'SanMarinoBeach-2OOLW',
         color: 'rgba(41, 154, 173, 1)',
