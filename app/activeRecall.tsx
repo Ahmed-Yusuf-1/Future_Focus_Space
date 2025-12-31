@@ -444,7 +444,6 @@ const renderLegendComponent = () => {
         
         <Image source={require("../assets/images/background2.jpg")} style={styles.focuslogo} />
         {step === 0 && (
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
             <View style={[styles.step0container, {gap:50, marginTop: 50}]}>
                 <View style={{alignItems:'flex-end', marginLeft: '35%', gap: 10, marginTop: '30%'}}>
                     <View style={{flexDirection: 'row', alignItems: 'flex-end', gap: 15, }}>
@@ -497,7 +496,6 @@ const renderLegendComponent = () => {
             </View>
 
             </View>
-            </TouchableWithoutFeedback>
         )}
         
 
@@ -665,7 +663,6 @@ const renderLegendComponent = () => {
     </View>
 )}
     </View>
-    
     </KeyboardAvoidingView>
     );
 }
