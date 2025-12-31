@@ -434,6 +434,12 @@ const renderLegendComponent = () => {
 };
     
     return(
+        <KeyboardAvoidingView 
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.container}>
+            <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+
+            
     <View style={styles.container}>
         
         <Image source={require("../assets/images/background2.jpg")} style={styles.focuslogo} />
@@ -657,6 +663,8 @@ const renderLegendComponent = () => {
     </View>
 )}
     </View>
+    </TouchableWithoutFeedback>
+    </KeyboardAvoidingView>
     );
 }
 
