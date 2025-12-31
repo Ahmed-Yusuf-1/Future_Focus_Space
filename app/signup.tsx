@@ -4,7 +4,7 @@ import { FontAwesome } from '@expo/vector-icons';
 import {View, Text, StyleSheet, TouchableOpacity, Image, TextInput, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, ScrollView} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {auth} from '../firebase/firebaseConfig';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile, UserCredential } from 'firebase/auth';
 import { emailregex, passwordregex } from '@/components/regex';
 import { ThreeDButton } from './(tabs)/main';
 
@@ -33,8 +33,10 @@ export default function SignUp(){
           return;
         }
       try{
-        await createUserWithEmailAndPassword(auth, email, password);
-        router.replace("/(tabs)/main")
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+          await updateProfile(user, {displayName: name})
+        router.replace("/signin")
       } catch(err){
         setError("Failed to sign up, perhaps you're email exist already?")
       }
