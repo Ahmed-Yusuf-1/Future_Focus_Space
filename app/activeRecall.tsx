@@ -118,10 +118,19 @@ useEffect(() => {
     // Gemini //
     const generateContent = async () => {
 
+        const weaknessesToUse = await getPreviousWeaknesses(prompt.trim().toLowerCase());
+        let weaknessInstructions;
+
+        if (weaknessesToUse.length === 0){
+            weaknessInstructions = "";
+        } else if (weaknessesToUse.length > 0){
+            weaknessInstructions = `make half of the questions that involves ${weaknessesToUse},`
+        }
+
         setLoading(true);
         setError('');
 
-        const weaknessesToUse = getPreviousWeaknesses(prompt.trim().toLowerCase());
+        
 
         try{
             const model = ai.getGenerativeModel({ 
@@ -137,7 +146,7 @@ useEffect(() => {
                             4. JSON Structure:
                             {
                                 "summary": "A concise summary of the topic (approx 100 words).",
-                                "quiz": ["Question 1", "Question 2"...] (${numberofquestions} questions, ${difficulty} level, short answer based questions, make half of the questions that involves ${weaknessesToUse}, strictly questions only)
+                                "quiz": ["Question 1", "Question 2"...] (${numberofquestions} questions, ${difficulty} level, short answer based questions, ${weaknessInstructions} strictly questions only)
                             }
                                 `
                     }]
