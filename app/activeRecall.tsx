@@ -296,8 +296,8 @@ useEffect(() => {
                                 "clarity": 8,
                                 "keywords": 4,
                                 "detail": 7,
-                                "weaknesses": [] parts where the user is strugling and got wrong in the quiz and explanation (single word, example: interpreted),
-                                "toImporove": "a concise explaination of what the user should improve their understanding of, on based on the weaknesses"
+                                "weaknesses": ["concept1", "concept2"], // Parts where the user is struggling in the quiz and explanation (strictly topic-wise, not communication or articulating) (single word, example: "interpreted").
+                                "toImporove": "a concise explaination of what the user should improve their understanding of, on based on the weaknesses, if they have any."
                             }
                                 `
                     }]
@@ -624,7 +624,7 @@ const renderLegendComponent = () => {
     <View style={styles.quizContainer}>
         
         <Text style={styles.text}>Quiz</Text>
-        <View style={{width: '95%', height: '30%',}}>
+        <View style={{width: '95%', height: '35%',}}>
             <View style={[styles.board, {height: '100%'}]}>
                 
             <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, }}><Text style={{color: 'darkred'}}>Question {currentQuestionIndex + 1} :</Text> {questions[currentQuestionIndex]}</Text> 
@@ -645,7 +645,7 @@ const renderLegendComponent = () => {
             <View style={styles.boardview}>
                 <View style={styles.board}>
                     <ScrollView>
-                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Now Try to explain {prompt} out loud, in your own words, just like you're teaching someone that is new to {prompt}.</Text>
+                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Now explain {prompt} out loud, in your own words, just like you're teaching someone that is new to {prompt}.</Text>
                     <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, textDecorationLine: 'underline'}}>There will be an AI listening to what you say, to see if your explaination is correct</Text>
                     <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Make the explanation at least 1 minute long</Text>
                     <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'rgba(41, 154, 173, 1)'}}>Press The Start Button to Begin</Text>
