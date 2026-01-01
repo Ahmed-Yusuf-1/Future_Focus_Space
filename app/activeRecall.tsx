@@ -7,7 +7,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { Audio } from 'expo-av';
 import { readAsStringAsync } from 'expo-file-system/legacy';
 import { db } from '@/firebase/firebaseConfig';
-import { collection, addDoc, Timestamp, query, where, getDocs } from 'firebase/firestore';
+import { collection, addDoc, Timestamp, query, where, getDocs, updateDoc, doc } from 'firebase/firestore';
 import {auth } from '../firebase/firebaseConfig';
 
 const ai = new GoogleGenerativeAI(process.env.EXPO_PUBLIC_GEMINI_API_KEY || ""); 
@@ -120,12 +120,15 @@ useEffect(() => {
 
         const weaknessesToUse = await getPreviousWeaknesses(prompt.trim().toLowerCase());
         let weaknessInstructions;
+        let summaryInstructions;
 
         if (weaknessesToUse.length === 0){
             weaknessInstructions = "";
+            summaryInstructions = "";
         } else if (weaknessesToUse.length > 0){
             weaknessInstructions = `make half of the questions that involves ${weaknessesToUse},`
-        }
+            summaryInstructions = `Ensure the summary specifically explains these concepts the user struggled with previously: ${weaknessesToUse}.`
+        };
 
         setLoading(true);
         setError('');
@@ -145,7 +148,7 @@ useEffect(() => {
                             3. Output strictly valid JSON.
                             4. JSON Structure:
                             {
-                                "summary": "A concise summary of the topic (approx 100 words).",
+                                "summary": "A concise summary of the topic (approx 100 words).  ${summaryInstructions}",
                                 "quiz": ["Question 1", "Question 2"...] (${numberofquestions} questions, ${difficulty} level, short answer based questions, ${weaknessInstructions} strictly questions only)
                             }
                                 `
@@ -186,6 +189,25 @@ useEffect(() => {
             const user = auth.currentUser;
             if (!user) return;
 
+            const q = query(
+                collection(db, 'study_history'),
+                where("userId", "==", user.uid),
+                where("topic", "==", currentTopic)
+            );
+
+            const querySnapshot = await getDocs(q);
+
+             if(!querySnapshot.empty){
+                
+                const docID = querySnapshot.docs[0].id;
+                const docRef = doc(db, 'study_history', docID);
+
+                await updateDoc(docRef, {
+                    weaknesses: weaknessList,
+                    timestamp: Timestamp.now()
+                });
+                console.log("Weaknesses updated!");
+            } else {
 
             await addDoc(collection(db, 'study_history'), {
                 userId: user.uid,
@@ -194,6 +216,7 @@ useEffect(() => {
                 timestamp: Timestamp.now()
             });
             console.log("Weaknesses saved to database!");
+        }
         } catch (e){
             console.error("Error saving weaknesses: ", e)
         }
