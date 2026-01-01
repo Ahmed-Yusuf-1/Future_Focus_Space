@@ -6,6 +6,9 @@ import { PieChart } from "react-native-gifted-charts";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { Audio } from 'expo-av';
 import { readAsStringAsync } from 'expo-file-system/legacy';
+import { db } from '@/firebase/firebaseConfig';
+import { collection, addDoc, Timestamp, query, where, getDocs } from 'firebase/firestore';
+import {auth } from '../firebase/firebaseConfig';
 
 const ai = new GoogleGenerativeAI(process.env.EXPO_PUBLIC_GEMINI_API_KEY || ""); 
 
@@ -118,6 +121,8 @@ useEffect(() => {
         setLoading(true);
         setError('');
 
+        const weaknessesToUse = getPreviousWeaknesses(prompt.trim().toLowerCase());
+
         try{
             const model = ai.getGenerativeModel({ 
                 model: "gemini-2.5-flash",
@@ -132,14 +137,14 @@ useEffect(() => {
                             4. JSON Structure:
                             {
                                 "summary": "A concise summary of the topic (approx 100 words).",
-                                "quiz": ["Question 1", "Question 2"...] (${numberofquestions} questions, ${difficulty} level, short answer based questions, strictly questions only)
+                                "quiz": ["Question 1", "Question 2"...] (${numberofquestions} questions, ${difficulty} level, short answer based questions, make half of the questions that involves ${weaknessesToUse}, strictly questions only)
                             }
                                 `
                     }]
                 }
             
             });
-            const promptQuery = prompt.trim();
+            const promptQuery = prompt.trim().toLowerCase();
 
             const result = await model.generateContent({
             contents: [{ role: "user", parts: [{ text: promptQuery }] }],
@@ -165,6 +170,54 @@ useEffect(() => {
         } finally {
             setLoading(false);
         }
+    };
+
+    const saveWeaknessesToFirestore = async (weaknessList: string[], currentTopic: string) => {
+        try {
+            const user = auth.currentUser;
+            if (!user) return;
+
+
+            await addDoc(collection(db, 'study_history'), {
+                userId: user.uid,
+                topic: currentTopic,
+                weaknesses: weaknessList,
+                timestamp: Timestamp.now()
+            });
+            console.log("Weaknesses saved to database!");
+        } catch (e){
+            console.error("Error saving weaknesses: ", e)
+        }
+    };
+
+    const getPreviousWeaknesses = async (currentTopic: string) => {
+        const user = auth.currentUser;
+        if (!user) return [];
+
+        try{
+
+            const q = query(
+                collection(db, 'study_history'),
+                where("userId", "==", user.uid),
+                where("topic", "==", currentTopic)
+            );
+        
+            const querySnapshot = await getDocs(q);
+
+            let allWeaknesses: string[] = [];
+            querySnapshot.forEach((doc) =>{
+                const data = doc.data();
+                if(Array.isArray(data.weaknesses)){
+                    allWeaknesses = [...allWeaknesses, ...data.weaknesses];
+                }
+            });
+
+            return [...new Set(allWeaknesses)];
+        } catch (e) {
+            console.error("Error fetching history:", e);
+            return [];
+        }
+
     };
 
     const evaluateScore = async (directAudioBase64?: string) => {
@@ -240,6 +293,10 @@ useEffect(() => {
         const response = result.response;
         const data = JSON.parse(response.text())
         console.log(data)
+
+        await saveWeaknessesToFirestore(data.weaknesses, prompt)
+
+        
 
         setFinalScores(prev => ({
             ...prev,
