@@ -126,7 +126,10 @@ useEffect(() => {
             weaknessInstructions = "";
             summaryInstructions = "";
         } else if (weaknessesToUse.length > 0){
-            weaknessInstructions = `make half of the questions that involves ${weaknessesToUse},`
+            weaknessInstructions = `Generate the questions in a strict alternating pattern:
+                                        Odd-numbered questions (1, 3, 5...): Focus on general concepts of the topic.
+                                            Even-numbered questions (2, 4, 6...): Specifically test the following user weaknesses: ${weaknessesToUse}.`
+
             summaryInstructions = `Ensure the summary specifically explains these concepts the user struggled with previously: ${weaknessesToUse}.`
         };
 
@@ -429,6 +432,7 @@ useEffect(() => {
         setSummaryText('')
         setDifficulty("Medium")
         setNumberofQuestions("10")
+        setPressed(false)
 
     };
 
