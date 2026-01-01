@@ -132,7 +132,8 @@ useEffect(() => {
 
         setLoading(true);
         setError('');
-
+        console.log(" Weakness instructions: ",weaknessInstructions)
+        console.log(" summaryInstructions: ", summaryInstructions)
         
 
         try{
@@ -148,7 +149,7 @@ useEffect(() => {
                             3. Output strictly valid JSON.
                             4. JSON Structure:
                             {
-                                "summary": "A concise summary of the topic (approx 100 words).  ${summaryInstructions}",
+                                "summary": "A concise summary of the topic ${prompt} (approx 100 words).  ${summaryInstructions}",
                                 "quiz": ["Question 1", "Question 2"...] (${numberofquestions} questions, ${difficulty} level, short answer based questions, ${weaknessInstructions} strictly questions only)
                             }
                                 `
@@ -326,7 +327,7 @@ useEffect(() => {
         const data = JSON.parse(response.text())
         console.log(data)
 
-        await saveWeaknessesToFirestore(data.weaknesses, prompt)
+        await saveWeaknessesToFirestore(data.weaknesses, prompt.trim().toLowerCase())
 
         
 
