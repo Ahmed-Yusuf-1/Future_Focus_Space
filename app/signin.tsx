@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useEffect } from 'react';
 import {useRouter} from 'expo-router';
 import { FontAwesome } from '@expo/vector-icons';
-import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithCredential, signOut } from 'firebase/auth';
 import{ auth} from '../firebase/firebaseConfig';
 import { emailregex, passwordregex } from '@/components/regex';
 import {useAuthRequest} from 'expo-auth-session/providers/google';
@@ -43,8 +43,10 @@ export default function Signin(){
     promptAsync();
   };
 
-  const handleguest = () => {
-    router.replace('/(tabs)/main')
+  const handleguest = async () => {
+      await signOut(auth)
+      router.replace('/(tabs)/main')
+    
   }
   const handlesignup = () =>{
     router.push('/signup')
