@@ -31,6 +31,7 @@ export default function ActiveRecall(){
     const [summaryText, setSummaryText] = useState('');
     const [difficulty, setDifficulty] = useState("Medium");
     const [numberofquestions, setNumberofQuestions] = useState("10")
+    const [weaknessesToUseForExplaining, setWeaknessesToUseForExplaining] = useState<string[]>([]);
     const [finalScores, setFinalScores] = useState({
         quizscore: 0,
         clarity: 0,
@@ -47,6 +48,8 @@ export default function ActiveRecall(){
     {value: finalScores.keywords, color: '#8F80F3', text: 'Keywords'},
     {value: finalScores.detail, color: '#FF7F97', text: 'Detail'},
 ]);
+
+   
 
 useEffect(() => {
         setPieData([
@@ -119,6 +122,9 @@ useEffect(() => {
     const generateContent = async () => {
 
         const weaknessesToUse = await getPreviousWeaknesses(prompt.trim().toLowerCase());
+
+        setWeaknessesToUseForExplaining(weaknessesToUse);
+
         let weaknessInstructions;
         let summaryInstructions;
 
@@ -135,8 +141,6 @@ useEffect(() => {
 
         setLoading(true);
         setError('');
-        console.log(" Weakness instructions: ",weaknessInstructions)
-        console.log(" summaryInstructions: ", summaryInstructions)
         
 
         try{
@@ -176,9 +180,6 @@ useEffect(() => {
             setSummaryText(data.summary);
             setQuestions(data.quiz)
             setStep(step + 1)
-            console.log(questions)
-            console.log(data.quiz)
-            console.log(data.summary)
             
         } catch (err){
             console.error("AI Error:", err)
@@ -256,6 +257,7 @@ useEffect(() => {
 
     };
 
+
     const evaluateScore = async (directAudioBase64?: string) => {
 
         const audioToSend = directAudioBase64 || audioBase64String;
@@ -328,7 +330,6 @@ useEffect(() => {
 
         const response = result.response;
         const data = JSON.parse(response.text())
-        console.log(data)
 
         await saveWeaknessesToFirestore(data.weaknesses, prompt.trim().toLowerCase())
 
@@ -452,7 +453,6 @@ useEffect(() => {
 
             await evaluateScore(base64);
         }
-        console.log(finalScores)
     };
 
     const cyclethroughquiz = () => {
@@ -642,10 +642,24 @@ const renderLegendComponent = () => {
 
 {step === 3 && (
         <View style={styles.step0container}>
-            <View style={styles.boardview}>
+            <View style={[styles.boardview, {height: "35%"}]}>
                 <View style={styles.board}>
                     <ScrollView>
-                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Now explain {prompt} out loud, in your own words, just like you're teaching someone that is new to {prompt}.</Text>
+                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Now explain {prompt} {weaknessesToUseForExplaining[0] ? (
+                        <Text>(Specific sections like: {weaknessesToUseForExplaining[0]}
+
+                        {weaknessesToUseForExplaining[1] ? (
+                        <Text> and {weaknessesToUseForExplaining[1]}</Text>) : 
+                        (
+                            <Text></Text>
+                        )
+                    }
+                        
+                        )</Text>) : 
+                        (
+                            <Text></Text>
+                        )
+                    }. Out loud and in your own words, like you're teaching someone that is new to {prompt}.</Text>
                     <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, textDecorationLine: 'underline'}}>There will be an AI listening to what you say, to see if your explaination is correct</Text>
                     <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Make the explanation at least 1 minute long</Text>
                     <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'rgba(41, 154, 173, 1)'}}>Press The Start Button to Begin</Text>
