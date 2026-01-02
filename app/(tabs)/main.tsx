@@ -57,7 +57,7 @@ export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonPr
           colors={['rgba(255, 255, 255, 0.36)', 'transparent']}
           style={styles.shine}
         />
-          <Text style={{ fontSize: 20}}>{title}</Text>
+          <Text style={{ fontSize: 19, fontFamily: 'KGBrokenVesselsSketch', color: '#313030ff'}}>{title}</Text>
           {children}
        </View>
     </Pressable>
@@ -87,22 +87,22 @@ export default function Main() {
             </View>
             
             <View style={styles.buttoncontainer}>
-              <Text style={styles.text}>Study Methods</Text>
+              <Text style={styles.text}>Choose a study methods</Text>
              
             <ThreeDButton title="Active Recall" style={{width: 250, height: 60}} onPress={() => router.push('/activeRecall')}>
-                <MaterialCommunityIcons name="brain" size={24} color="black" />
+                <MaterialCommunityIcons name="brain" size={24} color="#313030ff" />
             </ThreeDButton>
             
             <ThreeDButton title="Pomodoro" style={{width: 250, height: 60}}>
-                <AntDesign name="field-time" size={24} color="black" />
+                <AntDesign name="field-time" size={24} color="#313030ff" />
             </ThreeDButton>
 
             <ThreeDButton title="Space Repetition" style={{width: 250, height: 60}}>
-                <MaterialIcons name="event-repeat" size={24} color="black" />
+                <MaterialIcons name="event-repeat" size={24} color="#313030ff" />
             </ThreeDButton>
 
             <ThreeDButton title="Study with AI" style={{width: 250, height: 60}}>
-                <MaterialIcons name="speaker-notes" size={24} color="black" />
+                <MaterialIcons name="speaker-notes" size={24} color="#313030ff" />
             </ThreeDButton>
 
             </View>
@@ -122,8 +122,8 @@ const styles = StyleSheet.create({
       textAlign: 'center',
         fontSize: 35,
         resizeMode: 'contain',
-        fontFamily: 'SanMarinoBeach-2OOLW',
-        color: 'rgba(41, 154, 173, 1)',
+        color: '#2b2929ff',
+        fontFamily: 'KGBrokenVesselsSketch',
         width: '100%'
     },
     buttoncontainer: {

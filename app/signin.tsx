@@ -121,16 +121,11 @@ export default function Signin(){
             
             
             
-            <Text style={{marginBottom: 30, fontSize: 16}}>Don't have an account? 
+            <Text style={{marginBottom: 30, fontSize: 18}}>Don't have an account? 
               <TouchableOpacity onPress={handlesignup}>
-                <Text style={{color: '#007582ff', textDecorationLine: 'underline', fontWeight: 'bold', fontSize:16}}> Sign Up</Text>
+                <Text style={{color: '#007582ff', textDecorationLine: 'underline', fontWeight: 'bold', fontSize:18}}> Sign Up</Text>
               </TouchableOpacity>
             </Text>
-            <TouchableOpacity onPress={handleguest}>
-              <Text style={{color: '#007582ff', textDecorationLine: 'underline', fontWeight: 'bold', fontSize:17}}>
-                Continue as a Guest
-              </Text>
-            </TouchableOpacity>
             {/* <TouchableOpacity style={styles.google} onPress={handleGoogleSignIn}>
               <FontAwesome name='google' size={21} color={'red'}/>
               <Text style={styles.signin}>Sign In with Google</Text>

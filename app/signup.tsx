@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: "100%",
     height: "100%",
-    opacity: 0.2,
+    opacity: 0.1,
     },
     focusspace: {
     width: '80%',

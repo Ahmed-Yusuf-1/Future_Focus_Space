@@ -10,7 +10,8 @@ SplashScreen.preventAutoHideAsync();
 export default function Layout(){
   const [loaded, error] = useFonts({
     'SanMarinoBeach-2OOLW': require('../assets/fonts/SanMarinoBeach-2OOLW.ttf'),
-    'KGBrokenVesselsSketch': require('../assets/fonts/KGBrokenVesselsSketch.ttf')
+    'KGBrokenVesselsSketch': require('../assets/fonts/KGBrokenVesselsSketch.ttf'),
+    'ArchivoBlack-Regular': require('../assets/fonts/ArchivoBlack-Regular.ttf')
   });
 
   useEffect(() => {
