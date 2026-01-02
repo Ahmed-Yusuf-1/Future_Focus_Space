@@ -1,11 +1,13 @@
 import { FontAwesome } from '@expo/vector-icons';
 import {Tabs} from 'expo-router';
-import { StyleSheet } from 'react-native';
 
 export default function TabLayout(){
+
   return(
-    <Tabs screenOptions={{headerShown: false, tabBarActiveTintColor: '#0ab5d3ff',  tabBarInactiveTintColor: 'black', tabBarInactiveBackgroundColor: 'red',
+    <Tabs screenOptions={{headerShown: false, tabBarActiveTintColor: '#0ab5d3ff',  tabBarInactiveTintColor: 'black',
       tabBarStyle: {
+        position: 'absolute',
+        bottom: 0
       }
      }}>
       <Tabs.Screen
@@ -36,8 +38,3 @@ export default function TabLayout(){
   )
 };
 
-const styles = StyleSheet.create(
-  {
-  
-  }
-)
