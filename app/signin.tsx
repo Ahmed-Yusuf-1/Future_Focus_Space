@@ -77,7 +77,8 @@ export default function Signin(){
    
   }
     return(
-      <SafeAreaView style={{ flex: 1, backgroundColor: 'white' }}>
+      <View style={{ flex: 1, }}>
+        <Image source={require("../assets/images/background.jpg")} style={styles.focuslogo} />
         <KeyboardAvoidingView 
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={{ flex: 1 }}
@@ -85,7 +86,7 @@ export default function Signin(){
           <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
             <ScrollView contentContainerStyle={styles.container}>
               
-              <Image source={require("../assets/images/background.jpg")} style={styles.focuslogo} />
+              
               <Image source={require("../assets/images/focus.png")} style={styles.focusspace} />
               <Text style={styles.signtext}>Sign Into Your Account</Text>
                  
@@ -133,7 +134,7 @@ export default function Signin(){
           </ScrollView>
           </TouchableWithoutFeedback>
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      </View>
     );
 }
 
@@ -148,7 +149,7 @@ const styles = StyleSheet.create({
     focuslogo: {
     position: 'absolute',
     width: "100%",
-    height: "120%",
+    height: "100%",
     opacity: 0.1,
     },
      signtext: {
