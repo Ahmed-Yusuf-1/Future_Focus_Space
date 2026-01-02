@@ -9,9 +9,9 @@ export default function TabLayout(){
       <View style={{
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: focused ? '#0ab5d315' : 'transparent',
+        backgroundColor: focused ? '#0ab5d321' : 'transparent',
         borderRadius: 25,
-        height: 38,
+        height: 40,
         width: 70,
       }}>
         <FontAwesome name={name} size={22} color={color} />
@@ -25,7 +25,8 @@ export default function TabLayout(){
   return(
     <Tabs screenOptions={{headerShown: false, tabBarActiveTintColor: '#0ab5d3ff',  tabBarInactiveTintColor: 'black', tabBarShowLabel: false,
       tabBarStyle: {
-        height: '7%'
+        height: '7%',
+        paddingTop: 8
       },
       
      }}>
