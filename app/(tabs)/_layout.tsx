@@ -3,30 +3,24 @@ import {Tabs} from 'expo-router';
 
 export default function TabLayout(){
   return(
-    <Tabs screenOptions={{headerShown: false}}>
+    <Tabs screenOptions={{headerShown: false, tabBarActiveTintColor: '#0ab5d3ff',  tabBarInactiveTintColor: 'black',}}>
       <Tabs.Screen
           name="main"
           options={{ 
             title:"Home",
-            tabBarIcon: ({color}) => <FontAwesome name="home" size={20} color={'#44cae2ff'}/>
+            tabBarIcon: ({color}) => <FontAwesome name="home" size={20} color={color}/>,
           }}/>
           <Tabs.Screen
           name="calender"
           options={{ 
             title:"Calender",
-            tabBarIcon: ({color}) => <FontAwesome name="calendar" size={20} color={'#2fa5aa'}/>
-          }}/>
-          <Tabs.Screen
-          name="notyet"
-          options={{ 
-            title:"Updating...",
-            tabBarIcon: ({color}) => <FontAwesome size={20} color={'#2fa5aa'}/>
+            tabBarIcon: ({color}) => <FontAwesome name="calendar" size={20} color={color}/>,
           }}/>
           <Tabs.Screen
           name="settings"
           options={{ 
             title:"Settings",
-            tabBarIcon: ({color}) => <FontAwesome name="cogs" size={20} color={'#2fa5aa'}/>
+            tabBarIcon: ({color}) => <FontAwesome name="cog" size={20} color={color}/>,
           }}/>
     </Tabs>
   )
