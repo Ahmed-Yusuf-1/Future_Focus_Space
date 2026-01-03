@@ -419,7 +419,7 @@ useEffect(() => {
     const ValidateInput = (prompttest: string) => {
         if(!prompt && prompttest.length > 50) return false;
 
-        const regex = /^[a-zA-Z0-9\s-]+$/;
+        const regex = /^[a-zA-Z0-9\s+=#$!()*&^'.%"_,?:;[\]{}|~<>\/-]+$/;
         return regex.test(prompttest)
     };
 
