@@ -17,7 +17,7 @@ export const generateContentProxy = onCall(async (request) => {
 
   // 2. Initialize Gemini (Server-Side)
   const genAI = new GoogleGenerativeAI(API_KEY);
-  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" }); // Or 2.5 if available to you
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" }); 
 
   try {
     // 3. Generate Content
