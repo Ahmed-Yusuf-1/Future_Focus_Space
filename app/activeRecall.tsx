@@ -548,11 +548,11 @@ const renderLegendComponent = () => {
             <View style={[styles.step0container, {gap:50, marginTop: 50}]}>
                 <View style={{alignItems:'flex-end', marginLeft: '35%', gap: 10, marginTop: '30%'}}>
                     <View style={{flexDirection: 'row', alignItems: 'flex-end', gap: 15, }}>
-                    <ThreeDButton title={"Number of Questions: " + numberofquestions} style={{width: 220, height: 30}} onPress={cyclethroughquiz}/>
+                    <ThreeDButton title={"Number of Questions: " + numberofquestions} style={{width: "85%", height: 30}} onPress={cyclethroughquiz}/>
                        
                 </View>
                 <View style={{flexDirection: 'row', alignItems: 'flex-end', gap: 15, }}>
-                    <ThreeDButton title={"Difficulty: " + difficulty} style={{width: 180, height: 30}} onPress={cyclethroughdifficulty}/>
+                    <ThreeDButton title={"Difficulty: " + difficulty} style={{width: "60%", height: 30}} onPress={cyclethroughdifficulty}/>
                     
                 </View>
 

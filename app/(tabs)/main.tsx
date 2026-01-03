@@ -57,7 +57,7 @@ export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonPr
           colors={['rgba(255, 255, 255, 0.36)', 'transparent']}
           style={styles.shine}
         />
-          <Text style={{ fontSize: 19, fontFamily: 'KGBrokenVesselsSketch', color: '#313030ff'}}>{title}</Text>
+          <Text style={{ fontSize: 19, color: '#313030ff'}}>{title}</Text>
           {children}
        </View>
     </Pressable>

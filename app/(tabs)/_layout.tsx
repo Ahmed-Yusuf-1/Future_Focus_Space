@@ -7,27 +7,36 @@ export default function TabLayout(){
 
   const TabIcon = ({ name, color, focused, title }: { name: React.ComponentProps<typeof FontAwesome>['name']; color: string; focused: boolean, title: string }) => {
 
-    const scaleValue = useRef(new Animated.Value(1)).current;
+    const animation = useRef(new Animated.Value(0)).current;
+    const scale = animation.interpolate({
+      inputRange: [0, 1],
+      outputRange: [1, 1.2]
+    });
+
+    const backgroundColor = animation.interpolate({
+      inputRange: [0, 1],
+      outputRange: ['transparent', '#0ab5d315'] 
+    });
 
     useEffect(() => {
-      Animated.spring(scaleValue, {
-        toValue: focused ? 1.15 : 1,
+      Animated.spring(animation, {
+        toValue: focused ? 1 : 0,
         friction: 4,
-        useNativeDriver: true,
+        useNativeDriver: false,
       }).start();
-    }, [focused, scaleValue]);
+    }, [focused, animation]);
 
     return(
       <Animated.View style={{
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: focused ? '#0ab5d31a' : 'transparent',
+        backgroundColor: backgroundColor,
         borderRadius: 25,
         height: 40,
         width: 70,
-        transform: [{scale: scaleValue}]
+        transform: [{scale: scale}]
       }}>
-        <FontAwesome name={name} size={22} color={color} />
+        <FontAwesome name={name} size={21} color={color} />
         <Text style={{fontSize: 10, color: focused ? '#0ab5d3ff': 'black'}}>{title}</Text>
         
 
