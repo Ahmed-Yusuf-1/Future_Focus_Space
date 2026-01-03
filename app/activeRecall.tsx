@@ -36,7 +36,7 @@ export default function ActiveRecall(){
         keywords: 0,
         detail: 0,
         weaknesses: [] as string[],
-        toImporove: ""
+        toImprove: ""
     });
     const [audioBase64String, setAudioBase64String] = useState('');
 
@@ -158,8 +158,11 @@ useEffect(() => {
                             }
                                 `;
 
-            const fullPrompt = systemPrompt + "\n\nUser Topic: " + prompt.trim().toLowerCase();
-            const result = await generateContentProxy({ prompt: fullPrompt });
+            const userPrompt = "User Topic: " + prompt.trim().toLowerCase();
+            const result = await generateContentProxy({ 
+                prompt: userPrompt,             
+                systemInstruction: systemPrompt  
+            });
 
    
             const dataObj = result.data as any; 
@@ -297,11 +300,11 @@ useEffect(() => {
                 "keywords": 4,
                 "detail": 7,
                 "weaknesses": ["concept1", "concept2"], // Parts where the user is struggling in the quiz and explanation (strictly topic-wise, not communication or articulating) (single word, example: "interpreted").
-                "toImporove": "a concise explaination of what the user should improve their understanding of, on based on the weaknesses, if they have any."
+                "toImprove": "a concise explaination of what the user should improve their understanding of, on based on the weaknesses, if they have any."
             }
         `;
 
-        const fullPrompt = systemPrompt + "\n\nUser Quiz Data: " + JSON.stringify({ quiz_submission: quizData });
+        const userPrompt = "User Quiz Data: " + JSON.stringify({ quiz_submission: quizData });
 
         setLoading(true);
         setError('');
@@ -313,8 +316,9 @@ useEffect(() => {
 
             // We send the text AND the audio to the server
             const result = await evaluateScoreProxy({ 
-                prompt: fullPrompt,
-                audio: audioToSend 
+                prompt: userPrompt,              // Just the data
+                audio: audioToSend,              // The audio
+                systemInstruction: systemPrompt  // The giant rule block
             });
 
             // 4. Handle the Response 📦
@@ -748,7 +752,7 @@ const renderLegendComponent = () => {
         <View style={[styles.board, { marginTop: 20, width: '90%', height: '20%' }]}>
             <ScrollView>
             <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'darkred', textDecorationLine: 'underline'}}>
-                Areas to Improve: <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'black'}}>{finalScores.toImporove}</Text>
+                Areas to Improve: <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'black'}}>{finalScores.toImprove}</Text>
             </Text>
             </ScrollView>
             {/* We will map the weaknesses state here once we start the logic step */}

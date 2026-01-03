@@ -4,30 +4,33 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const API_KEY = process.env.GEMINI_API_KEY;
 
-// HELPER: centralized AI setup to avoid repetition
-const getAIModel = () => {
+// HELPER: Now accepts an optional systemInstruction string
+const getAIModel = (systemInstruction?: string) => {
   if (!API_KEY) {
     logger.error("API Key is missing in environment variables!");
     throw new HttpsError("internal", "Server configuration error.");
   }
   const genAI = new GoogleGenerativeAI(API_KEY);
+  
+  // We pass the system instruction here, at initialization
   return genAI.getGenerativeModel({ 
     model: "gemini-2.5-flash",
-    // FORCE JSON for everything. This prevents Markdown/Text failures.
+    systemInstruction: systemInstruction ? systemInstruction : undefined,
     generationConfig: { responseMimeType: "application/json" }
   });
 };
 
 // 1. CONTENT GENERATOR
-// Increased timeout to 300s to handle large quiz generation
 export const generateContentProxy = onCall({ timeoutSeconds: 300 }, async (request) => {
-  const { prompt } = request.data;
+  // We now expect 'systemInstruction' to be sent separately
+  const { prompt, systemInstruction } = request.data;
   
   if (!prompt) {
       throw new HttpsError("invalid-argument", "Missing prompt");
   }
 
-  const model = getAIModel();
+  // Pass the instruction to the helper
+  const model = getAIModel(systemInstruction);
 
   try {
     const result = await model.generateContent(prompt);
@@ -42,18 +45,19 @@ export const generateContentProxy = onCall({ timeoutSeconds: 300 }, async (reque
 
 // 2. SCORE EVALUATOR
 export const evaluateScoreProxy = onCall({ timeoutSeconds: 300 }, async (request) => {
-  const { prompt, audio } = request.data;
+  const { prompt, audio, systemInstruction } = request.data;
 
-  // Validate inputs before calling AI
   if (!prompt && !audio) {
       throw new HttpsError("invalid-argument", "Missing data to evaluate");
   }
 
-  const model = getAIModel();
+  // Pass the instruction to the helper
+  const model = getAIModel(systemInstruction);
 
   try {
     const parts = [];
     
+    // The prompt here is now ONLY the user data (User Answers), not the rules.
     if (prompt) parts.push({ text: prompt });
 
     if (audio) {
