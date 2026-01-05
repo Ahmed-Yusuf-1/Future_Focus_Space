@@ -543,12 +543,44 @@ const renderLegendComponent = () => {
                         <ScrollView showsVerticalScrollIndicator>
                             <Text style={styles.cardTitle}>What is Active Recall</Text>
                             <Text style={styles.cardBody}>
-                            Active recall is a powerful study technique that involves deliberately retrieving information from memory rather than passively re-reading. It actively strengthens neural pathways, making information easier to recall in the future.
+                            Active recall is a powerful study technique that involves deliberately retrieving information from a memory rather than passively re-reading or reviewing notes.
+                            It actively strengthens neurl pathways, making information easier to recall in the future.
                         </Text>
                         </ScrollView>
-
-
                 </LinearGradient>
+                <View style={styles.settingsRow}>
+                    <ThreeDButton 
+                        title={"Questions: " + numberofquestions} 
+                        style={{width: "48%", height: 45}} 
+                        onPress={cyclethroughquiz}
+                    />
+                    <ThreeDButton 
+                        title={"Diff: " + difficulty} 
+                        style={{width: "48%", height: 45}} 
+                        onPress={cyclethroughdifficulty}
+                    />
+                </View>
+
+                <View style={styles.inputSection}>
+                    {error ? <Text style={{color: 'darkred'}}>{error}</Text> : null}
+                    
+                    <TextInput
+                        style={styles.modernInput}
+                        placeholder='Enter topic (e.g. Photosynthesis)'
+                        placeholderTextColor={"#000000ff"}
+                        value={prompt}
+                        onChangeText={setPrompt}
+                        editable={!loading}
+                    />
+
+                    {loading ? (
+                        <ActivityIndicator size='large' color="#000000ff"/>
+                    ) : (
+                        <ThreeDButton title='Generate' style={{width: 180, height: 50}} onPress={handleGenerate}>
+                            <Ionicons name="sparkles" size={20} color="#333" />
+                        </ThreeDButton>
+                    )}
+                </View>
 
             </View>
         )}
@@ -818,8 +850,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         width: '100%',
-        paddingTop: 40,
-        gap: 15,
+        gap: 20,
     },
     infoCard: {
         width: '90%',
@@ -844,5 +875,38 @@ const styles = StyleSheet.create({
         fontSize: 20,
         color: '#ffffffff',
         lineHeight: 25,
+    },
+    settingsRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        width: '90%',
+        alignItems: 'center',
+    },
+    inputSection: {
+        width: '100%',
+        alignItems: 'center',
+        gap: 20,
+        marginTop: 15,
+    },
+    modernInput: {
+        width: '85%',
+        backgroundColor: '#fff',
+        borderRadius: 15,
+        padding: 15,
+        fontSize: 18,
+        color: '#000000ff',
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 3,
+        textAlign: 'center',
+    },
+
+    pageTitle: {
+        fontSize: 32,
+        fontFamily: 'KGBrokenVesselsSketch',
+        color: '#4A00E0',
+        marginBottom: 10,
     },
 })
