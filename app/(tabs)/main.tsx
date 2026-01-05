@@ -127,12 +127,12 @@ const styles = StyleSheet.create({
         gap: 70
     },
     text: {
-        fontSize: 40,
+        fontSize: 35,
         resizeMode: 'contain',
-        color: '#2b2929ff',
+        color: '#2c2c2cff',
         width: '100%',
-        fontWeight: 'bold',
-        textAlign: 'left'
+        textAlign: 'left',
+        fontFamily: 'ArchivoBlack-Regular'
     },
     buttoncontainer: {
         gap: 30,
