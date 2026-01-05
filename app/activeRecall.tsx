@@ -574,7 +574,7 @@ const renderLegendComponent = () => {
                     />
 
                     {loading ? (
-                        <ActivityIndicator size='large' color="#000000ff"/>
+                        <ActivityIndicator size='small' color="#000000ff"/>
                     ) : (
                         <ThreeDButton title='Generate' style={{width: 180, height: 50}} onPress={handleGenerate}>
                             <Ionicons name="sparkles" size={20} color="#333" />
@@ -590,23 +590,23 @@ const renderLegendComponent = () => {
 
 
         {step === 1 && (
-            <View style={[styles.step0container, {gap: 70}]} >
-                
-                <View style={[styles.boardview, {gap: 20}]}>
-                    <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline', color: 'rgba(41, 154, 173, 1)'}}>Summary of {prompt}</Text>
-                    <View  style={styles.board}>
-                        
-                        <ScrollView>
-                        <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>{summaryText}</Text>
-    </ScrollView>
-                    </View>
-                    
-                </View>
-                <View style={{flexDirection: 'row', gap: 50, height: "50%"}}>
-                    <ThreeDButton title='Restart' style={{width: 150, height: 40}} onPress={handlerestart}>
-            </ThreeDButton>
-                <ThreeDButton title='Next' style={{width: 150, height: 40}} onPress={handlenext}>
-            </ThreeDButton>
+            <View style={styles.contentContainer} >
+                <Text style={styles.pageTitle}>Topic Summary</Text>
+                <LinearGradient
+                    colors={['#122529ff', '#092d36ff']}
+                    style={[styles.infoCard, { height: '30%', marginBottom: 30 }]}
+                >
+                    <ScrollView contentContainerStyle={{paddingBottom: 20}}>
+                        <Text style={[styles.cardBody, {fontSize: 22, lineHeight: 32}]}>
+                            {summaryText}
+                        </Text>
+                    </ScrollView>
+                </LinearGradient>
+                <View style={styles.settingsRow}>
+                    <ThreeDButton title='Restart' style={{width: "45%", height: 45}} onPress={handlerestart} />
+                    <ThreeDButton title='Take Quiz' style={{width: "45%", height: 45}} onPress={handlenext}>
+                        <Ionicons name="arrow-forward" size={24} color="#333" />
+                    </ThreeDButton>
                 </View>
 
             </View>
@@ -615,22 +615,32 @@ const renderLegendComponent = () => {
         )}
 
         {step === 2 && (
-    <View style={styles.quizContainer}>
+    <View style={styles.contentContainer}>
         
         <Text style={styles.text}>Quiz</Text>
-        <View style={{width: '95%', height: '35%',}}>
-            <View style={[styles.board, {height: '100%'}]}>
+            <LinearGradient
+                    colors={['#122529ff', '#092d36ff']}
+                    style={[styles.infoCard, { height: '20%', marginBottom: 30 }]}
+                >
                 
-            <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, }}><Text style={{color: 'darkred'}}>Question {currentQuestionIndex + 1} :</Text> {questions[currentQuestionIndex]}</Text> 
-        </View>
+            <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'white' }}><Text>Question {currentQuestionIndex + 1} :</Text> {questions[currentQuestionIndex]}</Text> 
+        </LinearGradient>
 
-        </View>
             
         
         
-        <View style={styles.inputcontainer}><TextInput value={answer} onChangeText={setAnswer} style={styles.input} placeholder='Answer here' /></View>
-        {error? <Text style={{color: 'darkred'}}>{error}</Text> : null }
-        <ThreeDButton title='Submit' onPress={handlequestion} style={{width: 100, height: 30}} />
+        <View style={styles.inputSection}>
+            {error? <Text style={{color: 'darkred'}}>{error}</Text> : null }
+            <TextInput 
+            value={answer} 
+            onChangeText={setAnswer} 
+            style={styles.modernInput} 
+            placeholder='Enter Answer' 
+            placeholderTextColor={"#000000ff"}/>
+            
+            </View>
+        
+        <ThreeDButton title='Submit' onPress={handlequestion} style={{width: 180, height: 40}} />
     </View>
 )}
 
@@ -906,7 +916,7 @@ const styles = StyleSheet.create({
     pageTitle: {
         fontSize: 32,
         fontFamily: 'KGBrokenVesselsSketch',
-        color: '#4A00E0',
+        color: '#000000ff',
         marginBottom: 10,
     },
 })
