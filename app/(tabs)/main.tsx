@@ -105,7 +105,7 @@ export default function Main() {
                 <AntDesign name="field-time" size={24} color="#313030ff" />
             </ThreeDButton>
 
-            <ThreeDButton title="Space Repetition" style={{width: 250, height: 60}}>
+            <ThreeDButton title="Spaced Repetition" style={{width: 250, height: 60}}>
                 <MaterialIcons name="event-repeat" size={24} color="#313030ff" />
             </ThreeDButton>
 
@@ -171,8 +171,12 @@ const styles = StyleSheet.create({
     headerCard: {
       width: '100%',
       height: '27%',
-      borderRadius: 35,
+      borderWidth: .2,
       padding: 25,
       justifyContent: 'flex-end',
+      borderBottomLeftRadius: 30,
+      borderBottomRightRadius: 30,
+      borderTopLeftRadius: 0,
+      borderTopRightRadius: 0,
     },
 });
