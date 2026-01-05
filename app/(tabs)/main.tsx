@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Image, Pressable, StyleProp, ViewStyle } from 'react-native';
+import { View, Text, StyleSheet, Image, Pressable, StyleProp, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {useRouter} from 'expo-router';
 import {auth} from '../../firebase/firebaseConfig';
@@ -33,7 +33,7 @@ export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonPr
           position: 'absolute',
           width: '100%', 
           height: '100%', 
-          borderRadius: 15,
+          borderRadius: 25,
           borderWidth: 0.5,
           backgroundColor: '#21c5e2ff', 
           transform: [{ translateY: 4 }, {translateX: 2}] 
@@ -44,7 +44,7 @@ export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonPr
           position: 'absolute',
           width: '100%', 
           height: '100%', 
-          borderRadius: 15,
+          borderRadius: 25,
           backgroundColor: '#76dceeff',
           borderWidth: 0.5,
           justifyContent: 'center',
@@ -74,20 +74,28 @@ export default function Main() {
     return (
         <View style={styles.container}>
             <Image source={require("../../assets/images/background2.jpg")} style={styles.focuslogo} />
-            <View style={{alignItems: 'center', gap: 20, width: '100%'}}>
+            <LinearGradient
+                colors={[ 'transparent', '#b4e2e4ad', '#93e5f3b0', '#74ddf0ea', '#40a7b9b4', ]}
+                style={styles.headerCard}>
+            <View>
               {user ? (
+              
                 creationTime === lastSigninTime ? (
-                  <Text style={styles.text}>Welcome {user}</Text>
+                  <Text style={styles.text}>Welcome to Focus Space {user}</Text>
                 ) : (
-                  <Text style={styles.text}>Welcome back {user}</Text>
+                  <Text style={styles.text}>Welcome Back {user}</Text>
                 )
               ) : (
-                <Text style={styles.text}>Welcome back</Text>
+                <Text style={styles.text}>Welcome Back</Text>
               )}
+
+              <Text style={{marginTop: 8, fontSize: 20, fontWeight: 'bold' }}>
+                Choose Your Study Method
+              </Text>
             </View>
+            </LinearGradient>
             
             <View style={styles.buttoncontainer}>
-              <Text style={styles.text}>Choose a study methods</Text>
              
             <ThreeDButton title="Active Recall" style={{width: 250, height: 60}} onPress={() => router.push('/activeRecall')}>
                 <MaterialCommunityIcons name="brain" size={24} color="#313030ff" />
@@ -113,18 +121,18 @@ export default function Main() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        justifyContent: 'center',
+        justifyContent: 'flex-start',
         alignItems: 'center',
         backgroundColor: '#fff',
         gap: 70
     },
     text: {
-      textAlign: 'center',
-        fontSize: 35,
+        fontSize: 40,
         resizeMode: 'contain',
         color: '#2b2929ff',
-        fontFamily: 'KGBrokenVesselsSketch',
-        width: '100%'
+        width: '100%',
+        fontWeight: 'bold',
+        textAlign: 'left'
     },
     buttoncontainer: {
         gap: 30,
@@ -159,5 +167,12 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
     opacity: 0.1,
+    },
+    headerCard: {
+      width: '100%',
+      height: '27%',
+      borderRadius: 35,
+      padding: 25,
+      justifyContent: 'flex-end',
     },
 });
