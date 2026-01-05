@@ -645,11 +645,12 @@ const renderLegendComponent = () => {
 )}
 
 {step === 3 && (
-        <View style={styles.step0container}>
-            <View style={[styles.boardview, {height: "35%"}]}>
-                <View style={styles.board}>
+        <View style={styles.contentContainer}>
+                <LinearGradient 
+                    colors={['#122529ff', '#092d36ff']}
+                    style={styles.infoCard}>
                     <ScrollView>
-                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Now explain {prompt} {weaknessesToUseForExplaining[0] ? (
+                    <Text style={styles.cardBody}>Now explain {prompt} {weaknessesToUseForExplaining[0] ? (
                         <Text>(Specific sections like: {weaknessesToUseForExplaining[0]}
 
                         {weaknessesToUseForExplaining[1] ? (
@@ -663,16 +664,14 @@ const renderLegendComponent = () => {
                         (
                             <Text></Text>
                         )
-                    }. Out loud and in your own words, like you're teaching someone that is new to {prompt}.</Text>
-                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, textDecorationLine: 'underline'}}>There will be an AI listening to what you say, to see if your explaination is correct</Text>
-                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Make the explanation at least 1 minute long</Text>
-                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'rgba(41, 154, 173, 1)'}}>Press The Start Button to Begin</Text>
+                    }. Out loud and in your own words, like you're teaching someone that is new to {prompt}. </Text>
+                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, textDecorationLine: 'underline', color: 'white'}}>There will be an AI listening to what you say, to see if your explaination is correct</Text>
+                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'white'}}>Make the explanation at least 1 minute long</Text>
+                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'rgba(0, 204, 240, 1)'}}>Press The Start Button to Begin</Text>
                     </ScrollView>
-                </View>
-
-            </View>
+                </LinearGradient>
             <View style={{ height: "50%"}}>
-                <ThreeDButton title='Start' style={{width: 130, height: 40}} onPress={startrecordingstep} >
+                <ThreeDButton title='Start' style={{width: 180, height: 45}} onPress={startrecordingstep} >
                 <Ionicons name="chatbubble-ellipses-outline" size={24} color="black" />
                  </ThreeDButton>
             </View>
