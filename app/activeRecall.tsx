@@ -9,6 +9,7 @@ import { db } from '@/firebase/firebaseConfig';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { collection, addDoc, Timestamp, query, where, getDocs, updateDoc, doc } from 'firebase/firestore';
 import {auth } from '../firebase/firebaseConfig';
+import { LinearGradient } from 'expo-linear-gradient';
 
 export default function ActiveRecall(){
     const questionOptions = ["10", "15", "20", "25", "30"];
@@ -534,56 +535,20 @@ const renderLegendComponent = () => {
         
         <Image source={require("../assets/images/background2.jpg")} style={styles.focuslogo} />
         {step === 0 && (
-            <View style={[styles.step0container, {gap:50, marginTop: 50}]}>
-                <View style={{alignItems:'flex-end', marginLeft: '35%', gap: 10, marginTop: '30%'}}>
-                    <View style={{flexDirection: 'row', alignItems: 'flex-end', gap: 15, }}>
-                    <ThreeDButton title={"Number of Questions: " + numberofquestions} style={{width: "85%", height: 30}} onPress={cyclethroughquiz}/>
-                       
-                </View>
-                <View style={{flexDirection: 'row', alignItems: 'flex-end', gap: 15, }}>
-                    <ThreeDButton title={"Difficulty: " + difficulty} style={{width: "60%", height: 30}} onPress={cyclethroughdifficulty}/>
-                    
-                </View>
+            <View style={styles.contentContainer}>
+                <LinearGradient 
+                    colors={['#122529ff', '#092d36ff']}
+                    style={styles.infoCard}>
 
-                </View>
-            <View style={[styles.boardview, {height: '25%'}]}>
-                <View style={styles.board}>
-                    <ScrollView showsVerticalScrollIndicator>
-                        <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25, textDecorationLine: 'underline', color: 'rgba(41, 154, 173, 1)'}}>
-                   What is Active Recall?
-                </Text>
-                <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>
-                    Active recall is a powerful study technique that involves deliberately retrieving information from a memory rather than passively re-reading or reviewing notes.
-                </Text>
-                <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 25}}>It actively strengthens neurl pathways, making information easier to recall in the future.
-                </Text>
-                    </ScrollView>
-                </View>
-            </View>
+                        <ScrollView showsVerticalScrollIndicator>
+                            <Text style={styles.cardTitle}>What is Active Recall</Text>
+                            <Text style={styles.cardBody}>
+                            Active recall is a powerful study technique that involves deliberately retrieving information from memory rather than passively re-reading. It actively strengthens neural pathways, making information easier to recall in the future.
+                        </Text>
+                        </ScrollView>
 
-            
-            <View style={styles.contain}>
 
-            
-            {error? <Text style={{color: 'darkred'}}>{error}</Text> : null}
-            <TextInput
-        style={[styles.input, {borderColor: 'rgba(41, 154, 173, 1)', borderWidth: .5}]}
-            placeholder='Enter topic here'
-            placeholderTextColor={"black"}
-            value={prompt}
-            onChangeText={setPrompt}
-            editable={!loading}
-        />
-        {loading ?(
-            <ActivityIndicator size='small' color="#299AAD"/>
-        ) : (
-            <ThreeDButton title='Generate' style={{width: 130, height: 35}} onPress={handleGenerate}>
-        </ThreeDButton>
-        )
-
-        }
-
-            </View>
+                </LinearGradient>
 
             </View>
         )}
@@ -847,5 +812,37 @@ const styles = StyleSheet.create({
         fontFamily: 'KGBrokenVesselsSketch',
         fontSize: 30,
         color:'rgba(41, 154, 173, 1)'
-    }
+    },
+    contentContainer: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: '100%',
+        paddingTop: 40,
+        gap: 15,
+    },
+    infoCard: {
+        width: '90%',
+        height: '25%', 
+        borderRadius: 25,
+        padding: 20,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 5 },
+        shadowOpacity: 0.3,
+        shadowRadius: 6,
+        elevation: 8,
+    },
+    cardTitle: {
+        fontFamily: 'KGBrokenVesselsSketch',
+        fontSize: 24,
+        color: 'white',
+        marginBottom: 10,
+        textDecorationLine: 'underline',
+    },
+    cardBody: {
+        fontFamily: 'KGBrokenVesselsSketch',
+        fontSize: 20,
+        color: '#ffffffff',
+        lineHeight: 25,
+    },
 })
