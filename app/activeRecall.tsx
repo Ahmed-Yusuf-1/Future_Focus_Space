@@ -755,7 +755,9 @@ const renderLegendComponent = () => {
 {renderLegendComponent()}
         </View>
 
-        <View style={[styles.board, { marginTop: 20, width: '90%', height: '20%' }]}>
+        <LinearGradient 
+                    colors={['#122529ff', '#092d36ff']}
+                    style={styles.infoCard}>
             <ScrollView>
             <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'darkred', textDecorationLine: 'underline'}}>
                 Areas to Improve: <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'black'}}>{finalScores.toImprove}</Text>
@@ -765,7 +767,7 @@ const renderLegendComponent = () => {
             {answerlist.length === 0 && (
                 <Text style={{fontFamily: 'KGBrokenVesselsSketch'}}>No data yet</Text>
             )}
-        </View>
+            </LinearGradient>
 
         <View style={{marginTop: 30}}>
             <ThreeDButton title='Finish' style={{width: 150, height: 40}} onPress={handlerestart} />
