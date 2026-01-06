@@ -706,9 +706,9 @@ const renderLegendComponent = () => {
     
     {secondsLeft === 0 && (
         loading ? (
-            <ActivityIndicator size='small' color="#299AAD"/>
+            <ActivityIndicator size='small' color="black"/>
         ) : (
-            <ThreeDButton title='Done' style={{width: 110, height:30, opacity: 1}} onPress={stopRecordingstep}/>
+            <ThreeDButton title='Done' style={{width: 150, height:35, opacity: 1}} onPress={stopRecordingstep}/>
         )
     )}
         
