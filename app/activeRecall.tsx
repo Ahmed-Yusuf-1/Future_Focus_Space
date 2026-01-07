@@ -801,7 +801,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: "100%",
     height: "100%",
-    opacity: .1,
+    opacity: .05,
     },
     input: {
     backgroundColor: "white",
@@ -870,7 +870,7 @@ const styles = StyleSheet.create({
         gap: 20,
     },
     infoCard: {
-        width: '90%',
+        width: '95%',
         height: '25%', 
         borderRadius: 25,
         padding: 20,
