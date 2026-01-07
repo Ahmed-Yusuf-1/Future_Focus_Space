@@ -525,6 +525,9 @@ const renderLegendComponent = () => {
 };
     
     return(
+            <View style={{ flex: 1, backgroundColor: 'white' }}>
+                <Image source={require("../assets/images/background2.jpg")} style={styles.focuslogo} />
+
         <KeyboardAvoidingView 
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.container}>
@@ -533,8 +536,9 @@ const renderLegendComponent = () => {
             
     <View style={styles.container}>
         
-        <Image source={require("../assets/images/background2.jpg")} style={styles.focuslogo} />
+        
         {step === 0 && (
+            <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
             <View style={styles.contentContainer}>
                 <LinearGradient 
                     colors={['#122529ff', '#092d36ff']}
@@ -583,6 +587,7 @@ const renderLegendComponent = () => {
                 </View>
 
             </View>
+            </TouchableWithoutFeedback>
         )}
         
 
@@ -776,6 +781,7 @@ const renderLegendComponent = () => {
 )}
     </View>
     </KeyboardAvoidingView>
+    </View>
     );
 }
 
