@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     text: {
         fontSize: 35,
         resizeMode: 'contain',
-        color: '#2c2c2cff',
+        color: '#3a3a3aff',
         width: '100%',
         textAlign: 'left',
         fontFamily: 'ArchivoBlack-Regular'

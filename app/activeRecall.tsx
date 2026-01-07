@@ -759,8 +759,8 @@ const renderLegendComponent = () => {
                     colors={['#122529ff', '#092d36ff']}
                     style={styles.infoCard}>
             <ScrollView>
-            <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'darkred', textDecorationLine: 'underline'}}>
-                Areas to Improve: <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'black'}}>{finalScores.toImprove}</Text>
+            <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'cyan', textDecorationLine: 'underline'}}>
+                Areas to Improve: <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'white', textDecorationLine: 'none'}}>{finalScores.toImprove}</Text>
             </Text>
             </ScrollView>
             {/* We will map the weaknesses state here once we start the logic step */}
@@ -770,7 +770,7 @@ const renderLegendComponent = () => {
             </LinearGradient>
 
         <View style={{marginTop: 30}}>
-            <ThreeDButton title='Finish' style={{width: 150, height: 40}} onPress={handlerestart} />
+            <ThreeDButton title='Finish' style={{width: 180, height: 40}} onPress={handlerestart} />
         </View>
     </View>
 )}
