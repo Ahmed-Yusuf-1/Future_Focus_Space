@@ -688,41 +688,39 @@ const renderLegendComponent = () => {
     )}
 
     {step === 4 && (
-        <View style={{gap: 70}}>
+        <View style={[styles.contentContainer, {justifyContent: 'center'}]}>
 
-            <View style={{ alignItems:'center'}}>
-                { secondsLeft > 0 && (
-                    <Text style={[styles.movingdots, {fontSize: 100}]}>{secondsLeft}</Text>
-                )
-                }
-            </View>
+            <View style={styles.timerContainer}>
+                    <Text style={styles.timerText}>{secondsLeft}</Text>
+                    <Text style={styles.timerLabel}>seconds remaining</Text>
+                </View>
 
-            <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 15 }}>
-                {pressed ? (
-                    <Text style={styles.movingdots}>Evaluating Your Score</Text>
-                ) :
-                (
-                    <Text style={styles.movingdots}>Explain</Text>
-                )
-            }
-    
-    <Animated.Text style={[styles.movingdots, { transform: [{ translateY: dot1 }] }]}>.</Animated.Text>
-    <Animated.Text style={[styles.movingdots, { transform: [{ translateY: dot2 }] }]}>.</Animated.Text>
-    <Animated.Text style={[styles.movingdots, { transform: [{ translateY: dot3 }] }]}>.</Animated.Text>
-  </View>
-  <View style={{alignItems: 'center'}}>
-    {secondsLeft > 0 && (<ThreeDButton title='Done' style={{width: 110, height:30, opacity: 0}}/>)}
-    
-    {secondsLeft === 0 && (
-        loading ? (
-            <ActivityIndicator size='small' color="black"/>
-        ) : (
-            <ThreeDButton title='Done' style={{width: 150, height:35, opacity: 1}} onPress={stopRecordingstep}/>
-        )
-    )}
-        
-    
-  </View>
+            <View style={{ height: 100, justifyContent: 'center', alignItems: 'center' }}>
+                    {pressed ? (
+                        <View style={{alignItems: 'center', gap: 10}}>
+                            <ActivityIndicator size="large" color="#000000ff" />
+                            <Text style={[styles.progressText, {fontSize: 20}]}>Evaluating Your Score.</Text>
+                        </View>
+                    ) : (
+                        <View style={{ flexDirection: 'row', gap: 15 }}>
+                            <Animated.Text style={[styles.pulsingDot, { transform: [{ translateY: dot1 }] }]}>•</Animated.Text>
+                            <Animated.Text style={[styles.pulsingDot, { transform: [{ translateY: dot2 }] }]}>•</Animated.Text>
+                            <Animated.Text style={[styles.pulsingDot, { transform: [{ translateY: dot3 }] }]}>•</Animated.Text>
+                        </View>
+                    )}
+                </View>
+
+            <View style={{marginTop: 40, height: 60}}>
+                    {secondsLeft === 0 ? (
+                         loading ? null : (
+                            <ThreeDButton title='Finish Recording' style={{width: 220, height: 50}} onPress={stopRecordingstep}>
+                                <Ionicons name="stop-circle-outline" size={24} color="#333" />
+                            </ThreeDButton>
+                         )
+                    ) : (
+                        <Text style={{color: '#000000ff', fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Listening...</Text>
+                    )}
+                </View>
 
         </View>
         
@@ -943,8 +941,28 @@ const styles = StyleSheet.create({
         borderRadius: 10,
     },
     progressText: {
-        color: '#666',
+        color: '#000000ff',
         fontWeight: 'bold',
         fontSize: 14,
+    },
+    timerContainer: {
+        alignItems: 'center',
+        marginBottom: 30,
+        gap: 15
+    },
+    timerText: {
+        fontSize: 100,
+        fontWeight: 'bold', 
+        color: '#000000ff',
+    },
+    timerLabel: {
+        fontSize: 20,
+        color: '#000000ff',
+        fontFamily: 'KGBrokenVesselsSketch',
+    },
+    pulsingDot: {
+        fontSize: 80,
+        color: '#000000ff',
+        marginTop: -40, 
     },
 })
