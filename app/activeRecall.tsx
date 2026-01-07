@@ -652,30 +652,31 @@ const renderLegendComponent = () => {
     </View>
 )}
 
+
+
 {step === 3 && (
-        <View style={styles.contentContainer}>
+        <View style={[styles.contentContainer, {justifyContent: 'flex-end'}]}>
+            <Text style={styles.pageTitle}>Explanation Exam</Text>
                 <LinearGradient 
                     colors={['#122529ff', '#092d36ff']}
-                    style={styles.infoCard}>
-                    <ScrollView>
-                    <Text style={styles.cardBody}>Now explain {prompt} {weaknessesToUseForExplaining[0] ? (
-                        <Text>(Specific sections like: {weaknessesToUseForExplaining[0]}
+                    style={[styles.infoCard, {height: '26%'}]}>
 
-                        {weaknessesToUseForExplaining[1] ? (
-                        <Text> and {weaknessesToUseForExplaining[1]}</Text>) : 
-                        (
-                            <Text></Text>
-                        )
-                    }
+                    <ScrollView>
+                        <Text style={styles.cardBody}>
+                            Explain <Text style={{fontFamily: 'KGBrokenVesselsSketch', color: 'cyan'}}>{prompt}</Text> out loud in your own words.
+                        </Text>
                         
-                        )</Text>) : 
-                        (
-                            <Text></Text>
-                        )
-                    }. Out loud and in your own words, like you're teaching someone that is new to {prompt}. </Text>
-                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, textDecorationLine: 'underline', color: 'white'}}>There will be an AI listening to what you say, to see if your explaination is correct</Text>
-                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'white'}}>Make the explanation at least 1 minute long</Text>
-                    <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'rgba(0, 204, 240, 1)'}}>Press The Start Button to Begin</Text>
+                        {weaknessesToUseForExplaining.length > 0 && (
+                            <View style={{marginTop: 15, backgroundColor: 'rgba(0, 0, 0, 0.55)', padding: 10, borderRadius: 10}}>
+                                <Text style={[styles.cardBody, {fontSize: 16}]}>
+                                    Focus specifically on: {weaknessesToUseForExplaining.join(' & ')}
+                                </Text>
+                            </View>
+                        )}
+
+                        <Text style={[styles.cardBody, {marginTop: 20, fontSize: 16, fontStyle: 'italic'}]}>
+                            Note: An AI will analyze your explanation for clarity and accuracy. Try to speak for at least 1 minute.
+                        </Text>
                     </ScrollView>
                 </LinearGradient>
             <View style={{ height: "50%"}}>
