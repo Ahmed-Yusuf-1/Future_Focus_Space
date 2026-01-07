@@ -620,7 +620,7 @@ const renderLegendComponent = () => {
         )}
 
         {step === 2 && (
-    <View style={styles.contentContainer}>
+    <View style={[styles.contentContainer, {gap: 15}]}>
         <View style={styles.progressContainer}>
                     <View style={[styles.progressBar, { width: `${((currentQuestionIndex + 1) / questions.length) * 100}%` }]} />
                 </View>
@@ -631,27 +631,24 @@ const renderLegendComponent = () => {
         
             <LinearGradient
                     colors={['#122529ff', '#092d36ff']}
-                    style={[styles.infoCard, { height: '20%', marginBottom: 30 }]}
+                    style={[styles.infoCard, { height: '20%', marginBottom: 30,  justifyContent: 'center' }]}
                 >
-                
             <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'white' }}> {questions[currentQuestionIndex]}</Text> 
         </LinearGradient>
 
-            
-        
-        
         <View style={styles.inputSection}>
             {error? <Text style={{color: 'darkred'}}>{error}</Text> : null }
             <TextInput 
             value={answer} 
             onChangeText={setAnswer} 
             style={styles.modernInput} 
-            placeholder='Enter Answer' 
+            placeholder='Type your answer here...' 
             placeholderTextColor={"#000000ff"}/>
             
             </View>
-        
-        <ThreeDButton title='Submit' onPress={handlequestion} style={{width: 180, height: 40}} />
+        <ThreeDButton title='Submit' onPress={handlequestion} style={{width: 180, height: 45}} >
+        <Ionicons name="checkmark-circle-outline" size={24} color="#333" />
+        </ThreeDButton>
     </View>
 )}
 
