@@ -699,7 +699,7 @@ const renderLegendComponent = () => {
                     {pressed ? (
                         <View style={{alignItems: 'center', gap: 10}}>
                             <ActivityIndicator size="large" color="#000000ff" />
-                            <Text style={[styles.progressText, {fontSize: 20}]}>Evaluating Your Score.</Text>
+                            <Text style={[styles.progressText, {fontSize: 20, fontFamily: 'KGBrokenVesselsSketch'}]}>Evaluating Your Score.</Text>
                         </View>
                     ) : (
                         <View style={{ flexDirection: 'row', gap: 15 }}>
@@ -730,8 +730,9 @@ const renderLegendComponent = () => {
     {step === 5 && (
     <View style={{ alignItems:'center',
         justifyContent: 'center',
-        gap:30}}>
-        <Text style={{fontWeight: 'bold', fontSize: 30}}>Performance Analysis</Text>
+        gap:25}}>
+
+        <Text style={{fontWeight: 'bold', fontSize: 30}}>Analysis</Text>
         
         <View style={{ 
             alignItems: 'center', 
@@ -742,8 +743,8 @@ const renderLegendComponent = () => {
     donut
     showGradient
     sectionAutoFocus
-    radius={125}
-    innerRadius={80}
+    radius={120}
+    innerRadius={75}
     innerCircleColor={'white'}
     innerCircleBorderColor={'black'}
     innerCircleBorderWidth={.5}
@@ -752,7 +753,7 @@ const renderLegendComponent = () => {
         return (
             <View style={{justifyContent: 'center', alignItems: 'center'}}>
                 <Text style={{fontSize: 22, fontWeight: 'bold',}}>
-                    {overallScore}%
+                    {Math.round(overallScore)}%
                 </Text>
                 <Text style={{fontSize: 14, color: 'black',  fontWeight: 'bold'}}>Overall Score</Text>
             </View>
@@ -763,21 +764,40 @@ const renderLegendComponent = () => {
         </View>
 
         <LinearGradient 
-                    colors={['#122529ff', '#092d36ff']}
-                    style={styles.infoCard}>
+                    colors={['#f5feffff', '#f0feffff']}
+                    style={[styles.infoCard, {height: '35%'}]}>
             <ScrollView>
-            <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'cyan', textDecorationLine: 'underline'}}>
-                Areas to Improve: <Text style={{fontFamily: 'KGBrokenVesselsSketch', fontSize: 18, color: 'white', textDecorationLine: 'none'}}>{finalScores.toImprove}</Text>
-            </Text>
+            <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10}}>
+                        <Ionicons name="bulb" size={24} color="#53d7e0ff" />
+                        <Text style={styles.coachTitle}>Areas to Improve</Text>
+                    </View>
+                    <Text style={styles.coachText}>
+                        {finalScores.toImprove || "Great job! No specific areas to improve detected."}
+                    </Text>
+
+                    {finalScores.weaknesses && finalScores.weaknesses.length > 0 && (
+                        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 15}}>
+                            {finalScores.weaknesses.map((weakness, index) => (
+                                <View key={index} style={styles.weaknessTag}>
+                                    <Text style={styles.weaknessText}>{weakness}</Text>
+                                </View>
+                            ))}
+                        </View>
+                    )}
             </ScrollView>
+
+
             {/* We will map the weaknesses state here once we start the logic step */}
             {answerlist.length === 0 && (
                 <Text style={{fontFamily: 'KGBrokenVesselsSketch'}}>No data yet</Text>
             )}
+
             </LinearGradient>
 
-        <View style={{marginTop: 30}}>
-            <ThreeDButton title='Finish' style={{width: 180, height: 40}} onPress={handlerestart} />
+        <View >
+            <ThreeDButton title='Finish Session' style={{width: 200, height: 45}} onPress={handlerestart} >
+            <Ionicons name="home" size={20} color="#333" />
+                    </ThreeDButton>
         </View>
     </View>
 )}
@@ -964,5 +984,104 @@ const styles = StyleSheet.create({
         fontSize: 80,
         color: '#000000ff',
         marginTop: -40, 
+    },
+    // --- Dashboard / Results Styles ---
+    chartContainer: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginVertical: 10,
+    },
+    legendContainer: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+        gap: 15,
+        marginTop: 20,
+    },
+    legendItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    legendDot: {
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+    },
+    legendText: {
+        fontFamily: 'KGBrokenVesselsSketch',
+        fontSize: 12,
+        color: '#666',
+    },
+    sectionHeader: {
+        width: '90%',
+        fontFamily: 'KGBrokenVesselsSketch',
+        fontSize: 20,
+        color: '#333',
+        marginBottom: 10,
+        marginTop: 10,
+        alignSelf: 'center',
+    },
+    statsRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        width: '90%',
+        marginBottom: 20,
+    },
+    statCard: {
+        width: '31%', // Fits 3 in a row
+        backgroundColor: 'white',
+        borderRadius: 15,
+        padding: 15,
+        alignItems: 'center',
+        justifyContent: 'center',
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 3,
+        gap: 5,
+    },
+    statValue: {
+        fontSize: 22,
+        fontWeight: 'bold',
+        color: '#333',
+    },
+    statLabel: {
+        fontSize: 12,
+        color: '#888',
+        fontFamily: 'KGBrokenVesselsSketch',
+    },
+    coachCard: {
+        width: '90%',
+        backgroundColor: '#FFF5F5',
+        borderRadius: 20,
+        padding: 20,
+        borderWidth: 1,
+        borderColor: '#FFE0E0',
+    },
+    coachTitle: {
+        fontSize: 18,
+        fontWeight: 'bold',
+        color: '#4dbdc5ff',
+        fontFamily: 'KGBrokenVesselsSketch',
+    },
+    coachText: {
+        fontSize: 16,
+        color: '#555',
+        lineHeight: 24,
+    },
+    weaknessTag: {
+        backgroundColor: '#ebfcffff',
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 8,
+        borderWidth: 0.5,
+        borderColor: '#cdf5ffff',
+    },
+    weaknessText: {
+        fontSize: 12,
+        color: '#238394ff',
+        fontWeight: '600',
     },
 })
