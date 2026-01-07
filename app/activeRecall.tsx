@@ -621,14 +621,20 @@ const renderLegendComponent = () => {
 
         {step === 2 && (
     <View style={styles.contentContainer}>
+        <View style={styles.progressContainer}>
+                    <View style={[styles.progressBar, { width: `${((currentQuestionIndex + 1) / questions.length) * 100}%` }]} />
+                </View>
+                <Text style={styles.progressText}>
+                    Question {currentQuestionIndex + 1} of {questions.length}
+                </Text>
         
-        <Text style={styles.text}>Quiz</Text>
+        
             <LinearGradient
                     colors={['#122529ff', '#092d36ff']}
                     style={[styles.infoCard, { height: '20%', marginBottom: 30 }]}
                 >
                 
-            <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'white' }}><Text>Question {currentQuestionIndex + 1} :</Text> {questions[currentQuestionIndex]}</Text> 
+            <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'white' }}> {questions[currentQuestionIndex]}</Text> 
         </LinearGradient>
 
             
@@ -925,5 +931,22 @@ const styles = StyleSheet.create({
         fontFamily: 'KGBrokenVesselsSketch',
         color: '#000000ff',
         marginBottom: 10,
+    },
+    progressContainer: {
+        width: '60%',
+        height: 8,
+        backgroundColor: '#E0E0E0',
+        borderRadius: 10,
+        overflow: 'hidden',
+    },
+    progressBar: {
+        height: '100%',
+        backgroundColor: 'rgba(41, 154, 173, 1)',
+        borderRadius: 10,
+    },
+    progressText: {
+        color: '#666',
+        fontWeight: 'bold',
+        fontSize: 14,
     },
 })
