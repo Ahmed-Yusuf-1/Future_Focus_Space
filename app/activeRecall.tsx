@@ -527,6 +527,12 @@ const renderLegendComponent = () => {
     return(
             <View style={{ flex: 1, backgroundColor: 'white' }}>
                 <Image source={require("../assets/images/background2.jpg")} style={styles.focuslogo} />
+                <LinearGradient
+                                colors={[ 'transparent', '#b4e2e483', '#93e5f36b', '#84deeebd', '#40a7b981']}
+                                style={styles.headerCard}>
+
+                                    <Text style={{fontSize: 20, fontWeight: 'bold'}}>Active Recall</Text>
+                                </LinearGradient>
 
         <KeyboardAvoidingView 
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -542,7 +548,7 @@ const renderLegendComponent = () => {
             <View style={styles.contentContainer}>
                 <LinearGradient 
                     colors={['#122529ff', '#092d36ff']}
-                    style={styles.infoCard}>
+                    style={[styles.infoCard, {height: '27%'}]}>
 
                         <ScrollView showsVerticalScrollIndicator>
                             <Text style={styles.cardTitle}>What is Active Recall</Text>
@@ -1083,5 +1089,17 @@ const styles = StyleSheet.create({
         fontSize: 12,
         color: '#238394ff',
         fontWeight: '600',
+    },
+    headerCard: {
+      width: '100%',
+      height: '8%',
+      borderWidth: .2,
+      padding: 10,
+      justifyContent: 'flex-end',
+      borderBottomLeftRadius: 30,
+      borderBottomRightRadius: 30,
+      borderTopLeftRadius: 0,
+      borderTopRightRadius: 0,
+      alignItems: 'center'
     },
 })
