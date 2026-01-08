@@ -818,51 +818,11 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center'
     },
-    scrollContainer:{
-        flexGrow: 1,
-    alignItems: "center",
-    justifyContent: 'center',
-    gap: 30,
-    marginBottom: 100
-    },
     focuslogo: {
     position: 'absolute',
     width: "100%",
     height: "100%",
     opacity: .05,
-    },
-    input: {
-    backgroundColor: "white",
-    borderRadius: 9,
-    width: "100%",
-    color: 'black',
-    borderWidth: .3,
-    textAlign: 'center'
-    },
-    text: {
-        textAlign: 'center',
-        textDecorationLine: 'underline',
-        fontSize: 30,
-        resizeMode: 'contain',
-        width: '100%',
-        fontFamily: 'KGBrokenVesselsSketch',
-        color: 'rgba(41, 154, 173, 1)',
-        
-    },
-    contain:{
-        width: '50%',
-        height: '50%',
-        gap: 25,
-        alignItems: 'center',
-
-    },
-
-    step0container:{
-        alignItems:'center',
-        justifyContent: 'center',
-        gap:50,
-        marginTop: 100
-
     },
     boardview:{
         height: '30%',
@@ -990,81 +950,6 @@ const styles = StyleSheet.create({
         fontSize: 80,
         color: '#000000ff',
         marginTop: -40, 
-    },
-    // --- Dashboard / Results Styles ---
-    chartContainer: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginVertical: 10,
-    },
-    legendContainer: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'center',
-        gap: 15,
-        marginTop: 20,
-    },
-    legendItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-    },
-    legendDot: {
-        width: 10,
-        height: 10,
-        borderRadius: 5,
-    },
-    legendText: {
-        fontFamily: 'KGBrokenVesselsSketch',
-        fontSize: 12,
-        color: '#666',
-    },
-    sectionHeader: {
-        width: '90%',
-        fontFamily: 'KGBrokenVesselsSketch',
-        fontSize: 20,
-        color: '#333',
-        marginBottom: 10,
-        marginTop: 10,
-        alignSelf: 'center',
-    },
-    statsRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        width: '90%',
-        marginBottom: 20,
-    },
-    statCard: {
-        width: '31%', // Fits 3 in a row
-        backgroundColor: 'white',
-        borderRadius: 15,
-        padding: 15,
-        alignItems: 'center',
-        justifyContent: 'center',
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        elevation: 3,
-        gap: 5,
-    },
-    statValue: {
-        fontSize: 22,
-        fontWeight: 'bold',
-        color: '#333',
-    },
-    statLabel: {
-        fontSize: 12,
-        color: '#888',
-        fontFamily: 'KGBrokenVesselsSketch',
-    },
-    coachCard: {
-        width: '90%',
-        backgroundColor: '#FFF5F5',
-        borderRadius: 20,
-        padding: 20,
-        borderWidth: 1,
-        borderColor: '#FFE0E0',
     },
     coachTitle: {
         fontSize: 18,
