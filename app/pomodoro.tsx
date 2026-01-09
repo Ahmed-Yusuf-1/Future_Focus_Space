@@ -1,12 +1,19 @@
 import {View, Text, StyleSheet, Image, ScrollView} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ThreeDButton } from './(tabs)/main';
 import Entypo from '@expo/vector-icons/Entypo';
 
+interface Minutes{
+    minutes: number;
+}
+
 export default function Pomodoro(){
     const [step, setStep] = useState(0);
-    const [timer, setTimer] = useState(25);
+    const [chosenLength, setChosenLength] = useState(25);
+    const [targetDate] = useState<number>()
+
+    
 
     return(
         <View style={{ flex: 1, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center'}}>
@@ -23,7 +30,7 @@ export default function Pomodoro(){
             <View style={styles.container}>
             {step === 0 && (
                 <View style={styles.contentContainer}>
-                     <Text style={{fontSize: 120, marginBottom: 20, fontFamily: 'digital-7.regular'}}>{timer}:00</Text>
+                     <Text style={{fontSize: 120, marginBottom: 20, fontFamily: 'digital-7.regular'}}>{chosenLength}:00</Text>
                     <LinearGradient 
                         colors={['#122529ff', '#092d36ff']}
                         style={[styles.infoCard, {height: '30%'}]}>
@@ -42,13 +49,13 @@ export default function Pomodoro(){
                     <View style={styles.settingsRow}>
                                         <ThreeDButton 
                                             title="25 Minutes"
-                                            onPress={() => setTimer(25)}
+                                            onPress={() => setChosenLength(25)}
                                             style={{width: "45%", height: 50}} 
                                             borderRadius={15}
                                         />
                                         <ThreeDButton 
                                             title="50 Minutes"
-                                            onPress={() => setTimer(50)}
+                                            onPress={() => setChosenLength(50)}
                                             style={{width: "45%", height: 50}} 
                                             borderRadius={15}
                                         />
@@ -58,6 +65,12 @@ export default function Pomodoro(){
                             <Entypo name="time-slot" size={22} color="black" />
                         </ThreeDButton>
                     </View>
+                </View>
+            )}
+
+            {step === 1 && (
+                <View>
+                    
                 </View>
             )}
 
