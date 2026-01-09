@@ -37,7 +37,7 @@ export const ThreeDButton = ({ children, title, onPress, style, borderRadius }: 
           borderRadius: borderRadius,
           borderWidth: 0.5,
           backgroundColor: '#21c5e2ff', 
-          transform: [{ translateY: 4 }, {translateX: 2}] 
+          transform: [{ translateY: 4 }, {translateX: 3}] 
        }} />
        
        {/* 2. FACE LAYER (The Top) */}
@@ -50,7 +50,7 @@ export const ThreeDButton = ({ children, title, onPress, style, borderRadius }: 
           borderWidth: 0.5,
           justifyContent: 'center',
           alignItems: 'center',
-          transform: [{ translateY: isPressed ? 4 : 0 }, {translateX: isPressed ? 2 : 0}],
+          transform: [{ translateY: isPressed ? 4 : 0 }, {translateX: isPressed ? 3 : 0}],
           flexDirection: 'row-reverse', 
           gap: 7,
        }}>
