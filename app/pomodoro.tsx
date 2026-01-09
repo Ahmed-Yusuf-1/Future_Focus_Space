@@ -11,9 +11,33 @@ interface Minutes{
 export default function Pomodoro(){
     const [step, setStep] = useState(0);
     const [chosenLength, setChosenLength] = useState(25);
-    const [targetDate] = useState<number>()
+    const [targetDate, setTargetDate] = useState<number | null>(null)
+    const [timeLeft, setTimeLeft] = useState<number>(0);
 
-    
+    const minutesLeft = Math.floor(timeLeft / 60 / 1000);
+    const secondsLeft = Math.floor((timeLeft / 1000) % 60);
+
+    const formattedMinutes = minutesLeft.toString().padStart(2, "0");
+    const formattedSeconds = secondsLeft.toString().padStart(2, "0");
+
+    const handleStart = () => {
+        setStep(1)
+        setTargetDate(new Date().getTime() + (chosenLength * 60 * 1000))
+    };
+
+    useEffect(() => {
+
+        if (targetDate != null){
+            const intervalId = setInterval(() => {
+            setTimeLeft(targetDate - new Date().getTime())
+        }, 1000);
+
+        return () => clearInterval(intervalId);
+
+        }
+        
+    }, [targetDate]);
+
 
     return(
         <View style={{ flex: 1, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center'}}>
@@ -61,7 +85,7 @@ export default function Pomodoro(){
                                         />
                     </View>
                     <View style={{flexDirection: 'row',alignItems: 'center'}}>
-                        <ThreeDButton title="Start" onPress={() => setStep(1)} borderRadius={15} style={{width: '50%', height:50}}>
+                        <ThreeDButton title="Start" onPress={handleStart} borderRadius={15} style={{width: '50%', height:50}}>
                             <Entypo name="time-slot" size={22} color="black" />
                         </ThreeDButton>
                     </View>
@@ -70,7 +94,7 @@ export default function Pomodoro(){
 
             {step === 1 && (
                 <View>
-                    
+                    <Text>{formattedMinutes}:{formattedSeconds}</Text>
                 </View>
             )}
 
