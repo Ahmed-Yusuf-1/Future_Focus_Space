@@ -97,11 +97,11 @@ export default function Pomodoro(){
             )}
 
             {step === 1 && (
-                <View>
+                <View style={styles.contentContainer}>
                     {timeLeft === 0 ? (
-                        <Text>Time's Up</Text>
+                        <Text style={{fontSize: 100}}>Time's Up</Text>
                     ) : (
-                        <Text>{formattedMinutes}:{formattedSeconds}</Text>
+                        <Text style={{fontSize: 100}}>{formattedMinutes}:{formattedSeconds}</Text>
                     )}
                     
                 </View>
