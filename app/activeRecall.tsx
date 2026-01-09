@@ -551,7 +551,7 @@ const renderLegendComponent = () => {
                     style={[styles.infoCard, {height: '27%'}]}>
 
                         <ScrollView showsVerticalScrollIndicator>
-                            <Text style={styles.cardTitle}>What is the Pomodoro Technique</Text>
+                            <Text style={styles.cardTitle}>What is Active Recall</Text>
                             <Text style={styles.cardBody}>
                             Active recall is a powerful study technique that involves deliberately retrieving information from a memory rather than passively re-reading or reviewing notes.
                             It actively strengthens neurl pathways, making information easier to recall in the future.

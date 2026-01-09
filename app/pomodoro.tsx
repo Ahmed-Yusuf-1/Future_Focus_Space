@@ -1,9 +1,11 @@
 import {View, Text, StyleSheet, Image, ScrollView} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
+import { ThreeDButton } from './(tabs)/main';
 
 export default function Pomodoro(){
     const [step, setStep] = useState(0);
+    const [timer, setTimer] = useState(25);
 
     return(
         <View style={{ flex: 1, backgroundColor: 'white' }}>
@@ -34,6 +36,20 @@ export default function Pomodoro(){
                             </Text>
                             </ScrollView>
                     </LinearGradient>
+                    <View style={styles.settingsRow}>
+                                        <ThreeDButton 
+                                            title="25 Minutes"
+                                            onPress={() => setTimer(25)}
+                                            style={{width: "40%", height: 50}} 
+                                            borderRadius={15}
+                                        />
+                                        <ThreeDButton 
+                                            title="50 Minutes"
+                                            onPress={() => setTimer(50)}
+                                            style={{width: "40%", height: 50}} 
+                                            borderRadius={15}
+                                        />
+                                    </View>
                 </View>
             )}
 
@@ -99,5 +115,12 @@ const styles = StyleSheet.create({
         fontSize: 20,
         color: '#ffffffff',
         lineHeight: 25,
+    },
+    settingsRow: {
+        flexDirection: 'row',
+        justifyContent: 'center',
+        width: '90%',
+        alignItems: 'center',
+        gap: 30
     },
 });
