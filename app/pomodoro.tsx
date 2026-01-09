@@ -2,6 +2,7 @@ import {View, Text, StyleSheet, Image, ScrollView} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { ThreeDButton } from './(tabs)/main';
+import Entypo from '@expo/vector-icons/Entypo';
 
 export default function Pomodoro(){
     const [step, setStep] = useState(0);
@@ -30,7 +31,7 @@ export default function Pomodoro(){
                             <ScrollView showsVerticalScrollIndicator>
                                 <Text style={styles.cardTitle}>What is the Pomodoro Technique</Text>
                                 <Text style={styles.cardBody}>
-                                <Text style={{textDecorationLine: 'underline', color: 'cyan'}}>Make it simple:</Text> the Pomodoro Technique is a productivity method that breaks your day into 25-minute focus sessions called
+                                <Text style={{textDecorationLine: 'underline', color: 'cyan', fontSize: 25}}>Make it simple:</Text> the Pomodoro Technique is a productivity method that breaks your day into 25-minute focus sessions called
                                  "Pomodoros" separated by 5-minute breaks or 50-minute with 10-minute breaks. To succeed, you must deconstruct large, intimidating projects into small, specific
                                   steps that fit into a single session, or bundle several minor tasks together into one block to avoid wasting time.
                                    This cycle of intense focus followed by mandatory rest prevents mental fatigue, stops procrastination, and turns a
@@ -51,7 +52,12 @@ export default function Pomodoro(){
                                             style={{width: "45%", height: 50}} 
                                             borderRadius={15}
                                         />
-                                    </View>
+                    </View>
+                    <View style={{flexDirection: 'row',alignItems: 'center'}}>
+                        <ThreeDButton title="Start" onPress={() => setStep(1)} borderRadius={15} style={{width: '50%', height:50}}>
+                            <Entypo name="time-slot" size={22} color="black" />
+                        </ThreeDButton>
+                    </View>
                 </View>
             )}
 
@@ -65,7 +71,8 @@ export default function Pomodoro(){
 const styles = StyleSheet.create({
     container:{
         flex: 1,
-        justifyContent: 'center'
+        justifyContent: 'center',
+        alignItems: 'center'
     },
 
     focuslogo: {
@@ -90,7 +97,6 @@ const styles = StyleSheet.create({
     contentContainer: {
         flex: 1,
         alignItems: 'center',
-        justifyContent: 'flex-start',
         width: '100%',
         gap: 25,
     },
