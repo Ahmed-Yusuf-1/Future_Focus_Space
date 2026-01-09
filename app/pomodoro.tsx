@@ -1,24 +1,103 @@
-import {View, Text, StyleSheet, Image} from 'react-native'
+import {View, Text, StyleSheet, Image, ScrollView} from 'react-native'
+import { LinearGradient } from 'expo-linear-gradient';
+import { useState } from 'react';
 
 export default function Pomodoro(){
+    const [step, setStep] = useState(0);
 
     return(
         <View style={{ flex: 1, backgroundColor: 'white' }}>
             <Image source={require("../assets/images/pomodoro.jpg")} style={styles.focuslogo} />
 
-            <Text>
-                Hello Pomodoro
-            </Text>
+            <LinearGradient
+                colors={[ 'transparent', '#b4e2e483', '#93e5f36b', '#84deeebd', '#40a7b981']}
+                style={styles.headerCard}>
+
+                    <Text style={{fontSize: 20, fontWeight: 'bold'}}>Pomodoro</Text>
+                </LinearGradient>
+
+            <View style={styles.container}>
+            {step === 0 && (
+                <View style={styles.contentContainer}>
+                    <LinearGradient 
+                        colors={['#122529ff', '#092d36ff']}
+                        style={[styles.infoCard, {height: '27%'}]}>
+    
+                            <ScrollView showsVerticalScrollIndicator>
+                                <Text style={styles.cardTitle}>What is the Pomodoro Technique</Text>
+                                <Text style={styles.cardBody}>
+                                <Text style={{textDecorationLine: 'underline', color: 'cyan'}}>Make it simple:</Text> the Pomodoro Technique is a productivity method that breaks your day into 25-minute focus sessions called
+                                 "Pomodoros" separated by 5-minute breaks or 50-minute with 10-minute breaks. To succeed, you must deconstruct large, intimidating projects into small, specific
+                                  steps that fit into a single session, or bundle several minor tasks together into one block to avoid wasting time.
+                                   This cycle of intense focus followed by mandatory rest prevents mental fatigue, stops procrastination, and turns a
+                                    mountain of work into a series of easily achievable goals.
+                            </Text>
+                            </ScrollView>
+                    </LinearGradient>
+                </View>
+            )}
+
+
+            </View>
+            
         </View>
     )
 };
 
 const styles = StyleSheet.create({
+    container:{
+        flex: 1,
+        justifyContent: 'center'
+    },
 
     focuslogo: {
     position: 'absolute',
     width: "100%",
     height: "100%",
     opacity: .05,
+    },
+
+    headerCard: {
+      width: '100%',
+      height: '8%',
+      borderWidth: .2,
+      padding: 10,
+      justifyContent: 'flex-end',
+      borderBottomLeftRadius: 30,
+      borderBottomRightRadius: 30,
+      borderTopLeftRadius: 0,
+      borderTopRightRadius: 0,
+      alignItems: 'center'
+    },
+    contentContainer: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: '100%',
+        gap: 20,
+    },
+    infoCard: {
+        width: '95%',
+        height: '25%', 
+        borderRadius: 25,
+        padding: 20,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 5 },
+        shadowOpacity: 0.3,
+        shadowRadius: 6,
+        elevation: 8,
+    },
+    cardTitle: {
+        fontFamily: 'KGBrokenVesselsSketch',
+        fontSize: 24,
+        color: 'white',
+        marginBottom: 10,
+        textDecorationLine: 'underline',
+    },
+    cardBody: {
+        fontFamily: 'KGBrokenVesselsSketch',
+        fontSize: 20,
+        color: '#ffffffff',
+        lineHeight: 25,
     },
 });
