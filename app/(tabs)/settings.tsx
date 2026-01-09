@@ -19,7 +19,7 @@ export default function MainScreen() {
     }
     return (
         <SafeAreaView style={styles.container}>
-            <ThreeDButton title="Log Out" style={{ width: 150, height: 35}} onPress={handlelogout}/>
+            <ThreeDButton title="Log Out" style={{ width: 150, height: 35}} onPress={handlelogout} borderRadius={30}/>
         </SafeAreaView>
     );
 }

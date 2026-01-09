@@ -92,7 +92,7 @@ export default function SignUp(){
             </View>
             <View style={styles.signcontainer}>
             <View style={styles.buttoncontainer}>
-            <ThreeDButton title="Sign Up" onPress={handleSignUp} style={{width: 180, height: 40}}>
+            <ThreeDButton title="Sign Up" onPress={handleSignUp} style={{width: 180, height: 40}} borderRadius={25}>
             </ThreeDButton>
             </View>
             </View>

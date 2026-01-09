@@ -12,10 +12,11 @@ interface ThreeDButtonProps {
   children?: React.ReactNode;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>
+  borderRadius: number
 }
 
 
-export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonProps) => {
+export const ThreeDButton = ({ children, title, onPress, style, borderRadius }: ThreeDButtonProps) => {
   const [isPressed, setIsPressed] = useState(false);
 
   return (
@@ -33,7 +34,7 @@ export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonPr
           position: 'absolute',
           width: '100%', 
           height: '100%', 
-          borderRadius: 25,
+          borderRadius: borderRadius,
           borderWidth: 0.5,
           backgroundColor: '#21c5e2ff', 
           transform: [{ translateY: 4 }, {translateX: 2}] 
@@ -44,7 +45,7 @@ export const ThreeDButton = ({ children, title, onPress, style }: ThreeDButtonPr
           position: 'absolute',
           width: '100%', 
           height: '100%', 
-          borderRadius: 25,
+          borderRadius: borderRadius,
           backgroundColor: '#76dceeff',
           borderWidth: 0.5,
           justifyContent: 'center',
@@ -97,19 +98,19 @@ export default function Main() {
             
             <View style={styles.buttoncontainer}>
              
-            <ThreeDButton title="Active Recall" style={{width: 250, height: 60}} onPress={() => router.push('/activeRecall')}>
+            <ThreeDButton title="Active Recall" style={{width: 250, height: 60}} onPress={() => router.push('/activeRecall')} borderRadius={20}>
                 <MaterialCommunityIcons name="brain" size={24} color="#313030ff" />
             </ThreeDButton>
             
-            <ThreeDButton title="Pomodoro" style={{width: 250, height: 60}}>
+            <ThreeDButton title="Pomodoro" style={{width: 250, height: 60}} borderRadius={20} onPress={() => router.push('/pomodoro')}>
                 <AntDesign name="field-time" size={24} color="#313030ff" />
             </ThreeDButton>
 
-            <ThreeDButton title="Spaced Repetition" style={{width: 250, height: 60}}>
+            <ThreeDButton title="Spaced Repetition" style={{width: 250, height: 60}} borderRadius={20}>
                 <MaterialIcons name="event-repeat" size={24} color="#313030ff" />
             </ThreeDButton>
 
-            <ThreeDButton title="Study with AI" style={{width: 250, height: 60}}>
+            <ThreeDButton title="Study with AI" style={{width: 250, height: 60}} borderRadius={20}>
                 <MaterialIcons name="speaker-notes" size={24} color="#313030ff" />
             </ThreeDButton>
 

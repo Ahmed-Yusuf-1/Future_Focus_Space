@@ -116,7 +116,7 @@ export default function Signin(){
             </View>
             </View>
             <View >
-              <ThreeDButton title="Sign In" onPress={handlesignin} style={{width: 180, height: 40}}>
+              <ThreeDButton title="Sign In" onPress={handlesignin} style={{width: 180, height: 40}} borderRadius={25}>
               </ThreeDButton>
             </View>
             

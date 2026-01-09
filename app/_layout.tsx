@@ -31,6 +31,7 @@ export default function Layout(){
       <Stack.Screen name='signup'options={{headerShown: false}}/>
       <Stack.Screen name='(tabs)'options={{headerShown: false}}/>
       <Stack.Screen name='activeRecall'options={{headerShown: false}}/>
+      <Stack.Screen name='pomodoro'options={{headerShown: false}}/>
     </Stack>
     <StatusBar style="dark" />
   </SafeAreaProvider>

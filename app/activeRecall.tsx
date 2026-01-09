@@ -563,11 +563,13 @@ const renderLegendComponent = () => {
                         title={"Questions: " + numberofquestions} 
                         style={{width: "48%", height: 45}} 
                         onPress={cyclethroughquiz}
+                        borderRadius={30}
                     />
                     <ThreeDButton 
                         title={"Diff: " + difficulty} 
                         style={{width: "48%", height: 45}} 
                         onPress={cyclethroughdifficulty}
+                        borderRadius={30}
                     />
                 </View>
 
@@ -586,7 +588,7 @@ const renderLegendComponent = () => {
                     {loading ? (
                         <ActivityIndicator size='small' color="#000000ff"/>
                     ) : (
-                        <ThreeDButton title='Generate' style={{width: 180, height: 50}} onPress={handleGenerate}>
+                        <ThreeDButton title='Generate' style={{width: 180, height: 50}} onPress={handleGenerate} borderRadius={30}>
                             <Ionicons name="sparkles" size={20} color="#333" />
                         </ThreeDButton>
                     )}
@@ -614,8 +616,8 @@ const renderLegendComponent = () => {
                     </ScrollView>
                 </LinearGradient>
                 <View style={styles.settingsRow}>
-                    <ThreeDButton title='Restart' style={{width: "45%", height: 45}} onPress={handlerestart} />
-                    <ThreeDButton title='Take Quiz' style={{width: "45%", height: 45}} onPress={handlenext}>
+                    <ThreeDButton title='Restart' style={{width: "45%", height: 45}} onPress={handlerestart} borderRadius={30}/>
+                    <ThreeDButton title='Take Quiz' style={{width: "45%", height: 45}} onPress={handlenext} borderRadius={30}>
                         <Ionicons name="arrow-forward" size={24} color="#333" />
                     </ThreeDButton>
                 </View>
@@ -652,7 +654,7 @@ const renderLegendComponent = () => {
             placeholderTextColor={"#000000ff"}/>
             
             </View>
-        <ThreeDButton title='Submit' onPress={handlequestion} style={{width: 180, height: 45}} >
+        <ThreeDButton title='Submit' onPress={handlequestion} style={{width: 180, height: 45}} borderRadius={30}>
         <Ionicons name="checkmark-circle-outline" size={24} color="#333" />
         </ThreeDButton>
     </View>
@@ -686,7 +688,7 @@ const renderLegendComponent = () => {
                     </ScrollView>
                 </LinearGradient>
             <View style={{ height: "50%"}}>
-                <ThreeDButton title='Start' style={{width: 180, height: 45}} onPress={startrecordingstep} >
+                <ThreeDButton title='Start' style={{width: 180, height: 45}} onPress={startrecordingstep} borderRadius={30}>
                 <Ionicons name="chatbubble-ellipses-outline" size={24} color="black" />
                  </ThreeDButton>
             </View>
@@ -719,7 +721,7 @@ const renderLegendComponent = () => {
             <View style={{marginTop: 40, height: 60}}>
                     {secondsLeft === 0 ? (
                          loading ? null : (
-                            <ThreeDButton title='Finish Recording' style={{width: 220, height: 50}} onPress={stopRecordingstep}>
+                            <ThreeDButton title='Done' style={{width: 220, height: 50}} onPress={stopRecordingstep} borderRadius={30}>
                                 <Ionicons name="stop-circle-outline" size={24} color="#333" />
                             </ThreeDButton>
                          )
@@ -801,7 +803,7 @@ const renderLegendComponent = () => {
             </LinearGradient>
 
         <View >
-            <ThreeDButton title='Finish Session' style={{width: 200, height: 45}} onPress={handlerestart} >
+            <ThreeDButton title='Finish Session' style={{width: 200, height: 45}} onPress={handlerestart} borderRadius={30}>
             <Ionicons name="home" size={20} color="#333" />
                     </ThreeDButton>
         </View>
