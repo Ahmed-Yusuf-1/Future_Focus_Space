@@ -4,9 +4,6 @@ import { useState, useEffect } from 'react';
 import { ThreeDButton } from './(tabs)/main';
 import Entypo from '@expo/vector-icons/Entypo';
 
-interface Minutes{
-    minutes: number;
-}
 
 export default function Pomodoro(){
     const [step, setStep] = useState(0);
@@ -22,14 +19,21 @@ export default function Pomodoro(){
 
     const handleStart = () => {
         setStep(1)
-        setTargetDate(new Date().getTime() + (chosenLength * 60 * 1000))
+        setTimeLeft(((1 * 60) - 1) * 1000)
+        setTargetDate(new Date().getTime() + (1 * 60 * 1000))
     };
 
     useEffect(() => {
 
         if (targetDate != null){
             const intervalId = setInterval(() => {
-            setTimeLeft(targetDate - new Date().getTime())
+            const difference = targetDate - new Date().getTime();
+            if (difference <= 0){
+                setTimeLeft(0)
+                clearInterval(intervalId);
+            } else {
+                setTimeLeft(targetDate - new Date().getTime())
+            }
         }, 1000);
 
         return () => clearInterval(intervalId);
@@ -94,7 +98,12 @@ export default function Pomodoro(){
 
             {step === 1 && (
                 <View>
-                    <Text>{formattedMinutes}:{formattedSeconds}</Text>
+                    {timeLeft === 0 ? (
+                        <Text>Time's Up</Text>
+                    ) : (
+                        <Text>{formattedMinutes}:{formattedSeconds}</Text>
+                    )}
+                    
                 </View>
             )}
 
