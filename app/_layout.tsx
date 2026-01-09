@@ -11,7 +11,8 @@ export default function Layout(){
   const [loaded, error] = useFonts({
     'SanMarinoBeach-2OOLW': require('../assets/fonts/SanMarinoBeach-2OOLW.ttf'),
     'KGBrokenVesselsSketch': require('../assets/fonts/KGBrokenVesselsSketch.ttf'),
-    'ArchivoBlack-Regular': require('../assets/fonts/ArchivoBlack-Regular.ttf')
+    'ArchivoBlack-Regular': require('../assets/fonts/ArchivoBlack-Regular.ttf'),
+    'digital-7.regular': require('../assets/fonts/digital-7.regular.ttf')
   });
 
   useEffect(() => {

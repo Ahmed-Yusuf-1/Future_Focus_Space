@@ -8,22 +8,24 @@ export default function Pomodoro(){
     const [timer, setTimer] = useState(25);
 
     return(
-        <View style={{ flex: 1, backgroundColor: 'white' }}>
+        <View style={{ flex: 1, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center'}}>
             <Image source={require("../assets/images/pomodoro.jpg")} style={styles.focuslogo} />
 
             <LinearGradient
                 colors={[ 'transparent', '#b4e2e483', '#93e5f36b', '#84deeebd', '#40a7b981']}
-                style={styles.headerCard}>
+            style={[styles.headerCard, {marginBottom: 70}]}>
 
                     <Text style={{fontSize: 20, fontWeight: 'bold'}}>Pomodoro</Text>
                 </LinearGradient>
+               
 
             <View style={styles.container}>
             {step === 0 && (
                 <View style={styles.contentContainer}>
+                     <Text style={{fontSize: 120, marginBottom: 20, fontFamily: 'digital-7.regular'}}>{timer}:00</Text>
                     <LinearGradient 
                         colors={['#122529ff', '#092d36ff']}
-                        style={[styles.infoCard, {height: '27%'}]}>
+                        style={[styles.infoCard, {height: '30%'}]}>
     
                             <ScrollView showsVerticalScrollIndicator>
                                 <Text style={styles.cardTitle}>What is the Pomodoro Technique</Text>
@@ -40,13 +42,13 @@ export default function Pomodoro(){
                                         <ThreeDButton 
                                             title="25 Minutes"
                                             onPress={() => setTimer(25)}
-                                            style={{width: "40%", height: 50}} 
+                                            style={{width: "45%", height: 50}} 
                                             borderRadius={15}
                                         />
                                         <ThreeDButton 
                                             title="50 Minutes"
                                             onPress={() => setTimer(50)}
-                                            style={{width: "40%", height: 50}} 
+                                            style={{width: "45%", height: 50}} 
                                             borderRadius={15}
                                         />
                                     </View>
@@ -88,9 +90,9 @@ const styles = StyleSheet.create({
     contentContainer: {
         flex: 1,
         alignItems: 'center',
-        justifyContent: 'center',
+        justifyContent: 'flex-start',
         width: '100%',
-        gap: 20,
+        gap: 25,
     },
     infoCard: {
         width: '95%',
