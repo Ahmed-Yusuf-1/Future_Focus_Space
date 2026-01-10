@@ -35,7 +35,7 @@ export default function Pomodoro(){
                 setTimeLeft(0)
                 clearInterval(intervalId);
             } else {
-                setTimeLeft(targetDate - (new Date().getTime()))
+                setTimeLeft(targetDate - new Date().getTime())
             }
         }, 1000);
 
