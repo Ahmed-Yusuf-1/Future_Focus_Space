@@ -19,8 +19,8 @@ export default function Pomodoro(){
 
     const handleStart = () => {
         setStep(1)
-        setTimeLeft(((1 * 60) - 1) * 1000)
-        setTargetDate(new Date().getTime() + (1 * 60 * 1000))
+        setTimeLeft(((chosenLength * 60) - 1) * 1000)
+        setTargetDate(new Date().getTime() + (chosenLength * 60 * 1000))
     };
 
     useEffect(() => {
