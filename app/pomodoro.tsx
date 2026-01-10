@@ -35,7 +35,7 @@ export default function Pomodoro(){
                 setTimeLeft(0)
                 clearInterval(intervalId);
             } else {
-                setTimeLeft(targetDate - new Date().getTime())
+                setTimeLeft(targetDate - (new Date().getTime()))
             }
         }, 1000);
 
@@ -100,16 +100,17 @@ export default function Pomodoro(){
             )}
 
             {step === 1 && (
-                <View style={styles.contentContainer}>
+                
+                <View style={[styles.contentContainer, {gap: 1}]}>
                     {timeLeft === 0 ? (
                         <Text style={{fontSize: 100}}>Time's Up</Text>
                     ) : (
-                        <Text style={{fontSize: 150, fontFamily: 'digital-7.regular'}}>{formattedMinutes}:{formattedSeconds}</Text>
+                        <Text style={{fontSize: 150, fontFamily: 'digital-7.regular', color: '#313131'}}>{formattedMinutes}:{formattedSeconds}</Text>
                     )}
                     <LottieView
                         source={require('../assets/animations/Tree.json')}
                         progress={progress}
-                        style={{ width: 500, height: 500 }}
+                        style={{ width: 500, height: 480 }}
                         />
                     
                 </View>
@@ -133,7 +134,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: "100%",
     height: "100%",
-    opacity: .05,
+    opacity: .04,
     },
 
     headerCard: {
@@ -153,6 +154,7 @@ const styles = StyleSheet.create({
         justifyContent: 'flex-start',
         alignItems: 'center',
         width: '100%',
+        gap: 25
     },
     infoCard: {
         width: '95%',
