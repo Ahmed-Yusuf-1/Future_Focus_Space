@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useState, useEffect } from 'react';
 import { ThreeDButton } from './(tabs)/main';
 import Entypo from '@expo/vector-icons/Entypo';
+import LottieView from 'lottie-react-native'
 
 
 export default function Pomodoro(){
@@ -11,7 +12,7 @@ export default function Pomodoro(){
     const [targetDate, setTargetDate] = useState<number | null>(null)
     const [timeLeft, setTimeLeft] = useState<number>(0);
     const totalDurationInput = chosenLength * 60 * 1000;
-    const progress = 1- (totalDurationInput / timeLeft);
+    const progress = 1- (timeLeft / totalDurationInput);
 
     const minutesLeft = Math.floor(timeLeft / 60 / 1000);
     const secondsLeft = Math.floor((timeLeft / 1000) % 60);
@@ -103,8 +104,13 @@ export default function Pomodoro(){
                     {timeLeft === 0 ? (
                         <Text style={{fontSize: 100}}>Time's Up</Text>
                     ) : (
-                        <Text style={{fontSize: 100}}>{formattedMinutes}:{formattedSeconds}</Text>
+                        <Text style={{fontSize: 150, fontFamily: 'digital-7.regular'}}>{formattedMinutes}:{formattedSeconds}</Text>
                     )}
+                    <LottieView
+                        source={require('../assets/animations/Tree.json')}
+                        progress={progress}
+                        style={{ width: 500, height: 500 }}
+                        />
                     
                 </View>
             )}
@@ -144,9 +150,9 @@ const styles = StyleSheet.create({
     },
     contentContainer: {
         flex: 1,
+        justifyContent: 'flex-start',
         alignItems: 'center',
         width: '100%',
-        gap: 25,
     },
     infoCard: {
         width: '95%',
