@@ -10,6 +10,8 @@ export default function Pomodoro(){
     const [chosenLength, setChosenLength] = useState(25);
     const [targetDate, setTargetDate] = useState<number | null>(null)
     const [timeLeft, setTimeLeft] = useState<number>(0);
+    const totalDurationInput = chosenLength * 60 * 1000;
+    const progress = 1- (totalDurationInput / timeLeft);
 
     const minutesLeft = Math.floor(timeLeft / 60 / 1000);
     const secondsLeft = Math.floor((timeLeft / 1000) % 60);
