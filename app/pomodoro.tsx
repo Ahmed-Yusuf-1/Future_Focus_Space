@@ -21,13 +21,14 @@ export default function Pomodoro(){
     const formattedMinutes = minutesLeft.toString().padStart(2, "0");
     const formattedSeconds = secondsLeft.toString().padStart(2, "0");
 
-    const [breakTime, setBreakTime] = useState();
+    const [breakTime, setBreakTime] = useState<number>();
 
     const handleStart = () => {
         setStep(1)
-        //Change value from 1 to chosenlength later
+        //Change 2 values below from 1 to chosenlength later
         setTimeLeft(((1 * 60) - 1) * 1000)
         setTargetDate(new Date().getTime() + (1 * 60 * 1000))
+        setBreakTime(chosenLength === 25? 5 : 10)
     };
 
     useEffect(() => {
@@ -107,15 +108,27 @@ export default function Pomodoro(){
                 
                 <View style={[styles.contentContainer, {gap: 10,}]}>
                     {timeLeft === 0 ? (
-                        <Text style={{fontSize: 100}}>Time's Up</Text>
+                        <View style={{gap: 10, alignItems: 'center'}}>
+                            <Text style={{fontSize: 30}}>Break Time</Text>
+                        <LottieView
+                        source={require('../assets/animations/Funny Work Break.json')}
+                            autoPlay
+                            loop
+                            style={{ width: 400, height: 450 }}
+                            />
+                            </View>
                     ) : (
-                        <Text style={{fontSize: 150, fontFamily: 'digital-7.regular', color: '#313131'}}>{formattedMinutes}:{formattedSeconds}</Text>
-                    )}
-                    <LottieView
+                        <View style={{gap: 10, alignItems: 'center'}}>
+                            <Text style={{fontSize: 150, fontFamily: 'digital-7.regular', color: '#313131'}}>{formattedMinutes}:{formattedSeconds}</Text>
+                            <LottieView
                         source={require('../assets/animations/Tree.json')}
                         progress={progress}
                         style={{ width: 500, height: 480 }}
                         />
+                        </View>
+                        
+                    )}
+                    
                 </View>
             )}
 
