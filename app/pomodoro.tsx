@@ -21,6 +21,8 @@ export default function Pomodoro(){
     const formattedMinutes = minutesLeft.toString().padStart(2, "0");
     const formattedSeconds = secondsLeft.toString().padStart(2, "0");
 
+    const [breakTime, setBreakTime] = useState();
+
     const handleStart = () => {
         setStep(1)
         //Change value from 1 to chosenlength later
@@ -103,7 +105,7 @@ export default function Pomodoro(){
 
             {step === 1 && (
                 
-                <View style={[styles.contentContainer, {gap: 1,}]}>
+                <View style={[styles.contentContainer, {gap: 10,}]}>
                     {timeLeft === 0 ? (
                         <Text style={{fontSize: 100}}>Time's Up</Text>
                     ) : (
@@ -114,7 +116,6 @@ export default function Pomodoro(){
                         progress={progress}
                         style={{ width: 500, height: 480 }}
                         />
-                    
                 </View>
             )}
 
