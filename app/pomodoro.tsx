@@ -11,7 +11,6 @@ export default function Pomodoro(){
     const [chosenLength, setChosenLength] = useState(25);
     const [targetDate, setTargetDate] = useState<number | null>(null)
     const [timeLeft, setTimeLeft] = useState<number>(0);
-    //Change value from 1 to chosenlength later
     const totalDurationInput = chosenLength * 60 * 1000;
     const progress = 1- (timeLeft / totalDurationInput);
 
@@ -31,13 +30,9 @@ export default function Pomodoro(){
 
     const handleStart = () => {
         setStep(1)
-        //Change 2 values below from 1 to chosenLength later
         setTimeLeft(((chosenLength * 60) - 1) * 1000)
         setTargetDate(new Date().getTime() + (chosenLength * 60 * 1000))
         setBreakTime(chosenLength === 25? 5 : 10)
-        //change value from .5 to breakTime later
-        setBreakTimeLeft(((breakTime * 60) - 1) * 1000)
-        setBreakTarget(new Date().getTime() + (breakTime * 60 * 1000))
     };
 
     useEffect(() => {
@@ -48,7 +43,6 @@ export default function Pomodoro(){
             if (difference <= 0){
                 setTimeLeft(0)
                 clearInterval(intervalId);
-                //change value from .5 to breaktime later
                 setBreakTarget(new Date().getTime() + (breakTime * 60 * 1000))
             } else {
                 setTimeLeft(targetDate - new Date().getTime())
@@ -67,7 +61,7 @@ export default function Pomodoro(){
             const difference = breakTarget - new Date().getTime();
             if (difference <= 0){
                 setBreakTimeLeft(0)
-                setTargetDate(new Date().getTime() + (1 * 60 * 1000))
+                setTargetDate(new Date().getTime() + (chosenLength * 60 * 1000))
                 clearInterval(intervalId);
             } else {
                 setBreakTimeLeft(breakTarget - new Date().getTime())
