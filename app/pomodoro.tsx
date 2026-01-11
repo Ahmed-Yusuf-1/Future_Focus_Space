@@ -21,7 +21,13 @@ export default function Pomodoro(){
     const formattedMinutes = minutesLeft.toString().padStart(2, "0");
     const formattedSeconds = secondsLeft.toString().padStart(2, "0");
 
-    const [breakTime, setBreakTime] = useState<number>();
+    const [breakTime, setBreakTime] = useState<number>(5);
+    const [breakTimeLeft, setBreakTimeLeft] = useState<number>(0);
+    const [breakTarget, setBreakTarget] = useState<number | null>(null);
+    const breakminutesLeft = Math.floor(breakTimeLeft / 60 / 1000);
+    const breaksecondsLeft = Math.floor((breakTimeLeft / 1000) % 60);
+    const formattedbreakMinutes = breakminutesLeft.toString().padStart(2, "0");
+    const formattedbreakSeconds = breaksecondsLeft.toString().padStart(2, "0");
 
     const handleStart = () => {
         setStep(1)
@@ -29,6 +35,8 @@ export default function Pomodoro(){
         setTimeLeft(((1 * 60) - 1) * 1000)
         setTargetDate(new Date().getTime() + (1 * 60 * 1000))
         setBreakTime(chosenLength === 25? 5 : 10)
+        setBreakTimeLeft(((breakTime * 60) - 1) * 1000)
+        setBreakTarget(new Date().getTime() + (breakTime * 60 * 1000))
     };
 
     useEffect(() => {
@@ -38,6 +46,9 @@ export default function Pomodoro(){
             const difference = targetDate - new Date().getTime();
             if (difference <= 0){
                 setTimeLeft(0)
+                if (breakTarget != null){
+                    setBreakTimeLeft(breakTarget - new Date().getTime())
+                }
                 clearInterval(intervalId);
             } else {
                 setTimeLeft(targetDate - new Date().getTime())
@@ -110,6 +121,7 @@ export default function Pomodoro(){
                     {timeLeft === 0 ? (
                         <View style={{gap: 10, alignItems: 'center'}}>
                             <Text style={{fontSize: 30}}>Break Time</Text>
+                            <Text>{formattedbreakMinutes}:{formattedbreakSeconds}</Text>
                         <LottieView
                         source={require('../assets/animations/Funny Work Break.json')}
                             autoPlay
