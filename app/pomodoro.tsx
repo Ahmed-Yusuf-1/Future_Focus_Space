@@ -35,8 +35,9 @@ export default function Pomodoro(){
         setTimeLeft(((1 * 60) - 1) * 1000)
         setTargetDate(new Date().getTime() + (1 * 60 * 1000))
         setBreakTime(chosenLength === 25? 5 : 10)
-        setBreakTimeLeft(((breakTime * 60) - 1) * 1000)
-        setBreakTarget(new Date().getTime() + (breakTime * 60 * 1000))
+        //change value from .5 to breaktime later
+        setBreakTimeLeft(((.5 * 60) - 1) * 1000)
+        setBreakTarget(new Date().getTime() + (.5 * 60 * 1000))
     };
 
     useEffect(() => {
@@ -46,10 +47,9 @@ export default function Pomodoro(){
             const difference = targetDate - new Date().getTime();
             if (difference <= 0){
                 setTimeLeft(0)
-                if (breakTarget != null){
-                    setBreakTimeLeft(breakTarget - new Date().getTime())
-                }
                 clearInterval(intervalId);
+                //change value from .5 to breaktime later
+                setBreakTarget(new Date().getTime() + (.5 * 60 * 1000))
             } else {
                 setTimeLeft(targetDate - new Date().getTime())
             }
@@ -60,6 +60,21 @@ export default function Pomodoro(){
         }
         
     }, [targetDate]);
+
+    useEffect(() => {
+        if (breakTarget != null){
+            const intervalId = setInterval(() => {
+            const difference = breakTarget - new Date().getTime();
+            if (difference <= 0){
+                setBreakTimeLeft(0)
+                setTargetDate(new Date().getTime() + (1 * 60 * 1000))
+                clearInterval(intervalId);
+            } else {
+                setBreakTimeLeft(breakTarget - new Date().getTime())
+            }
+        }, 1000);
+                }
+    }, [timeLeft === 0])
 
 
     return(
@@ -162,7 +177,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: "100%",
     height: "100%",
-    opacity: .04,
+    opacity: .02,
     },
 
     headerCard: {
