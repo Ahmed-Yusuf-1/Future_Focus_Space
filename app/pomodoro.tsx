@@ -11,7 +11,8 @@ export default function Pomodoro(){
     const [chosenLength, setChosenLength] = useState(25);
     const [targetDate, setTargetDate] = useState<number | null>(null)
     const [timeLeft, setTimeLeft] = useState<number>(0);
-    const totalDurationInput = chosenLength * 60 * 1000;
+    //Change value from 1 to chosenlength later
+    const totalDurationInput = 1 * 60 * 1000;
     const progress = 1- (timeLeft / totalDurationInput);
 
     const minutesLeft = Math.floor(timeLeft / 60 / 1000);
@@ -22,8 +23,9 @@ export default function Pomodoro(){
 
     const handleStart = () => {
         setStep(1)
-        setTimeLeft(((chosenLength * 60) - 1) * 1000)
-        setTargetDate(new Date().getTime() + (chosenLength * 60 * 1000))
+        //Change value from 1 to chosenlength later
+        setTimeLeft(((1 * 60) - 1) * 1000)
+        setTargetDate(new Date().getTime() + (1 * 60 * 1000))
     };
 
     useEffect(() => {
@@ -101,7 +103,7 @@ export default function Pomodoro(){
 
             {step === 1 && (
                 
-                <View style={[styles.contentContainer, {gap: 1}]}>
+                <View style={[styles.contentContainer, {gap: 1,}]}>
                     {timeLeft === 0 ? (
                         <Text style={{fontSize: 100}}>Time's Up</Text>
                     ) : (
