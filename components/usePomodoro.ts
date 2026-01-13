@@ -2,12 +2,11 @@ import { use, useEffect, useState } from "react";
 
 export function usePomodoro(){
         const [status, SetStatus] = useState('setup');
-        const [timeLeft, setTimeLeft] = useState<number>();
+        const [timeLeft, setTimeLeft] = useState<number | null>();
         const [chosenLength] = useState(25);
         const [points, setPoints] = useState<number>(0)
 
         useEffect(() => {
-            // End of session
             if (timeLeft === 0){
                 const pointsToAdd = chosenLength === 25? + 1 : + 2;
                 const newTotalPoints = points + pointsToAdd;
@@ -28,6 +27,21 @@ export function usePomodoro(){
                     setTimeLeft(Math.floor(chosenLength * 60 * 1000))
                 }
             }
-        }, [])
+
+            const intervalId = setInterval(() => {
+            if (timeLeft === null || timeLeft === undefined) return;
+            const difference = timeLeft - new Date().getTime();
+            if (difference <= 0){
+                setTimeLeft(0)
+                clearInterval(intervalId);
+            } else {
+                setTimeLeft(PrevTime => (PrevTime ?? 0) - 1000)
+            }
+        }, 1000);
+
+        return () => clearInterval(intervalId);
+        
+        }, [timeLeft])
+        
         
     };
