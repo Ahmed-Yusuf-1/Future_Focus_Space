@@ -5,11 +5,6 @@ import { ThreeDButton } from './(tabs)/main';
 import Entypo from '@expo/vector-icons/Entypo';
 import LottieView from 'lottie-react-native'
 
-export function usePomodoro(){
-        const [state, SetState] = useState('setup');
-        const [timeLeft, setTimeLeft] = useState();
-        const [chosenLength] = useState(25);
-    };
 
 export default function Pomodoro(){
     const [step, setStep] = useState(0);
