@@ -5,6 +5,11 @@ import { ThreeDButton } from './(tabs)/main';
 import Entypo from '@expo/vector-icons/Entypo';
 import LottieView from 'lottie-react-native'
 
+export function usePomodoro(){
+        const [state, SetState] = useState('setup');
+        const [timeLeft, setTimeLeft] = useState();
+        const [chosenLength] = useState(25);
+    };
 
 export default function Pomodoro(){
     const [step, setStep] = useState(0);
@@ -27,6 +32,8 @@ export default function Pomodoro(){
     const breaksecondsLeft = Math.floor((breakTimeLeft / 1000) % 60);
     const formattedbreakMinutes = breakminutesLeft.toString().padStart(2, "0");
     const formattedbreakSeconds = breaksecondsLeft.toString().padStart(2, "0");
+
+    
 
     const handleStart = () => {
         setStep(1)
