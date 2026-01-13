@@ -80,13 +80,13 @@ export default function Pomodoro(){
                 </View>
             )}
 
-            {status === 'session' || status === 'break' && (
+            {(status === 'session' || status === 'break') && (
                 
                 <View style={[styles.contentContainer, {gap: 10,}]}>
                     {status === 'break' ? (
                         <View style={{gap: 10, alignItems: 'center'}}>
                             <Text style={{fontSize: 30}}>Break Time</Text>
-                            <Text>{formattedMinutes}:{formattedMinutes}</Text>
+                            <Text>{formattedMinutes}:{formattedSeconds}</Text>
                         <LottieView
                         source={require('../assets/animations/Funny Work Break.json')}
                             autoPlay
