@@ -4,73 +4,27 @@ import { useState, useEffect } from 'react';
 import { ThreeDButton } from './(tabs)/main';
 import Entypo from '@expo/vector-icons/Entypo';
 import LottieView from 'lottie-react-native'
+import { usePomodoro } from '@/components/usePomodoro';
 
 
 export default function Pomodoro(){
-    const [step, setStep] = useState(0);
-    const [chosenLength, setChosenLength] = useState(25);
-    const [targetDate, setTargetDate] = useState<number | null>(null)
-    const [timeLeft, setTimeLeft] = useState<number>(0);
+    const { 
+        status, 
+        timeLeft, 
+        chosenLength, 
+        setChosenLength, 
+        startTimer 
+    } = usePomodoro();
     const totalDurationInput = chosenLength * 60 * 1000;
-    const progress = 1- (timeLeft / totalDurationInput);
+    const progress = 1 - ((timeLeft ?? totalDurationInput) / totalDurationInput);
 
-    const minutesLeft = Math.floor(timeLeft / 60 / 1000);
-    const secondsLeft = Math.floor((timeLeft / 1000) % 60);
+    const minutesLeft = Math.floor((timeLeft ?? totalDurationInput) / 60 / 1000);
+    const secondsLeft = Math.floor(((timeLeft ?? totalDurationInput) / 1000) % 60);
 
     const formattedMinutes = minutesLeft.toString().padStart(2, "0");
     const formattedSeconds = secondsLeft.toString().padStart(2, "0");
 
-    const [breakTime, setBreakTime] = useState<number>(5);
-    const [breakTimeLeft, setBreakTimeLeft] = useState<number>(0);
-    const [breakTarget, setBreakTarget] = useState<number | null>(null);
-    const breakminutesLeft = Math.floor(breakTimeLeft / 60 / 1000);
-    const breaksecondsLeft = Math.floor((breakTimeLeft / 1000) % 60);
-    const formattedbreakMinutes = breakminutesLeft.toString().padStart(2, "0");
-    const formattedbreakSeconds = breaksecondsLeft.toString().padStart(2, "0");
-
     
-
-    const handleStart = () => {
-        setStep(1)
-        setTimeLeft(((chosenLength * 60) - 1) * 1000)
-        setTargetDate(new Date().getTime() + (chosenLength * 60 * 1000))
-        setBreakTime(chosenLength === 25? 5 : 10)
-    };
-
-    useEffect(() => {
-
-        if (targetDate != null){
-            const intervalId = setInterval(() => {
-            const difference = targetDate - new Date().getTime();
-            if (difference <= 0){
-                setTimeLeft(0)
-                clearInterval(intervalId);
-                setBreakTarget(new Date().getTime() + (breakTime * 60 * 1000))
-            } else {
-                setTimeLeft(targetDate - new Date().getTime())
-            }
-        }, 1000);
-
-        return () => clearInterval(intervalId);
-
-        }
-        
-    }, [targetDate]);
-
-    useEffect(() => {
-        if (breakTarget != null){
-            const intervalId = setInterval(() => {
-            const difference = breakTarget - new Date().getTime();
-            if (difference <= 0){
-                setBreakTimeLeft(0)
-                setTargetDate(new Date().getTime() + (chosenLength * 60 * 1000))
-                clearInterval(intervalId);
-            } else {
-                setBreakTimeLeft(breakTarget - new Date().getTime())
-            }
-        }, 1000);
-                }
-    }, [timeLeft === 0])
 
 
     return(
@@ -86,7 +40,7 @@ export default function Pomodoro(){
                
 
             <View style={styles.container}>
-            {step === 0 && (
+            {status === 'setup' && (
                 <View style={styles.contentContainer}>
                      <Text style={{fontSize: 120, marginBottom: 20, fontFamily: 'digital-7.regular'}}>{chosenLength}:00</Text>
                     <LinearGradient 
@@ -119,20 +73,20 @@ export default function Pomodoro(){
                                         />
                     </View>
                     <View style={{flexDirection: 'row',alignItems: 'center'}}>
-                        <ThreeDButton title="Start" onPress={handleStart} borderRadius={15} style={{width: '50%', height:50}}>
+                        <ThreeDButton title="Start" onPress={startTimer} borderRadius={15} style={{width: '50%', height:50}}>
                             <Entypo name="time-slot" size={22} color="black" />
                         </ThreeDButton>
                     </View>
                 </View>
             )}
 
-            {step === 1 && (
+            {status === 'session' || status === 'break' && (
                 
                 <View style={[styles.contentContainer, {gap: 10,}]}>
-                    {timeLeft === 0 ? (
+                    {status === 'break' ? (
                         <View style={{gap: 10, alignItems: 'center'}}>
                             <Text style={{fontSize: 30}}>Break Time</Text>
-                            <Text>{formattedbreakMinutes}:{formattedbreakSeconds}</Text>
+                            <Text>{formattedMinutes}:{formattedMinutes}</Text>
                         <LottieView
                         source={require('../assets/animations/Funny Work Break.json')}
                             autoPlay

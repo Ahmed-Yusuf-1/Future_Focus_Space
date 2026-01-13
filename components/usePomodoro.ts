@@ -1,47 +1,56 @@
-import { use, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
-export function usePomodoro(){
-        const [status, SetStatus] = useState('setup');
-        const [timeLeft, setTimeLeft] = useState<number | null>();
-        const [chosenLength] = useState(25);
-        const [points, setPoints] = useState<number>(0)
+export function usePomodoro() {
+    const [status, setStatus] = useState('setup');
+    const [timeLeft, setTimeLeft] = useState<number | null>(null);
+    const [chosenLength, setChosenLength] = useState(25);
+    const [points, setPoints] = useState(0);
 
-        useEffect(() => {
-            if (timeLeft === 0){
-                const pointsToAdd = chosenLength === 25? + 1 : + 2;
+    useEffect(() => {
+        if (timeLeft === 0) {
+            if (status === 'session') {
+                const pointsToAdd = chosenLength === 25 ? 1 : 2;
                 const newTotalPoints = points + pointsToAdd;
-                if (newTotalPoints === 4){
-                    setTimeLeft(Math.floor(30 * 60 * 1000))
-                    setPoints(0)
+
+                if (newTotalPoints >= 4) {
+                    setPoints(0);
+                    setTimeLeft(30 * 60 * 1000);
+                    setStatus('break'); 
                 } else {
-                    return
+                    setPoints(newTotalPoints);
+                    setTimeLeft((chosenLength === 25 ? 5 : 10) * 60 * 1000);
+                    setStatus('break');
                 }
+            } else if (status === 'break') {
+                setStatus('session');
+                setTimeLeft(chosenLength * 60 * 1000);
             }
-            
-            if (status === 'session' || status === 'break'){
-                if (status === 'session' && timeLeft === 0){
-                    SetStatus('break')
-                    setTimeLeft(chosenLength === 25? Math.floor(5 * 60 * 1000) : Math.floor(10 * 60 * 1000))
-                } else if (status === 'break' && timeLeft === 0){
-                    SetStatus('session')
-                    setTimeLeft(Math.floor(chosenLength * 60 * 1000))
-                }
-            }
+        }
+    }, [timeLeft, status, points, chosenLength]);
 
+    useEffect(() => {
+        if (status === 'session' || status === 'break') {
             const intervalId = setInterval(() => {
-            if (timeLeft === null || timeLeft === undefined) return;
-            const difference = timeLeft - new Date().getTime();
-            if (difference <= 0){
-                setTimeLeft(0)
-                clearInterval(intervalId);
-            } else {
-                setTimeLeft(PrevTime => (PrevTime ?? 0) - 1000)
-            }
-        }, 1000);
+                setTimeLeft(prevTime => {
+                    if (prevTime === null || prevTime <= 0) return 0;
+                    return prevTime - 1000;
+                });
+            }, 1000);
 
-        return () => clearInterval(intervalId);
-        
-        }, [timeLeft])
-        
-        
+            return () => clearInterval(intervalId);
+        }
+    }, [status]);
+
+    const startTimer = () => {
+        setStatus('session');
+        setTimeLeft(chosenLength * 60 * 1000);
     };
+
+    return { 
+        status, 
+        timeLeft, 
+        chosenLength, 
+        setChosenLength, 
+        startTimer 
+    };
+}
