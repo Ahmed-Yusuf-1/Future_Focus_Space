@@ -106,19 +106,19 @@ export default function Main() {
             </LinearGradient>
             
             <View style={styles.buttoncontainer}>
-            <ThreeDButton title="Active Recall" style={{width: "70%", height: 60}} onPress={() => router.push('/activeRecall')} borderRadius={20}>
+            <ThreeDButton title="Active Recall" style={{width: "70%", height: "11%"}} onPress={() => router.push('/activeRecall')} borderRadius={20}>
                 <MaterialCommunityIcons name="brain" size={24} color="#313030ff" />
             </ThreeDButton>
             
-            <ThreeDButton title="Pomodoro" style={{width: "70%", height: 60}} borderRadius={20} onPress={() => router.push('/pomodoro')}>
+            <ThreeDButton title="Pomodoro" style={{width: "70%", height: "11%"}} borderRadius={20} onPress={() => router.push('/pomodoro')}>
                 <AntDesign name="field-time" size={24} color="#313030ff" />
             </ThreeDButton>
 
-            <ThreeDButton title="Spaced Repetition" style={{width: "70%", height: 60}} borderRadius={20}>
+            <ThreeDButton title="Spaced Repetition" style={{width: "70%", height: "11%"}} borderRadius={20}>
                 <MaterialIcons name="event-repeat" size={24} color="#313030ff" />
             </ThreeDButton>
 
-            <ThreeDButton title="Study with AI" style={{width: "70%", height: 60}} borderRadius={20}>
+            <ThreeDButton title="Study with AI" style={{width: "70%", height: "11%"}} borderRadius={20}>
                 <MaterialIcons name="speaker-notes" size={24} color="#313030ff" />
             </ThreeDButton>
             </View>
