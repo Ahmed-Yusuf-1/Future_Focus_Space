@@ -6,6 +6,7 @@ import { View, Text, StyleSheet, Image, Pressable, StyleProp, ViewStyle } from '
 import { LinearGradient } from 'expo-linear-gradient';
 import {useRouter} from 'expo-router';
 import {auth} from '../../firebase/firebaseConfig';
+import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 
 interface ThreeDButtonProps {
   title: string;
@@ -76,21 +77,29 @@ export default function Main() {
         <View style={styles.container}>
             <Image source={require("../../assets/images/background2.jpg")} style={styles.focuslogo} />
             <LinearGradient
-                colors={[ 'transparent', '#b4e2e4ad', '#93e5f3b0', '#74ddf0ea', '#40a7b9b4', ]}
-                style={styles.headerCard}>
-            <View>
+                colors={[ '#b4e2e4ad', '#aae6e9', '#93e5f3d0', '#74ddf0ea', '#40a7b9b4', ]}
+                style={[styles.headerCard, {justifyContent: 'flex-start'}]}>
+            <View style={{justifyContent: 'flex-start', alignItems: 'center', marginTop: 20, gap: 20}}>
+                <FontAwesome6 name="graduation-cap" size={40} color="#3f3f3f" />
               {user ? (
               
                 creationTime === lastSigninTime ? (
-                  <Text style={styles.text}>Welcome to Focus Space {user}</Text>
+                  <View style={{justifyContent: 'flex-start', alignItems: 'center', gap: 8}}>
+                    <Text style={{fontSize: 20}}>Welcome to Focus Space</Text>
+                    <Text style={styles.text}>{user}</Text>
+                  </View>
+                  
                 ) : (
-                  <Text style={styles.text}>Welcome Back {user}</Text>
+                  <View style={{justifyContent: 'flex-start', alignItems: 'center', gap: 8}}>
+                    <Text style={{fontSize: 20}}>Welcome Back</Text>
+                    <Text style={styles.text}>{user}</Text>
+                  </View>
                 )
               ) : (
                 <Text style={styles.text}>Welcome Back</Text>
               )}
 
-              <Text style={{marginTop: 8, fontSize: 20, fontWeight: 'bold' }}>
+              <Text style={{fontSize: 20 }}>
                 Choose Your Study Method
               </Text>
             </View>
@@ -130,7 +139,7 @@ const styles = StyleSheet.create({
     text: {
         fontSize: 35,
         resizeMode: 'contain',
-        color: '#3a3a3aff',
+        color: 'rgb(65, 65, 65)',
         width: '100%',
         textAlign: 'left',
         fontFamily: 'ArchivoBlack-Regular'
@@ -171,7 +180,7 @@ const styles = StyleSheet.create({
     },
     headerCard: {
       width: '100%',
-      height: '27%',
+      height: '30%',
       borderWidth: .2,
       padding: 25,
       justifyContent: 'flex-end',
