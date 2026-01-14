@@ -15,11 +15,12 @@ interface ThreeDButtonProps {
   children?: React.ReactNode;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>
-  borderRadius: number
+  borderRadius: number,
+  paddingLeft?: number
 }
 
 
-export const ThreeDButton = ({ children, title, subtitle, onPress, style, borderRadius, justify }: ThreeDButtonProps) => {
+export const ThreeDButton = ({ children, title, subtitle, onPress, style, borderRadius, justify, paddingLeft }: ThreeDButtonProps) => {
   const [isPressed, setIsPressed] = useState(false);
 
   return (
@@ -56,6 +57,7 @@ export const ThreeDButton = ({ children, title, subtitle, onPress, style, border
           transform: [{ translateY: isPressed ? 5 : 0 }, {translateX: isPressed ? 4 : 0}],
           flexDirection: 'row-reverse', 
           gap: 7,
+          paddingLeft: paddingLeft ? paddingLeft : 0,
        }}>
         <LinearGradient
           colors={['rgba(255, 255, 255, 0.36)', 'transparent']}
@@ -111,20 +113,41 @@ export default function Main() {
             </LinearGradient>
             
             <View style={styles.buttoncontainer}>
-            <ThreeDButton title="Active Recall" style={{width: "85%", height: "12%"}} onPress={() => router.push('/activeRecall')} borderRadius={20} subtitle='Test Your knowledge by Recalling Information'>
-                <MaterialCommunityIcons name="brain" size={35} color="#313030ff"style={{backgroundColor: '#ffffff8c', padding: 7, borderRadius: 10}} />
+            <ThreeDButton title="Active Recall" 
+            style={{width: "85%", height: "12%"}} 
+            onPress={() => router.push('/activeRecall')} 
+            borderRadius={20} subtitle='Test Your knowledge by Recalling Information' 
+            justify='flex-end'
+            paddingLeft={20}
+            >
+                <MaterialCommunityIcons name="brain" size={35} color="#313030ff"style={{backgroundColor: '#ffffff67', padding: 7, borderRadius: 10}} />
             </ThreeDButton>
             
-            <ThreeDButton title="Pomodoro" style={{width: "85%", height: "12%"}} borderRadius={20} onPress={() => router.push('/pomodoro')} subtitle='Stay Focused with Timed Study Sessions'>
-                <AntDesign name="field-time" size={35} color="#313030ff" style={{backgroundColor: '#ffffff8c', padding: 7, borderRadius: 10}}/>
+            <ThreeDButton title="Pomodoro" 
+            style={{width: "85%", height: "12%"}} 
+            borderRadius={20} 
+            onPress={() => router.push('/pomodoro')} 
+            subtitle='Stay Focused with Timed Study Sessions'
+            justify='flex-end'
+            paddingLeft={20}>
+                <AntDesign name="field-time" size={35} color="#313030ff" style={{backgroundColor: '#ffffff67', padding: 7, borderRadius: 10}}/>
             </ThreeDButton>
 
-            <ThreeDButton title="Spaced Repetition" style={{width: "85%", height: "12%"}} borderRadius={20} subtitle="Review Materials at Optimal Intervals">
-                <MaterialIcons name="event-repeat" size={35} color="#313030ff" style={{backgroundColor: '#ffffff8c', padding: 7, borderRadius: 10}}/>
+            <ThreeDButton title="Spaced Repetition" 
+            style={{width: "85%", height: "12%"}} 
+            borderRadius={20} 
+            subtitle="Review Materials at Optimal Intervals"
+            justify='flex-end'
+            paddingLeft={20}>
+                <MaterialIcons name="event-repeat" size={35} color="#313030ff" style={{backgroundColor: '#ffffff67', padding: 7, borderRadius: 10}}/>
             </ThreeDButton>
 
-            <ThreeDButton title="Study with AI" style={{width: "85%", height: "12%"}} borderRadius={20} subtitle='Get Personalized Assistance'>
-                <MaterialIcons name="speaker-notes" size={35} color="#313030ff" style={{backgroundColor: '#ffffff8c', padding: 7, borderRadius: 10}}/>
+            <ThreeDButton title="Study with AI" 
+            style={{width: "85%", height: "12%"}} 
+            borderRadius={20} subtitle='Get Personalized Assistance'
+            justify='flex-end'
+            paddingLeft={20}>
+                <MaterialIcons name="speaker-notes" size={35} color="#313030ff" style={{backgroundColor: '#ffffff67', padding: 7, borderRadius: 10}}/>
             </ThreeDButton>
             </View>
         </View>
