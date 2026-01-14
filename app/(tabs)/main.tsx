@@ -114,7 +114,7 @@ export default function Main() {
             
             <View style={styles.buttoncontainer}>
             <ThreeDButton title="Active Recall" 
-            style={{width: "85%", height: "12%"}} 
+            style={{width: "90%", height: "13%"}} 
             onPress={() => router.push('/activeRecall')} 
             borderRadius={20} subtitle='Test Your knowledge by Recalling Information' 
             justify='flex-end'
@@ -124,7 +124,7 @@ export default function Main() {
             </ThreeDButton>
             
             <ThreeDButton title="Pomodoro" 
-            style={{width: "85%", height: "12%"}} 
+            style={{width: "90%", height: "13%"}} 
             borderRadius={20} 
             onPress={() => router.push('/pomodoro')} 
             subtitle='Stay Focused with Timed Study Sessions'
@@ -134,7 +134,7 @@ export default function Main() {
             </ThreeDButton>
 
             <ThreeDButton title="Spaced Repetition" 
-            style={{width: "85%", height: "12%"}} 
+            style={{width: "90%", height: "13%"}} 
             borderRadius={20} 
             subtitle="Review Materials at Optimal Intervals"
             justify='flex-end'
@@ -143,7 +143,7 @@ export default function Main() {
             </ThreeDButton>
 
             <ThreeDButton title="Study with AI" 
-            style={{width: "85%", height: "12%"}} 
+            style={{width: "90%", height: "13%"}} 
             borderRadius={20} subtitle='Get Personalized Assistance'
             justify='flex-end'
             paddingLeft={20}>
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
         justifyContent: 'flex-start',
         alignItems: 'center',
         backgroundColor: '#fff',
-        gap: 70
+        gap: 45
     },
     text: {
         fontSize: 35,
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
         fontFamily: 'ArchivoBlack-Regular'
     },
     buttoncontainer: {
-        gap: 30,
+        gap: 20,
         alignItems: 'center',
         width: '100%',
     },
