@@ -113,6 +113,7 @@ export default function Main() {
             </LinearGradient>
             
             <View style={styles.buttoncontainer}>
+              <Text style={{fontSize: 30, fontWeight: 'bold'}}>Study Methods</Text>
             <ThreeDButton title="Active Recall" 
             style={{width: "90%", height: "13%"}} 
             onPress={() => router.push('/activeRecall')} 
@@ -171,9 +172,10 @@ const styles = StyleSheet.create({
         fontFamily: 'ArchivoBlack-Regular'
     },
     buttoncontainer: {
-        gap: 20,
-        alignItems: 'center',
+        gap: 15,
+        alignItems: 'flex-start',
         width: '100%',
+        marginLeft: 40
     },
     buttontext: {
         fontSize: 20,
