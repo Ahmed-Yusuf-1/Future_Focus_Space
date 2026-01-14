@@ -61,7 +61,7 @@ export const ThreeDButton = ({ children, title, subtitle, onPress, style, border
           colors={['rgba(255, 255, 255, 0.36)', 'transparent']}
           style={styles.shine}
         />
-          <View style={{ alignItems: 'flex-start' }}>
+          <View style={{ alignItems: 'flex-start', gap: 2}}>
             <Text style={{ fontSize: 19, color: '#313030ff'}}>{title}</Text>
             {subtitle && <Text style={{ fontSize: 12, color: '#313030ff'}}>{subtitle}</Text>}
           </View>
@@ -111,20 +111,20 @@ export default function Main() {
             </LinearGradient>
             
             <View style={styles.buttoncontainer}>
-            <ThreeDButton title="Active Recall" style={{width: "70%", height: "11%"}} onPress={() => router.push('/activeRecall')} borderRadius={20} subtitle='Test Your knowledge by Recalling Information'>
-                <MaterialCommunityIcons name="brain" size={35} color="#313030ff" />
+            <ThreeDButton title="Active Recall" style={{width: "85%", height: "12%"}} onPress={() => router.push('/activeRecall')} borderRadius={20} subtitle='Test Your knowledge by Recalling Information'>
+                <MaterialCommunityIcons name="brain" size={35} color="#313030ff"style={{backgroundColor: '#ffffff8c', padding: 7, borderRadius: 10}} />
             </ThreeDButton>
             
-            <ThreeDButton title="Pomodoro" style={{width: "70%", height: "11%"}} borderRadius={20} onPress={() => router.push('/pomodoro')}>
-                <AntDesign name="field-time" size={35} color="#313030ff" />
+            <ThreeDButton title="Pomodoro" style={{width: "85%", height: "12%"}} borderRadius={20} onPress={() => router.push('/pomodoro')} subtitle='Stay Focused with Timed Study Sessions'>
+                <AntDesign name="field-time" size={35} color="#313030ff" style={{backgroundColor: '#ffffff8c', padding: 7, borderRadius: 10}}/>
             </ThreeDButton>
 
-            <ThreeDButton title="Spaced Repetition" style={{width: "70%", height: "11%"}} borderRadius={20}>
-                <MaterialIcons name="event-repeat" size={35} color="#313030ff" />
+            <ThreeDButton title="Spaced Repetition" style={{width: "85%", height: "12%"}} borderRadius={20} subtitle="Review Materials at Optimal Intervals">
+                <MaterialIcons name="event-repeat" size={35} color="#313030ff" style={{backgroundColor: '#ffffff8c', padding: 7, borderRadius: 10}}/>
             </ThreeDButton>
 
-            <ThreeDButton title="Study with AI" style={{width: "70%", height: "11%"}} borderRadius={20}>
-                <MaterialIcons name="speaker-notes" size={35} color="#313030ff" />
+            <ThreeDButton title="Study with AI" style={{width: "85%", height: "12%"}} borderRadius={20} subtitle='Get Personalized Assistance'>
+                <MaterialIcons name="speaker-notes" size={35} color="#313030ff" style={{backgroundColor: '#ffffff8c', padding: 7, borderRadius: 10}}/>
             </ThreeDButton>
             </View>
         </View>
