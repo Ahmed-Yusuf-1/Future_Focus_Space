@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { View, Text, StyleSheet, Image, Pressable, StyleProp, ViewStyle } from 'react-native';
+import { View, Text, StyleSheet, Image, Pressable, StyleProp, ViewStyle, FlexStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {useRouter} from 'expo-router';
 import {auth} from '../../firebase/firebaseConfig';
@@ -10,6 +10,8 @@ import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 
 interface ThreeDButtonProps {
   title: string;
+  subtitle?: string;
+  justify?: FlexStyle['justifyContent']
   children?: React.ReactNode;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>
@@ -17,7 +19,7 @@ interface ThreeDButtonProps {
 }
 
 
-export const ThreeDButton = ({ children, title, onPress, style, borderRadius }: ThreeDButtonProps) => {
+export const ThreeDButton = ({ children, title, subtitle, onPress, style, borderRadius, justify }: ThreeDButtonProps) => {
   const [isPressed, setIsPressed] = useState(false);
 
   return (
@@ -49,7 +51,7 @@ export const ThreeDButton = ({ children, title, onPress, style, borderRadius }: 
           borderRadius: borderRadius,
           backgroundColor: '#76dceeff',
           borderWidth: 0.5,
-          justifyContent: 'center',
+          justifyContent: justify ? justify : 'center',
           alignItems: 'center',
           transform: [{ translateY: isPressed ? 5 : 0 }, {translateX: isPressed ? 4 : 0}],
           flexDirection: 'row-reverse', 
@@ -59,7 +61,10 @@ export const ThreeDButton = ({ children, title, onPress, style, borderRadius }: 
           colors={['rgba(255, 255, 255, 0.36)', 'transparent']}
           style={styles.shine}
         />
-          <Text style={{ fontSize: 19, color: '#313030ff'}}>{title}</Text>
+          <View style={{ alignItems: 'flex-start' }}>
+            <Text style={{ fontSize: 19, color: '#313030ff'}}>{title}</Text>
+            {subtitle && <Text style={{ fontSize: 12, color: '#313030ff'}}>{subtitle}</Text>}
+          </View>
           {children}
        </View>
     </Pressable>
@@ -106,20 +111,20 @@ export default function Main() {
             </LinearGradient>
             
             <View style={styles.buttoncontainer}>
-            <ThreeDButton title="Active Recall" style={{width: "70%", height: "11%"}} onPress={() => router.push('/activeRecall')} borderRadius={20}>
-                <MaterialCommunityIcons name="brain" size={24} color="#313030ff" />
+            <ThreeDButton title="Active Recall" style={{width: "70%", height: "11%"}} onPress={() => router.push('/activeRecall')} borderRadius={20} subtitle='Test Your knowledge by Recalling Information'>
+                <MaterialCommunityIcons name="brain" size={35} color="#313030ff" />
             </ThreeDButton>
             
             <ThreeDButton title="Pomodoro" style={{width: "70%", height: "11%"}} borderRadius={20} onPress={() => router.push('/pomodoro')}>
-                <AntDesign name="field-time" size={24} color="#313030ff" />
+                <AntDesign name="field-time" size={35} color="#313030ff" />
             </ThreeDButton>
 
             <ThreeDButton title="Spaced Repetition" style={{width: "70%", height: "11%"}} borderRadius={20}>
-                <MaterialIcons name="event-repeat" size={24} color="#313030ff" />
+                <MaterialIcons name="event-repeat" size={35} color="#313030ff" />
             </ThreeDButton>
 
             <ThreeDButton title="Study with AI" style={{width: "70%", height: "11%"}} borderRadius={20}>
-                <MaterialIcons name="speaker-notes" size={24} color="#313030ff" />
+                <MaterialIcons name="speaker-notes" size={35} color="#313030ff" />
             </ThreeDButton>
             </View>
         </View>
