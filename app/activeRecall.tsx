@@ -531,7 +531,7 @@ const renderLegendComponent = () => {
                 <LinearGradient
                                 colors={[ '#b4e2e4ad', '#aae6e9', '#93e5f3d0', '#74ddf0ea', '#40a7b9b4',]}
                                 style={styles.headerCard}>
-                                    <MaterialCommunityIcons name="head-cog" size={60} color="#353535" style={{ marginTop: 40,}} />
+                                    <MaterialCommunityIcons name="head-cog" size={60} color="#353535" style={{ marginTop: 30,}} />
 
                                     <Text style={{fontSize: 30, fontWeight: 'bold'}}>Active Recall</Text>
                                     <Text style={{fontSize: 20}}>Test Yourself, Remember Better</Text>
@@ -982,7 +982,7 @@ const styles = StyleSheet.create({
     },
     headerCard: {
       width: '100%',
-      height: '25%',
+      height: '22%',
       borderWidth: .2,
       padding: 10,
       justifyContent: 'flex-start',
@@ -991,6 +991,6 @@ const styles = StyleSheet.create({
       borderTopLeftRadius: 0,
       borderTopRightRadius: 0,
       alignItems: 'center',
-      gap: 10
+      gap: 7
     },
 })
