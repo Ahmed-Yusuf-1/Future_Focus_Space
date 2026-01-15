@@ -12,6 +12,7 @@ import {auth } from '../firebase/firebaseConfig';
 import { LinearGradient } from 'expo-linear-gradient';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
+
 export default function ActiveRecall(){
     const questionOptions = ["10", "15", "20", "25", "30"];
     const difficultyOptions = ["Easy", "Medium", "Hard", "Expert"]
@@ -550,13 +551,18 @@ const renderLegendComponent = () => {
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
             <View style={styles.contentContainer}>
                 <LinearGradient 
-                    colors={['#122529ff', '#092d36ff']}
-                    style={[styles.infoCard, {height: '27%'}]}>
+                    colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea',]}
+                    style={[styles.infoCard, {height: '40%'}]}>
 
                         <ScrollView showsVerticalScrollIndicator>
+                            <View style={{flexDirection: 'row', gap: 10}}>
+                                <Ionicons name="information-circle" size={24} color="black" />
                             <Text style={styles.cardTitle}>What is Active Recall</Text>
+                            </View>
+                            
                             <Text style={styles.cardBody}>
                             Active recall is a powerful study technique that involves deliberately retrieving information from a memory rather than passively re-reading or reviewing notes.
+                            {'\n\n'}
                             It actively strengthens neurl pathways, making information easier to recall in the future.
                         </Text>
                         </ScrollView>
@@ -866,24 +872,22 @@ const styles = StyleSheet.create({
         width: '95%',
         height: '25%', 
         borderRadius: 25,
-        padding: 20,
+        padding: 25,
         shadowColor: "#000",
         shadowOffset: { width: 0, height: 5 },
         shadowOpacity: 0.3,
         shadowRadius: 6,
-        elevation: 8,
     },
     cardTitle: {
-        fontFamily: 'KGBrokenVesselsSketch',
         fontSize: 24,
-        color: 'white',
+        color: 'black',
         marginBottom: 10,
         textDecorationLine: 'underline',
+        fontWeight: 'bold'
     },
     cardBody: {
-        fontFamily: 'KGBrokenVesselsSketch',
-        fontSize: 20,
-        color: '#ffffffff',
+        fontSize: 16,
+        color: 'rgb(0, 0, 0)',
         lineHeight: 25,
     },
     settingsRow: {
