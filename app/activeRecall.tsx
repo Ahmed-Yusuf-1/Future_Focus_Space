@@ -12,6 +12,7 @@ import {auth } from '../firebase/firebaseConfig';
 import { LinearGradient } from 'expo-linear-gradient';
 import Octicons from '@expo/vector-icons/Octicons';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
 
@@ -572,16 +573,27 @@ const renderLegendComponent = () => {
                 <View style={styles.settingsRow}>
                     <ThreeDButton 
                         title={"Questions: " + numberofquestions} 
-                        style={{width: "48%", height: 45}} 
+                        style={{width: "50%", height: 50}} 
                         onPress={cyclethroughquiz}
-                        borderRadius={20}
-                    />
+                        borderRadius={15}
+                    ><MaterialIcons name="quiz" size={20} color="#333" /></ThreeDButton>
                     <ThreeDButton 
                         title={"Diff: " + difficulty} 
-                        style={{width: "48%", height: 45}} 
+                        style={{width: "50%", height: 50}} 
                         onPress={cyclethroughdifficulty}
-                        borderRadius={20}
-                    />
+                        borderRadius={15}
+                    >
+                        {difficulty == "Easy" ? (
+                            <MaterialCommunityIcons name="speedometer-slow" size={24} color="black" />
+                        ) : difficulty == "Medium" ? (
+                            <MaterialCommunityIcons name="speedometer-medium" size={24} color="black" />
+                        ) : difficulty == "Hard" ? (
+                            <MaterialCommunityIcons name="speedometer" size={24} color="black" />
+                        ) : (
+                            <MaterialCommunityIcons name="brain" size={24} color="black" />
+                        )}
+                        
+                    </ThreeDButton>
                 </View>
 
                 <View style={styles.inputSection}>
@@ -599,7 +611,7 @@ const renderLegendComponent = () => {
                     </View>
 
                     {loading ? (
-                        <ActivityIndicator size='small' color="#000000ff"/>
+                        <ActivityIndicator size='large' color="#000000ff"/>
                     ) : (
                         <ThreeDButton title='Generate Topic' style={{width: "90%", height: 55}} onPress={handleGenerate} borderRadius={15}>
                             <Ionicons name="sparkles" size={20} color="#333" />
@@ -616,7 +628,7 @@ const renderLegendComponent = () => {
 
 
         {step === 1 && (
-            <View style={[styles.contentContainer, {justifyContent:'flex-start', marginTop: 30}]} >
+            <View style={styles.contentContainer} >
                 <Text style={styles.pageTitle}>Topic Summary</Text>
                 <LinearGradient
                     colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea',]}
@@ -625,7 +637,7 @@ const renderLegendComponent = () => {
                     <ScrollView contentContainerStyle={{paddingBottom: 20}}>
                         <View style={{flexDirection: 'row', gap: 10}}>
                                 <MaterialCommunityIcons name="file-document" size={24} color="#383838" />
-                            <Text style={[styles.cardTitle, {textDecorationLine:'none'}]}>Study This</Text>
+                            <Text style={[styles.cardTitle, {textDecorationLine:'none'}]}>Study This Topic Summary</Text>
                             </View>
                         <Text style={[styles.cardBody, {fontSize: 20, lineHeight: 25}]}>
                             {summaryText}
@@ -637,7 +649,7 @@ const renderLegendComponent = () => {
                         <FontAwesome name="repeat" size={20} color="#474747" />
                         </ThreeDButton>
                     <ThreeDButton title='Take Quiz' style={{width: "50%", height: 55}} onPress={handlenext} borderRadius={15}>
-                        <Ionicons name="arrow-forward" size={24} color="#333" />
+                        <MaterialIcons name="quiz" size={22} color="#333" />
                     </ThreeDButton>
                 </View>
 
@@ -874,9 +886,10 @@ const styles = StyleSheet.create({
     contentContainer: {
         flex: 1,
         alignItems: 'center',
-        justifyContent: 'center',
+        justifyContent: 'flex-start',
         width: '100%',
-        gap: 20,
+        gap: 15,
+        marginTop: 35
     },
     infoCard: {
         width: '95%',
