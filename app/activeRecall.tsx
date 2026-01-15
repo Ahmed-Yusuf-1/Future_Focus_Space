@@ -10,6 +10,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 import { collection, addDoc, Timestamp, query, where, getDocs, updateDoc, doc } from 'firebase/firestore';
 import {auth } from '../firebase/firebaseConfig';
 import { LinearGradient } from 'expo-linear-gradient';
+import Octicons from '@expo/vector-icons/Octicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
 
@@ -585,7 +586,7 @@ const renderLegendComponent = () => {
                 <View style={styles.inputSection}>
                     {error ? <Text style={{color: 'darkred'}}>{error}</Text> : null}
                     <View style={{flexDirection: 'row', alignItems: 'center', width: '90%', backgroundColor: '#fff', borderRadius: 15, paddingHorizontal: 15, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3}}>
-                    <Ionicons name="information" size={24} color="black" />
+                    <Octicons name="pencil" size={20} color="#353535" />
                     <TextInput
                         style={{flex: 1, padding: 15, fontSize: 18, color: '#000000ff'}}
                         placeholder='Enter topic (e.g. Photosynthesis)'
