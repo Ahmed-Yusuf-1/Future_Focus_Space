@@ -177,9 +177,9 @@ export default function Main() {
                 <MaterialIcons name="event-repeat" size={35} color="#313030ff" style={{backgroundColor: '#ffffff67', padding: 7, borderRadius: 10}}/>
             </ThreeDButton>
 
-            <ThreeDButton title="Study with AI" 
+            <ThreeDButton title="Deep Work" 
             style={{width: "90%", height: "13%"}} 
-            borderRadius={20} subtitle='Get Personalized Assistance'
+            borderRadius={20} subtitle='focus without distraction'
             justify='flex-end'
             paddingLeft={20}>
                 <MaterialIcons name="speaker-notes" size={35} color="#313030ff" style={{backgroundColor: '#ffffff67', padding: 7, borderRadius: 10}}/>
