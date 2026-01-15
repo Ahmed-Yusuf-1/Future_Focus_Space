@@ -10,6 +10,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 import { collection, addDoc, Timestamp, query, where, getDocs, updateDoc, doc } from 'firebase/firestore';
 import {auth } from '../firebase/firebaseConfig';
 import { LinearGradient } from 'expo-linear-gradient';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
 export default function ActiveRecall(){
     const questionOptions = ["10", "15", "20", "25", "30"];
@@ -528,10 +529,12 @@ const renderLegendComponent = () => {
             <View style={{ flex: 1, backgroundColor: 'white' }}>
                 <Image source={require("../assets/images/background2.jpg")} style={styles.focuslogo} />
                 <LinearGradient
-                                colors={[ 'transparent', '#b4e2e483', '#93e5f36b', '#84deeebd', '#40a7b981']}
+                                colors={[ '#b4e2e4ad', '#aae6e9', '#93e5f3d0', '#74ddf0ea', '#40a7b9b4',]}
                                 style={styles.headerCard}>
+                                    <MaterialCommunityIcons name="head-cog" size={60} color="#353535" style={{ marginTop: 40,}} />
 
-                                    <Text style={{fontSize: 20, fontWeight: 'bold'}}>Active Recall</Text>
+                                    <Text style={{fontSize: 30, fontWeight: 'bold'}}>Active Recall</Text>
+                                    <Text style={{fontSize: 20}}>Test Yourself, Remember Better</Text>
                                 </LinearGradient>
 
         <KeyboardAvoidingView 
@@ -979,14 +982,15 @@ const styles = StyleSheet.create({
     },
     headerCard: {
       width: '100%',
-      height: '8%',
+      height: '25%',
       borderWidth: .2,
       padding: 10,
-      justifyContent: 'flex-end',
+      justifyContent: 'flex-start',
       borderBottomLeftRadius: 30,
       borderBottomRightRadius: 30,
       borderTopLeftRadius: 0,
       borderTopRightRadius: 0,
-      alignItems: 'center'
+      alignItems: 'center',
+      gap: 10
     },
 })
