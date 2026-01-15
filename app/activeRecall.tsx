@@ -572,32 +572,34 @@ const renderLegendComponent = () => {
                         title={"Questions: " + numberofquestions} 
                         style={{width: "48%", height: 45}} 
                         onPress={cyclethroughquiz}
-                        borderRadius={30}
+                        borderRadius={20}
                     />
                     <ThreeDButton 
                         title={"Diff: " + difficulty} 
                         style={{width: "48%", height: 45}} 
                         onPress={cyclethroughdifficulty}
-                        borderRadius={30}
+                        borderRadius={20}
                     />
                 </View>
 
                 <View style={styles.inputSection}>
                     {error ? <Text style={{color: 'darkred'}}>{error}</Text> : null}
-                    
+                    <View style={{flexDirection: 'row', alignItems: 'center', width: '90%', backgroundColor: '#fff', borderRadius: 15, paddingHorizontal: 15, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3}}>
+                    <Ionicons name="information" size={24} color="black" />
                     <TextInput
-                        style={styles.modernInput}
+                        style={{flex: 1, padding: 15, fontSize: 18, color: '#000000ff'}}
                         placeholder='Enter topic (e.g. Photosynthesis)'
                         placeholderTextColor={"#000000ff"}
                         value={prompt}
                         onChangeText={setPrompt}
                         editable={!loading}
                     />
+                    </View>
 
                     {loading ? (
                         <ActivityIndicator size='small' color="#000000ff"/>
                     ) : (
-                        <ThreeDButton title='Generate' style={{width: 180, height: 50}} onPress={handleGenerate} borderRadius={30}>
+                        <ThreeDButton title='Generate' style={{width: "90%", height: 55}} onPress={handleGenerate} borderRadius={15}>
                             <Ionicons name="sparkles" size={20} color="#333" />
                         </ThreeDButton>
                     )}
