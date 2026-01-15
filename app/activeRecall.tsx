@@ -11,6 +11,7 @@ import { collection, addDoc, Timestamp, query, where, getDocs, updateDoc, doc } 
 import {auth } from '../firebase/firebaseConfig';
 import { LinearGradient } from 'expo-linear-gradient';
 import Octicons from '@expo/vector-icons/Octicons';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
 
@@ -536,7 +537,7 @@ const renderLegendComponent = () => {
                                     <MaterialCommunityIcons name="head-cog" size={60} color="#353535" style={{ marginTop: 30,}} />
 
                                     <Text style={{fontSize: 30, fontWeight: 'bold'}}>Active Recall</Text>
-                                    <Text style={{fontSize: 20}}>Test Yourself, Remember Better</Text>
+                                    <Text style={{fontSize: 17}}>Test Yourself, Remember Better</Text>
                                 </LinearGradient>
 
         <KeyboardAvoidingView 
@@ -600,7 +601,7 @@ const renderLegendComponent = () => {
                     {loading ? (
                         <ActivityIndicator size='small' color="#000000ff"/>
                     ) : (
-                        <ThreeDButton title='Generate' style={{width: "90%", height: 55}} onPress={handleGenerate} borderRadius={15}>
+                        <ThreeDButton title='Generate Topic' style={{width: "90%", height: 55}} onPress={handleGenerate} borderRadius={15}>
                             <Ionicons name="sparkles" size={20} color="#333" />
                         </ThreeDButton>
                     )}
@@ -615,21 +616,27 @@ const renderLegendComponent = () => {
 
 
         {step === 1 && (
-            <View style={styles.contentContainer} >
+            <View style={[styles.contentContainer, {justifyContent:'flex-start', marginTop: 30}]} >
                 <Text style={styles.pageTitle}>Topic Summary</Text>
                 <LinearGradient
-                    colors={['#122529ff', '#092d36ff']}
-                    style={[styles.infoCard, { height: '30%', marginBottom: 30 }]}
+                    colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea',]}
+                    style={[styles.infoCard, { height: '45%'}]}
                 >
                     <ScrollView contentContainerStyle={{paddingBottom: 20}}>
-                        <Text style={[styles.cardBody, {fontSize: 22, lineHeight: 32}]}>
+                        <View style={{flexDirection: 'row', gap: 10}}>
+                                <MaterialCommunityIcons name="file-document" size={24} color="#383838" />
+                            <Text style={[styles.cardTitle, {textDecorationLine:'none'}]}>Study This</Text>
+                            </View>
+                        <Text style={[styles.cardBody, {fontSize: 20, lineHeight: 25}]}>
                             {summaryText}
                         </Text>
                     </ScrollView>
                 </LinearGradient>
                 <View style={styles.settingsRow}>
-                    <ThreeDButton title='Restart' style={{width: "45%", height: 45}} onPress={handlerestart} borderRadius={30}/>
-                    <ThreeDButton title='Take Quiz' style={{width: "45%", height: 45}} onPress={handlenext} borderRadius={30}>
+                    <ThreeDButton title='Restart (Topic)' style={{width: "50%", height: 55}} onPress={handlerestart} borderRadius={15}>
+                        <FontAwesome name="repeat" size={20} color="#474747" />
+                        </ThreeDButton>
+                    <ThreeDButton title='Take Quiz' style={{width: "50%", height: 55}} onPress={handlenext} borderRadius={15}>
                         <Ionicons name="arrow-forward" size={24} color="#333" />
                     </ThreeDButton>
                 </View>
@@ -895,9 +902,10 @@ const styles = StyleSheet.create({
     },
     settingsRow: {
         flexDirection: 'row',
-        justifyContent: 'space-between',
+        justifyContent: 'center',
         width: '90%',
         alignItems: 'center',
+        gap: 15
     },
     inputSection: {
         width: '100%',
@@ -922,9 +930,9 @@ const styles = StyleSheet.create({
 
     pageTitle: {
         fontSize: 32,
-        fontFamily: 'KGBrokenVesselsSketch',
         color: '#000000ff',
         marginBottom: 10,
+        fontWeight: 'bold'
     },
     progressContainer: {
         width: '60%',
