@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import {useRouter} from 'expo-router';
 import {auth} from '../../firebase/firebaseConfig';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
+import * as SplashScreen from 'expo-splash-screen';
 
 interface ThreeDButtonProps {
   title: string;
@@ -19,6 +20,7 @@ interface ThreeDButtonProps {
   paddingLeft?: number
 }
 
+SplashScreen.preventAutoHideAsync();
 
 export const ThreeDButton = ({ children, title, subtitle, onPress, style, borderRadius, justify, paddingLeft }: ThreeDButtonProps) => {
   const [isPressed, setIsPressed] = useState(false);
@@ -79,6 +81,38 @@ export default function Main() {
   const user = auth.currentUser?.displayName?.split(" ")[0]
   const creationTime = auth.currentUser?.metadata?.creationTime;
   const lastSigninTime = auth.currentUser?.metadata?.lastSignInTime;
+
+  const [appIsReady, setAppIsReady] = useState(false);
+
+  React.useEffect(() => {
+    async function prepare() {
+      try {
+        // Pre-load fonts, make any API calls you need to do here
+        await Promise.all([
+          MaterialIcons.font,
+          AntDesign.font,
+          MaterialCommunityIcons.font,
+          FontAwesome6.font,
+        ].map(font => font));
+      } catch (e) {
+        console.warn(e);
+      } finally {
+        setAppIsReady(true);
+      }
+    }
+
+    prepare();
+  }, []);
+
+  const onLayoutRootView = React.useCallback(async () => {
+    if (appIsReady) {
+      await SplashScreen.hideAsync();
+    }
+  }, [appIsReady]);
+
+  if (!appIsReady) {
+    return null;
+  }
 
     return (
         <View style={styles.container}>
