@@ -61,13 +61,13 @@ export default function Pomodoro(){
                     <View style={styles.settingsRow}>
                                         <ThreeDButton 
                                             title="25 Minutes"
-                                            onPress={() => setChosenLength(25)}
+                                            onPress={() => setChosenLength(1)}
                                             style={{width: "45%", height: 50}} 
                                             borderRadius={15}
                                         />
                                         <ThreeDButton 
                                             title="50 Minutes"
-                                            onPress={() => setChosenLength(50)}
+                                            onPress={() => setChosenLength(1)}
                                             style={{width: "45%", height: 50}} 
                                             borderRadius={15}
                                         />

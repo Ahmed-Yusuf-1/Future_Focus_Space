@@ -679,7 +679,7 @@ const renderLegendComponent = () => {
         <View style={[styles.inputSection, {flexDirection: 'row', gap: 0, alignItems: 'center', width: '90%', backgroundColor: '#fff', borderRadius: 15, paddingHorizontal: 15, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3}]}>
             {error? <Text style={{color: 'darkred'}}>{error}</Text> : null }
             
-            <SimpleLineIcons name="pencil" size={18} color="black" />
+            <SimpleLineIcons name="pencil" size={16} color="black" />
             <TextInput 
             value={answer} 
             onChangeText={setAnswer} 
