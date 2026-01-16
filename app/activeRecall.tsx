@@ -4,6 +4,7 @@ import { ThreeDButton } from './(tabs)/main';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PieChart } from "react-native-gifted-charts";
 import { Audio } from 'expo-av';
+import SimpleLineIcons from '@expo/vector-icons/SimpleLineIcons';
 import { readAsStringAsync } from 'expo-file-system/legacy';
 import { db } from '@/firebase/firebaseConfig';
 import { getFunctions, httpsCallable } from 'firebase/functions';
@@ -669,14 +670,16 @@ const renderLegendComponent = () => {
         
         
             <LinearGradient
-                    colors={['#122529ff', '#092d36ff']}
-                    style={[styles.infoCard, { height: '20%', marginBottom: 30,  justifyContent: 'center' }]}
+                    colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea',]}
+                    style={[styles.infoCard, { height: '35%', justifyContent: 'center' }]}
                 >
-            <Text style={{ fontFamily: 'KGBrokenVesselsSketch', fontSize: 20, color: 'white' }}> {questions[currentQuestionIndex]}</Text> 
+            <Text style={{ fontSize: 17, }}> {questions[currentQuestionIndex]}</Text> 
         </LinearGradient>
 
-        <View style={styles.inputSection}>
+        <View style={[styles.inputSection, {flexDirection: 'row', alignItems: 'center', width: '90%', backgroundColor: '#fff', borderRadius: 15, paddingHorizontal: 15, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3}]}>
             {error? <Text style={{color: 'darkred'}}>{error}</Text> : null }
+            
+            <SimpleLineIcons name="pencil" size={18} color="black" />
             <TextInput 
             value={answer} 
             onChangeText={setAnswer} 
@@ -927,18 +930,11 @@ const styles = StyleSheet.create({
         marginTop: 15,
     },
     modernInput: {
-        width: '85%',
         backgroundColor: '#fff',
         borderRadius: 15,
         padding: 15,
-        fontSize: 18,
+        fontSize: 15,
         color: '#000000ff',
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        elevation: 3,
-        textAlign: 'center',
     },
 
     pageTitle: {
@@ -948,7 +944,7 @@ const styles = StyleSheet.create({
         fontWeight: 'bold'
     },
     progressContainer: {
-        width: '60%',
+        width: '80%',
         height: 8,
         backgroundColor: '#E0E0E0',
         borderRadius: 10,
