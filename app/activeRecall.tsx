@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Octicons from '@expo/vector-icons/Octicons';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
 
@@ -715,13 +716,14 @@ const renderLegendComponent = () => {
                         </Text>
                         
                         {weaknessesToUseForExplaining.length > 0 && (
-                            <View style={{marginTop: 15, backgroundColor: 'rgba(0, 0, 0, 0.55)', padding: 10, borderRadius: 10}}>
+                            <View style={{flexDirection: 'row', alignItems: 'flex-start', gap: 10 , backgroundColor: 'rgba(255, 255, 255, 0.57)', padding: 15, borderRadius: 12}}>
+                                <FontAwesome6 name="circle-exclamation" size={20} color="black" />
                                 <Text style={[styles.cardBody, {fontSize: 16}]}>
-                                    Focus specifically on: {weaknessesToUseForExplaining.join(' & ')}
+                                    Focus specifically on: {'\n\n'} {weaknessesToUseForExplaining.join(' & ')}
                                 </Text>
                             </View>
                         )}
-                        <View style={{flexDirection: 'row', alignItems: 'flex-start', backgroundColor: '#ffffff54', borderRadius: 20, padding: 15, justifyContent: 'center', gap: 10, paddingHorizontal: 25}}>
+                        <View style={{flexDirection: 'row', alignItems: 'flex-start', backgroundColor: '#ffffff54', borderRadius: 12, padding: 15, justifyContent: 'center', gap: 10, paddingHorizontal: 25}}>
                             <Ionicons name="information-circle-outline" size={24} color="black" />
                                 <Text style={[styles.cardBody, {fontSize: 15, fontStyle: 'italic'}]}>
                             An AI will analyze your explanation for clarity and accuracy. Try to speak for at least 1 minute.
@@ -731,7 +733,7 @@ const renderLegendComponent = () => {
                     </ScrollView>
                 </LinearGradient>
             <View>
-                <ThreeDButton title='Start Recording' style={{width: '90%', height: 50, alignItems: 'center'}} onPress={startrecordingstep} borderRadius={15}>
+                <ThreeDButton title='Start Recording' style={{width: '90%', height: 55, alignItems: 'center'}} onPress={startrecordingstep} borderRadius={15}>
                 <FontAwesome name="microphone" size={20} color="#c00202" />
                  </ThreeDButton>
             </View>
@@ -739,12 +741,17 @@ const renderLegendComponent = () => {
     )}
 
     {step === 4 && (
-        <View style={[styles.contentContainer, {justifyContent: 'center'}]}>
-
-            <View style={styles.timerContainer}>
+        <View style={[styles.contentContainer, {justifyContent: 'flex-start'}]}>
+            <LinearGradient 
+                    colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea']}
+                    style={[styles.infoCard, {height: '45%', gap: 20,}]}>
+                        <View style={styles.timerContainer}>
                     <Text style={styles.timerText}>{secondsLeft}</Text>
                     <Text style={styles.timerLabel}>seconds remaining</Text>
                 </View>
+
+                    </LinearGradient>
+            
 
             <View style={{ height: 100, justifyContent: 'center', alignItems: 'center' }}>
                     {pressed ? (
