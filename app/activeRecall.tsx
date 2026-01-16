@@ -732,8 +732,8 @@ const renderLegendComponent = () => {
                         </View>
                     </ScrollView>
                 </LinearGradient>
-            <View>
-                <ThreeDButton title='Start Recording' style={{width: '90%', height: 55, alignItems: 'center'}} onPress={startrecordingstep} borderRadius={15}>
+            <View style={{width: '90%'}}>
+                <ThreeDButton title='Start Recording' style={{width: '100%', height: 55, alignItems: 'center'}} onPress={startrecordingstep} borderRadius={15}>
                 <FontAwesome name="microphone" size={20} color="#c00202" />
                  </ThreeDButton>
             </View>
@@ -744,16 +744,18 @@ const renderLegendComponent = () => {
         <View style={[styles.contentContainer, {justifyContent: 'flex-start'}]}>
             <LinearGradient 
                     colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea']}
-                    style={[styles.infoCard, {height: '45%', gap: 20,}]}>
-                        <View style={styles.timerContainer}>
-                    <Text style={styles.timerText}>{secondsLeft}</Text>
-                    <Text style={styles.timerLabel}>seconds remaining</Text>
+                    style={[styles.infoCard, {height: '50%', gap: 20,}]}>
+                <View style={styles.timerContainer}>
+                    <FontAwesome name="microphone" size={50} color="#00999e" style={{backgroundColor: '#ffffff8a', borderRadius: 50, paddingRight: 30, paddingLeft: 30, paddingTop: 20, paddingBottom: 20}}/>
+                        <Text style={styles.timerLabel}>Recording...</Text>
+                        <Text style={styles.timerText}>{secondsLeft}</Text>
+                        <Text style={{fontSize: 20}}>Seconds left</Text>
                 </View>
 
                     </LinearGradient>
             
 
-            <View style={{ height: 100, justifyContent: 'center', alignItems: 'center' }}>
+            <View style={{ marginTop: 50 }}>
                     {pressed ? (
                         <View style={{alignItems: 'center', gap: 10}}>
                             <ActivityIndicator size="large" color="#000000ff" />
@@ -768,11 +770,11 @@ const renderLegendComponent = () => {
                     )}
                 </View>
 
-            <View style={{marginTop: 40, height: 60}}>
+            <View style={{width: '90%'}} >
                     {secondsLeft === 0 ? (
                          loading ? null : (
-                            <ThreeDButton title='Done' style={{width: 220, height: 50}} onPress={stopRecordingstep} borderRadius={30}>
-                                <Ionicons name="stop-circle-outline" size={24} color="#333" />
+                            <ThreeDButton title='Stop & Evaluate' style={{width: '100%', height: 55, alignItems: 'center'}} onPress={stopRecordingstep} borderRadius={15}>
+                                <Ionicons name="stop-circle-outline" size={24} color="#c00202" />
                             </ThreeDButton>
                          )
                     ) : (
@@ -983,19 +985,18 @@ const styles = StyleSheet.create({
         gap: 15
     },
     timerText: {
-        fontSize: 100,
+        fontSize: 80,
         fontWeight: 'bold', 
         color: '#000000ff',
     },
     timerLabel: {
-        fontSize: 20,
+        fontSize: 25,
         color: '#000000ff',
-        fontFamily: 'KGBrokenVesselsSketch',
+        fontWeight: 'bold'
     },
     pulsingDot: {
-        fontSize: 80,
-        color: '#000000ff',
-        marginTop: -40, 
+        fontSize: 50,
+        color: '#01b8be',
     },
     coachTitle: {
         fontSize: 18,
