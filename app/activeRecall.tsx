@@ -702,9 +702,10 @@ const renderLegendComponent = () => {
             <Text style={[styles.pageTitle, {fontSize: 22}]}>Explanation Exam</Text>
                 <LinearGradient 
                     colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea']}
-                    style={[styles.infoCard, {height: '60%', gap: 20}]}>
+                    style={[styles.infoCard, {height: '55%', gap: 20,}]}>
 
-                    <ScrollView style={{gap: 20}}>
+                    <ScrollView>
+                        <View style={{gap: 15,}}>
                         <View style={{flexDirection: 'row', gap: 10, alignItems: 'center'}}>
                             <MaterialCommunityIcons name="account-voice" size={30} color="black" />
                             <Text style={{fontWeight: 'bold', fontSize: 17}}>Speak Your Mind </Text>
@@ -720,10 +721,13 @@ const renderLegendComponent = () => {
                                 </Text>
                             </View>
                         )}
-
-                        <Text style={[styles.cardBody, {marginTop: 20, fontSize: 16, fontStyle: 'italic'}]}>
-                            Note: An AI will analyze your explanation for clarity and accuracy. Try to speak for at least 1 minute.
+                        <View style={{flexDirection: 'row', alignItems: 'flex-start', backgroundColor: '#ffffff54', borderRadius: 20, padding: 15, justifyContent: 'center', gap: 10, paddingHorizontal: 25}}>
+                            <Ionicons name="information-circle-outline" size={24} color="black" />
+                                <Text style={[styles.cardBody, {fontSize: 15, fontStyle: 'italic'}]}>
+                            An AI will analyze your explanation for clarity and accuracy. Try to speak for at least 1 minute.
                         </Text>
+                        </View>
+                        </View>
                     </ScrollView>
                 </LinearGradient>
             <View style={{ height: "50%"}}>
@@ -919,7 +923,7 @@ const styles = StyleSheet.create({
     cardBody: {
         fontSize: 16,
         color: 'rgb(0, 0, 0)',
-        lineHeight: 25,
+        lineHeight: 20,
     },
     settingsRow: {
         flexDirection: 'row',
