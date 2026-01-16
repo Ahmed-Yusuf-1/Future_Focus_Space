@@ -77,7 +77,7 @@ export default function Signin(){
    
   }
     return(
-      <View style={{ flex: 1, }}>
+      <View style={{ flex: 1 }}>
         <Image source={require("../assets/images/background.jpg")} style={styles.focuslogo} />
         <KeyboardAvoidingView 
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -121,8 +121,7 @@ export default function Signin(){
             </View>
             
             
-            
-            <Text style={{marginBottom: 30, fontSize: 18}}>Don't have an account? 
+            <Text style={{marginBottom: 30, fontSize: 18,}}>Don't have an account? 
               <TouchableOpacity onPress={handlesignup}>
                 <Text style={{color: 'rgba(7, 151, 167, 1)', textDecorationLine: 'underline', fontSize:18}}> Sign Up</Text>
               </TouchableOpacity>
