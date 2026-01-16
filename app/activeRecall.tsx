@@ -675,9 +675,10 @@ const renderLegendComponent = () => {
                 >
             <Text style={{ fontSize: 17, }}> {questions[currentQuestionIndex]}</Text> 
         </LinearGradient>
+        {error? <Text style={{color: 'darkred'}}>{error}</Text> : null }
 
         <View style={[styles.inputSection, {flexDirection: 'row', gap: 0, alignItems: 'center', width: '90%', backgroundColor: '#fff', borderRadius: 15, paddingHorizontal: 15, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3}]}>
-            {error? <Text style={{color: 'darkred'}}>{error}</Text> : null }
+            
             
             <SimpleLineIcons name="pencil" size={16} color="black" />
             <TextInput 
@@ -697,15 +698,19 @@ const renderLegendComponent = () => {
 
 
 {step === 3 && (
-        <View style={[styles.contentContainer, {justifyContent: 'flex-end'}]}>
-            <Text style={styles.pageTitle}>Explanation Exam</Text>
+        <View style={[styles.contentContainer, {justifyContent: 'flex-start'}]}>
+            <Text style={[styles.pageTitle, {fontSize: 22}]}>Explanation Exam</Text>
                 <LinearGradient 
-                    colors={['#122529ff', '#092d36ff']}
-                    style={[styles.infoCard, {height: '26%'}]}>
+                    colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea']}
+                    style={[styles.infoCard, {height: '60%', gap: 20}]}>
 
-                    <ScrollView>
+                    <ScrollView style={{gap: 20}}>
+                        <View style={{flexDirection: 'row', gap: 10, alignItems: 'center'}}>
+                            <MaterialCommunityIcons name="account-voice" size={30} color="black" />
+                            <Text style={{fontWeight: 'bold', fontSize: 17}}>Speak Your Mind </Text>
+                        </View>
                         <Text style={styles.cardBody}>
-                            Explain <Text style={{fontFamily: 'KGBrokenVesselsSketch', color: 'cyan'}}>{prompt}</Text> out loud in your own words.
+                            Explain <Text style={{textDecorationLine: 'underline', fontWeight: 'bold', textDecorationColor: 'red' }}>{prompt}</Text> out loud in your own words.
                         </Text>
                         
                         {weaknessesToUseForExplaining.length > 0 && (
