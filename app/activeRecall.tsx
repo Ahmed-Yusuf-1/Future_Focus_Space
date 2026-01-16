@@ -660,7 +660,7 @@ const renderLegendComponent = () => {
         )}
 
         {step === 2 && (
-    <View style={[styles.contentContainer, {gap: 15}]}>
+    <View style={[styles.contentContainer, {gap: 10}]}>
         <View style={styles.progressContainer}>
                     <View style={[styles.progressBar, { width: `${((currentQuestionIndex + 1) / questions.length) * 100}%` }]} />
                 </View>
@@ -671,7 +671,7 @@ const renderLegendComponent = () => {
         
             <LinearGradient
                     colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea',]}
-                    style={[styles.infoCard, { height: '35%', justifyContent: 'center' }]}
+                    style={[styles.infoCard, { height: '30%', justifyContent: 'center' }]}
                 >
             <Text style={{ fontSize: 17, }}> {questions[currentQuestionIndex]}</Text> 
         </LinearGradient>
@@ -698,7 +698,7 @@ const renderLegendComponent = () => {
 
 
 {step === 3 && (
-        <View style={[styles.contentContainer, {justifyContent: 'flex-start'}]}>
+        <View style={[styles.contentContainer, {justifyContent: 'flex-start', }]}>
             <Text style={[styles.pageTitle, {fontSize: 22}]}>Explanation Exam</Text>
                 <LinearGradient 
                     colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea']}
@@ -730,9 +730,9 @@ const renderLegendComponent = () => {
                         </View>
                     </ScrollView>
                 </LinearGradient>
-            <View style={{ height: "50%"}}>
-                <ThreeDButton title='Start' style={{width: 180, height: 45}} onPress={startrecordingstep} borderRadius={30}>
-                <Ionicons name="chatbubble-ellipses-outline" size={24} color="black" />
+            <View>
+                <ThreeDButton title='Start Recording' style={{width: '90%', height: 50, alignItems: 'center'}} onPress={startrecordingstep} borderRadius={15}>
+                <FontAwesome name="microphone" size={20} color="#c00202" />
                  </ThreeDButton>
             </View>
         </View>
@@ -941,9 +941,10 @@ const styles = StyleSheet.create({
     modernInput: {
         backgroundColor: '#fff',
         borderRadius: 15,
-        padding: 15,
+        padding: 18,
         fontSize: 15,
         color: '#000000ff',
+        width: "90%"
     },
 
     pageTitle: {
