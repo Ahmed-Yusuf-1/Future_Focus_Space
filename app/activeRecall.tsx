@@ -676,7 +676,7 @@ const renderLegendComponent = () => {
             <Text style={{ fontSize: 17, }}> {questions[currentQuestionIndex]}</Text> 
         </LinearGradient>
 
-        <View style={[styles.inputSection, {flexDirection: 'row', alignItems: 'center', width: '90%', backgroundColor: '#fff', borderRadius: 15, paddingHorizontal: 15, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3}]}>
+        <View style={[styles.inputSection, {flexDirection: 'row', gap: 0, alignItems: 'center', width: '90%', backgroundColor: '#fff', borderRadius: 15, paddingHorizontal: 15, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3}]}>
             {error? <Text style={{color: 'darkred'}}>{error}</Text> : null }
             
             <SimpleLineIcons name="pencil" size={18} color="black" />
@@ -688,7 +688,7 @@ const renderLegendComponent = () => {
             placeholderTextColor={"#000000ff"}/>
             
             </View>
-        <ThreeDButton title='Submit' onPress={handlequestion} style={{width: 180, height: 45}} borderRadius={30}>
+        <ThreeDButton title='Submit Answer' onPress={handlequestion} style={{width: "90%", height: 50}} borderRadius={15}>
         <Ionicons name="checkmark-circle-outline" size={24} color="#333" />
         </ThreeDButton>
     </View>
