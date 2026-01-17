@@ -545,7 +545,7 @@ const renderLegendComponent = () => {
 
         <KeyboardAvoidingView 
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.container}
+        style={{flex: 1}}
         >
             
 
@@ -662,7 +662,7 @@ const renderLegendComponent = () => {
         )}
 
         {step === 2 && (
-    <View style={[styles.contentContainer, {gap: 10}]}>
+    <View style={[styles.contentContainer, {gap: 10, alignItems: 'center',}]}>
         <View style={styles.progressContainer}>
                     <View style={[styles.progressBar, { width: `${((currentQuestionIndex + 1) / questions.length) * 100}%` }]} />
                 </View>
