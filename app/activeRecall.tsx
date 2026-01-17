@@ -545,7 +545,8 @@ const renderLegendComponent = () => {
 
         <KeyboardAvoidingView 
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.container}>
+        style={styles.container}
+        >
             
 
             
@@ -672,9 +673,9 @@ const renderLegendComponent = () => {
         
             <LinearGradient
                     colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea',]}
-                    style={[styles.infoCard, { height: '30%', justifyContent: 'center' }]}
+                    style={[styles.infoCard, { minHeight: 200, justifyContent: 'center', }]}
                 >
-            <Text style={{ fontSize: 17, }}> {questions[currentQuestionIndex]}</Text> 
+            <Text style={{ fontSize: 16, }}> {questions[currentQuestionIndex]}</Text> 
         </LinearGradient>
         {error? <Text style={{color: 'darkred'}}>{error}</Text> : null }
 
@@ -774,7 +775,6 @@ const renderLegendComponent = () => {
                             <ThreeDButton title='Stop & Evaluate' style={{width: '100%', height: 55, alignItems: 'center'}} onPress={stopRecordingstep} borderRadius={15}>
                                 <Ionicons name="stop-circle-outline" size={24} color="#c00202" />
                             </ThreeDButton>
-                         
                 </View>
 
         </View>
