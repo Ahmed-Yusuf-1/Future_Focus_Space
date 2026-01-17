@@ -15,10 +15,8 @@ import Octicons from '@expo/vector-icons/Octicons';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
-import { Dimensions } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
-const { height: screenHeight, width: screenWidth } = Dimensions.get('window');
 
 export default function ActiveRecall(){
     const questionOptions = ["10", "15", "20", "25", "30"];
@@ -29,7 +27,7 @@ export default function ActiveRecall(){
     const [prompt, setPrompt] = useState('');
     const [loading, setLoading] = useState(false);
     const [pressed, setPressed] = useState(false)
-    const [step, setStep] = useState(5);
+    const [step, setStep] = useState(0);
     const [error, setError] = useState('');
     const [answer, setAnswer] = useState('');
     const [answerlist, setAnswerList] = useState<string[]>([])
@@ -538,9 +536,9 @@ useEffect(() => {
 
 const renderLegendComponent = () => {
     return (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 20, gap: 10 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 15, gap: 10 }}>
             {pieData.map((item, index) => (
-                <View key={index} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View key={index} style={{ flexDirection: 'row', alignItems: 'center'}}>
                     {renderDot(item.color)}
                     <Text style={{ color: 'black' }}>
                         {item.text}: {item.value}%
@@ -570,7 +568,7 @@ const renderLegendComponent = () => {
         <KeyboardAvoidingView 
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{flex: 1}}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 15 : 15}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 50 : 50}
         >
             
 
@@ -816,14 +814,14 @@ const renderLegendComponent = () => {
     <View style={{ alignItems:'center',
         justifyContent: 'center',
         gap:15,
-        marginBottom: 20}}>
+        marginTop: 25}}>
 
         <Text style={{fontWeight: 'bold', fontSize: 25}}>Your Results</Text>
         
 
             <LinearGradient 
                     colors={['#aae6e9cb', '#93e5f3b6', '#74ddf0b2']}
-                    style={{ alignItems: 'center',height: '42%', width: "95%", borderRadius: 15}}>
+                    style={{ alignItems: 'center',minHeight: '43%', width: "95%", borderRadius: 15}}>
                         <PieChart
     data={pieData}
     donut
@@ -882,8 +880,8 @@ const renderLegendComponent = () => {
 
             </LinearGradient>
 
-        <View >
-            <ThreeDButton title='Finish Session' style={{width: "90%", height: 55, alignItems: 'center'}} onPress={handlerestart} borderRadius={15}>
+        <View style={{width: "90%"}}>
+            <ThreeDButton title='Finish Session' style={{width: "100%", height: 55, alignItems: 'center'}} onPress={handlerestart} borderRadius={15}>
             <Ionicons name="home" size={20} color="#333" />
                     </ThreeDButton>
         </View>
@@ -902,7 +900,7 @@ const styles = StyleSheet.create({
     },
     focuslogo: {
     position: 'absolute',
-    opacity: .1,
+    opacity: .01,
     width: '100%',
     
 },
