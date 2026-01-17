@@ -15,8 +15,10 @@ import Octicons from '@expo/vector-icons/Octicons';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
+import { Dimensions } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
+const { height: screenHeight, width: screenWidth } = Dimensions.get('window');
 
 export default function ActiveRecall(){
     const questionOptions = ["10", "15", "20", "25", "30"];
@@ -717,7 +719,7 @@ const renderLegendComponent = () => {
             
             </View>
         </View>
-        <View style={{width: "90%", justifyContent: 'flex-start'}}>
+        <View style={{width: "90%"}}>
         <ThreeDButton title='Submit Answer' onPress={handlequestion} style={{width: "100%", height: 50, alignItems: 'center', }} borderRadius={15}>
         <Ionicons name="checkmark-circle-outline" size={24} color="#333" />
         </ThreeDButton>
@@ -897,8 +899,10 @@ const styles = StyleSheet.create({
     },
     focuslogo: {
     position: 'absolute',
-    opacity: .05,
-    },
+    opacity: .1,
+    width: '100%',
+    
+},
     boardview:{
         height: '30%',
         width: '95%',
