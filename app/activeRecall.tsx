@@ -55,6 +55,24 @@ export default function ActiveRecall(){
     {value: finalScores.detail, color: '#FF7F97', text: 'Detail'},
 ]);
 
+const [isKeyboardVisible, setKeyboardVisible] = useState(false);
+
+useEffect(() => {
+    const keyboardDidShowListener = Keyboard.addListener(
+        'keyboardDidShow',
+        () => { setKeyboardVisible(true); }
+    );
+    const keyboardDidHideListener = Keyboard.addListener(
+        'keyboardDidHide',
+        () => { setKeyboardVisible(false); }
+    );
+
+    return () => {
+        keyboardDidHideListener.remove();
+        keyboardDidShowListener.remove();
+    };
+}, []);
+
    
 
 useEffect(() => {
@@ -533,6 +551,8 @@ const renderLegendComponent = () => {
     
     return(
             <View style={{ flex: 1, backgroundColor: 'white' }}>
+                {!isKeyboardVisible && (
+                    <>
                 <Image source={require("../assets/images/background2.jpg")} style={styles.focuslogo} />
                 <LinearGradient
                                 colors={[ '#b4e2e4ad', '#aae6e9', '#93e5f3d0', '#74ddf0ea', '#40a7b9b4',]}
@@ -542,10 +562,13 @@ const renderLegendComponent = () => {
                                     <Text style={{fontSize: 30, fontWeight: 'bold'}}>Active Recall</Text>
                                     <Text style={{fontSize: 17}}>Test Yourself, Remember Better</Text>
                                 </LinearGradient>
+                    </>
+                    )}
 
         <KeyboardAvoidingView 
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{flex: 1}}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 15 : 15}
         >
             
 
@@ -662,15 +685,17 @@ const renderLegendComponent = () => {
         )}
 
         {step === 2 && (
-    <View style={[styles.contentContainer, {gap: 10, alignItems: 'center',}]}>
-        <View style={styles.progressContainer}>
+    <View style={{ flex: 1, width: '100%', alignItems: 'center', }}>
+        <View style={{ flex: 1, alignItems: 'center', width: '100%', justifyContent: 'flex-start', gap: 20, marginTop: 35 }}>
+            <View style={{ width: '100%', alignItems: 'center', gap: 10 }}>
+                <View style={styles.progressContainer}>
                     <View style={[styles.progressBar, { width: `${((currentQuestionIndex + 1) / questions.length) * 100}%` }]} />
                 </View>
                 <Text style={styles.progressText}>
                     Question {currentQuestionIndex + 1} of {questions.length}
                 </Text>
-        
-        
+            </View>
+
             <LinearGradient
                     colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea',]}
                     style={[styles.infoCard, { minHeight: 200, justifyContent: 'center', }]}
@@ -691,9 +716,12 @@ const renderLegendComponent = () => {
             placeholderTextColor={"#000000ff"}/>
             
             </View>
-        <ThreeDButton title='Submit Answer' onPress={handlequestion} style={{width: "90%", height: 50}} borderRadius={15}>
+        </View>
+        <View style={{width: "90%", justifyContent: 'flex-start'}}>
+        <ThreeDButton title='Submit Answer' onPress={handlequestion} style={{width: "100%", height: 50, alignItems: 'center', }} borderRadius={15}>
         <Ionicons name="checkmark-circle-outline" size={24} color="#333" />
         </ThreeDButton>
+        </View>
     </View>
 )}
 
@@ -869,8 +897,6 @@ const styles = StyleSheet.create({
     },
     focuslogo: {
     position: 'absolute',
-    width: "100%",
-    height: "100%",
     opacity: .05,
     },
     boardview:{
