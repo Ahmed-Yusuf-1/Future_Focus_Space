@@ -29,7 +29,7 @@ export default function ActiveRecall(){
     const [prompt, setPrompt] = useState('');
     const [loading, setLoading] = useState(false);
     const [pressed, setPressed] = useState(false)
-    const [step, setStep] = useState(0);
+    const [step, setStep] = useState(5);
     const [error, setError] = useState('');
     const [answer, setAnswer] = useState('');
     const [answerlist, setAnswerList] = useState<string[]>([])
@@ -538,7 +538,7 @@ useEffect(() => {
 
 const renderLegendComponent = () => {
     return (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 20, gap: 15 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 20, gap: 10 }}>
             {pieData.map((item, index) => (
                 <View key={index} style={{ flexDirection: 'row', alignItems: 'center' }}>
                     {renderDot(item.color)}
@@ -815,21 +815,22 @@ const renderLegendComponent = () => {
     {step === 5 && (
     <View style={{ alignItems:'center',
         justifyContent: 'center',
-        gap:25}}>
+        gap:15, }}>
 
-        <Text style={{fontWeight: 'bold', fontSize: 30}}>Analysis</Text>
+        <Text style={{fontWeight: 'bold', fontSize: 25}}>Your Results</Text>
         
-        <View style={{ 
-            alignItems: 'center', 
-            
-        }}>
-            <PieChart
+
+            <LinearGradient 
+                    colors={['#aae6e9cb', '#93e5f3b6', '#74ddf0b2']}
+                    style={{ alignItems: 'center',height: '42%', width: "95%", borderRadius: 15}}>
+                        
+                        <PieChart
     data={pieData}
     donut
     showGradient
     sectionAutoFocus
-    radius={120}
-    innerRadius={75}
+    radius={100}
+    innerRadius={65}
     innerCircleColor={'white'}
     innerCircleBorderColor={'black'}
     innerCircleBorderWidth={.5}
@@ -837,7 +838,7 @@ const renderLegendComponent = () => {
     centerLabelComponent={() => {
         return (
             <View style={{justifyContent: 'center', alignItems: 'center'}}>
-                <Text style={{fontSize: 22, fontWeight: 'bold',}}>
+                <Text style={{fontSize: 35, fontWeight: 'bold',}}>
                     {Math.round(overallScore)}%
                 </Text>
                 <Text style={{fontSize: 14, color: 'black',  fontWeight: 'bold'}}>Overall Score</Text>
@@ -846,7 +847,9 @@ const renderLegendComponent = () => {
     }}
 />
 {renderLegendComponent()}
-        </View>
+                    </LinearGradient>
+            
+
 
         <LinearGradient 
                     colors={['#f5feffff', '#f0feffff']}
