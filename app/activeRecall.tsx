@@ -771,15 +771,10 @@ const renderLegendComponent = () => {
                 </View>
 
             <View style={{width: '90%'}} >
-                    {secondsLeft === 0 ? (
-                         loading ? null : (
                             <ThreeDButton title='Stop & Evaluate' style={{width: '100%', height: 55, alignItems: 'center'}} onPress={stopRecordingstep} borderRadius={15}>
                                 <Ionicons name="stop-circle-outline" size={24} color="#c00202" />
                             </ThreeDButton>
-                         )
-                    ) : (
-                        <Text style={{color: '#000000ff', fontFamily: 'KGBrokenVesselsSketch', fontSize: 20}}>Listening...</Text>
-                    )}
+                         
                 </View>
 
         </View>
