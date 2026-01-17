@@ -815,7 +815,8 @@ const renderLegendComponent = () => {
     {step === 5 && (
     <View style={{ alignItems:'center',
         justifyContent: 'center',
-        gap:15, }}>
+        gap:15,
+        marginBottom: 20}}>
 
         <Text style={{fontWeight: 'bold', fontSize: 25}}>Your Results</Text>
         
@@ -823,7 +824,6 @@ const renderLegendComponent = () => {
             <LinearGradient 
                     colors={['#aae6e9cb', '#93e5f3b6', '#74ddf0b2']}
                     style={{ alignItems: 'center',height: '42%', width: "95%", borderRadius: 15}}>
-                        
                         <PieChart
     data={pieData}
     donut
@@ -852,11 +852,11 @@ const renderLegendComponent = () => {
 
 
         <LinearGradient 
-                    colors={['#f5feffff', '#f0feffff']}
+                    colors={['rgb(230, 248, 250)', 'rgb(221, 251, 253)']}
                     style={[styles.infoCard, {height: '35%'}]}>
             <ScrollView>
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10}}>
-                        <Ionicons name="bulb" size={24} color="#53d7e0ff" />
+                        <Ionicons name="bulb" size={24} color="rgb(0, 0, 0)" />
                         <Text style={styles.coachTitle}>Areas to Improve</Text>
                     </View>
                     <Text style={styles.coachText}>
@@ -877,13 +877,13 @@ const renderLegendComponent = () => {
 
             {/* We will map the weaknesses state here once we start the logic step */}
             {answerlist.length === 0 && (
-                <Text style={{fontFamily: 'KGBrokenVesselsSketch'}}>No data yet</Text>
+                <Text>No data yet</Text>
             )}
 
             </LinearGradient>
 
         <View >
-            <ThreeDButton title='Finish Session' style={{width: 200, height: 45}} onPress={handlerestart} borderRadius={30}>
+            <ThreeDButton title='Finish Session' style={{width: "90%", height: 55, alignItems: 'center'}} onPress={handlerestart} borderRadius={15}>
             <Ionicons name="home" size={20} color="#333" />
                     </ThreeDButton>
         </View>
@@ -1029,7 +1029,7 @@ const styles = StyleSheet.create({
     coachTitle: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#4dbdc5ff',
+        color: 'rgb(0, 0, 0)',
         fontFamily: 'KGBrokenVesselsSketch',
     },
     coachText: {
