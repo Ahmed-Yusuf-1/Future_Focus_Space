@@ -468,6 +468,7 @@ useEffect(() => {
         setStep(step + 1)
     };
     const stopRecordingstep= async () =>{
+        setSecondsLeft(0);
         const base64 = await stopRecording();
 
         if(base64){
@@ -732,7 +733,7 @@ const renderLegendComponent = () => {
             <Text style={[styles.pageTitle, {fontSize: 22}]}>Explanation Exam</Text>
                 <LinearGradient 
                     colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea']}
-                    style={[styles.infoCard, {height: '55%', gap: 20,}]}>
+                    style={[styles.infoCard, {height: '60%', gap: 20,}]}>
 
                     <ScrollView>
                         <View style={{gap: 15,}}>
@@ -773,7 +774,7 @@ const renderLegendComponent = () => {
         <View style={[styles.contentContainer, {justifyContent: 'flex-start'}]}>
             <LinearGradient 
                     colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea']}
-                    style={[styles.infoCard, {height: '50%', gap: 20,}]}>
+                    style={[styles.infoCard, {height: '55%', gap: 20,}]}>
                 <View style={styles.timerContainer}>
                     <FontAwesome name="microphone" size={50} color="#00999e" style={{backgroundColor: '#ffffff8a', borderRadius: 50, paddingRight: 30, paddingLeft: 30, paddingTop: 20, paddingBottom: 20}}/>
                         <Text style={styles.timerLabel}>Recording...</Text>
@@ -788,7 +789,7 @@ const renderLegendComponent = () => {
                     {pressed ? (
                         <View style={{alignItems: 'center', gap: 10}}>
                             <ActivityIndicator size="large" color="#000000ff" />
-                            <Text style={[styles.progressText, {fontSize: 20, fontFamily: 'KGBrokenVesselsSketch'}]}>Evaluating Your Score.</Text>
+                            <Text style={[styles.progressText, {fontSize: 20}]}>Evaluating Your Score.</Text>
                         </View>
                     ) : (
                         <View style={{ flexDirection: 'row', gap: 15 }}>
@@ -801,7 +802,12 @@ const renderLegendComponent = () => {
 
             <View style={{width: '90%'}} >
                             <ThreeDButton title='Stop & Evaluate' style={{width: '100%', height: 55, alignItems: 'center'}} onPress={stopRecordingstep} borderRadius={15}>
+                                {pressed ? (
+                                    <></>
+                                ) : 
+                                (
                                 <Ionicons name="stop-circle-outline" size={24} color="#c00202" />
+                            )}
                             </ThreeDButton>
                 </View>
 
