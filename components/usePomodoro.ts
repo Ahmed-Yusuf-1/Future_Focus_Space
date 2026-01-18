@@ -49,6 +49,7 @@ export function usePomodoro() {
     return { 
         status, 
         timeLeft, 
+        points,
         chosenLength, 
         setChosenLength, 
         startTimer 
