@@ -7,6 +7,7 @@ import LottieView from 'lottie-react-native'
 import { usePomodoro } from '@/components/usePomodoro';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Ionicons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 
 export default function Pomodoro(){
@@ -55,17 +56,18 @@ export default function Pomodoro(){
                      
                     <LinearGradient 
                         colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea',]}
-                        style={[styles.infoCard, {height: '30%'}]}>
+                        style={[styles.infoCard, {height: '40%'}]}>
     
                             <ScrollView showsVerticalScrollIndicator>
                                 <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10}}>
                                     <Ionicons name="information-circle" size={24} color="black" />
                                     <Text style={styles.cardTitle}>What is Pomodoro?</Text>
                                 </View>
-                                
+                                <Text style={{fontWeight: 'bold', fontSize: 20, marginBottom: 5}}>Make it simple:
+                                    </Text>
                                 <Text style={styles.cardBody}>
-                                <Text style={{textDecorationLine: 'underline', color: 'cyan', fontSize: 25}}>Make it simple:</Text> the Pomodoro Technique is a productivity method that breaks your day into 25-minute focus sessions called
-                                 "Pomodoros" separated by 5-minute breaks or 50-minute with 10-minute breaks. To succeed, you must deconstruct large, intimidating projects into small, specific
+                                 The Pomodoro Technique is a productivity method that breaks your day into 25-minute focus sessions called
+                                 "Pomodoros" separated by 5-minute breaks or 50-minute with 10-minute breaks. {'\n\n'}To succeed, you must deconstruct large, intimidating projects into small, specific
                                   steps that fit into a single session, or bundle several minor tasks together into one block to avoid wasting time.
                                    This cycle of intense focus followed by mandatory rest prevents mental fatigue, stops procrastination, and turns a
                                     mountain of work into a series of easily achievable goals.
@@ -76,19 +78,25 @@ export default function Pomodoro(){
                                         <ThreeDButton 
                                             title="25 Minutes"
                                             onPress={() => setChosenLength(25)}
-                                            style={{width: "45%", height: 50}} 
+                                            style={{width: "100%", height: 55}} 
                                             borderRadius={15}
-                                        />
+                                            subtitle='5 min break'
+                                        >
+                                            <Ionicons name="time" size={24} color="black" />
+                                            </ThreeDButton>
                                         <ThreeDButton 
                                             title="50 Minutes"
                                             onPress={() => setChosenLength(50)}
-                                            style={{width: "45%", height: 50}} 
+                                            style={{width: "100%", height: 55, justifyContent:'center', alignItems: 'center'}} 
                                             borderRadius={15}
-                                        />
+                                            subtitle='10 min break'
+                                        >
+                                            <Ionicons name="time" size={24} color="black" />
+                                            </ThreeDButton>
                     </View>
                     <View style={{flexDirection: 'row',alignItems: 'center'}}>
-                        <ThreeDButton title="Start" onPress={startTimer} borderRadius={15} style={{width: '50%', height:50}}>
-                            <Entypo name="time-slot" size={22} color="black" />
+                        <ThreeDButton title="Start Timer" onPress={startTimer} borderRadius={15} style={{width: '95%', height:55}}>
+                            <MaterialIcons name="timer" size={24} color="black" />
                         </ThreeDButton>
                     </View>
                 </View>
@@ -189,7 +197,7 @@ const styles = StyleSheet.create({
     settingsRow: {
         flexDirection: 'row',
         justifyContent: 'center',
-        width: '90%',
+        width: '45%',
         alignItems: 'center',
         gap: 30
     },
