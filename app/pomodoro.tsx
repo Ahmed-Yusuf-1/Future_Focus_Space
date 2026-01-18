@@ -5,6 +5,8 @@ import { ThreeDButton } from './(tabs)/main';
 import Entypo from '@expo/vector-icons/Entypo';
 import LottieView from 'lottie-react-native'
 import { usePomodoro } from '@/components/usePomodoro';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Ionicons } from '@expo/vector-icons';
 
 
 export default function Pomodoro(){
@@ -32,17 +34,25 @@ export default function Pomodoro(){
             <Image source={require("../assets/images/pomodoro.jpg")} style={styles.focuslogo} />
 
             <LinearGradient
-                colors={[ 'transparent', '#b4e2e483', '#93e5f36b', '#84deeebd', '#40a7b981']}
-            style={[styles.headerCard, {marginBottom: 70}]}>
+                                colors={[ '#b4e2e4ad', '#aae6e9', '#93e5f3d0', '#74ddf0ea', '#40a7b9b4',]}
+                                style={styles.headerCard}>
+                                    <Entypo name="stopwatch" size={55} color="#353535" style={{marginTop: 30}}/>
 
-                    <Text style={{fontSize: 20, fontWeight: 'bold'}}>Pomodoro</Text>
-                </LinearGradient>
+                                    <Text style={{fontSize: 30, fontWeight: 'bold'}}>Pomodoro Timer</Text>
+                                    <Text style={{fontSize: 17}}>Stay focused, stay productive</Text>
+                                </LinearGradient>
                
 
             <View style={styles.container}>
             {status === 'setup' && (
                 <View style={styles.contentContainer}>
-                     <Text style={{fontSize: 120, marginBottom: 20, fontFamily: 'digital-7.regular'}}>{chosenLength}:00</Text>
+                    <LinearGradient 
+                                colors={['#aae6e991', '#93e5f38c', '#74ddf088',]}
+                                style={{height: '20%', width: '100%', flexDirection: 'row', gap: 20, borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 25}}>
+                        <Text style={{fontSize: 80, fontWeight: '500'}}>{chosenLength}:00</Text>
+                        <Ionicons name="hourglass-outline" size={50} color="#02a4b9" style={{backgroundColor: '#ffffff49', borderRadius: 50, padding: 10}}/>
+                    </LinearGradient>
+                     
                     <LinearGradient 
                         colors={['#122529ff', '#092d36ff']}
                         style={[styles.infoCard, {height: '30%'}]}>
@@ -61,13 +71,13 @@ export default function Pomodoro(){
                     <View style={styles.settingsRow}>
                                         <ThreeDButton 
                                             title="25 Minutes"
-                                            onPress={() => setChosenLength(1)}
+                                            onPress={() => setChosenLength(25)}
                                             style={{width: "45%", height: 50}} 
                                             borderRadius={15}
                                         />
                                         <ThreeDButton 
                                             title="50 Minutes"
-                                            onPress={() => setChosenLength(1)}
+                                            onPress={() => setChosenLength(50)}
                                             style={{width: "45%", height: 50}} 
                                             borderRadius={15}
                                         />
@@ -120,7 +130,8 @@ const styles = StyleSheet.create({
     container:{
         flex: 1,
         justifyContent: 'center',
-        alignItems: 'center'
+        alignItems: 'center',
+        width: '95%'
     },
 
     focuslogo: {
@@ -132,15 +143,16 @@ const styles = StyleSheet.create({
 
     headerCard: {
       width: '100%',
-      height: '8%',
+      height: '22%',
       borderWidth: .2,
       padding: 10,
-      justifyContent: 'flex-end',
+      justifyContent: 'flex-start',
       borderBottomLeftRadius: 30,
       borderBottomRightRadius: 30,
       borderTopLeftRadius: 0,
       borderTopRightRadius: 0,
-      alignItems: 'center'
+      alignItems: 'center',
+      gap: 7
     },
     contentContainer: {
         flex: 1,
@@ -150,7 +162,7 @@ const styles = StyleSheet.create({
         gap: 25
     },
     infoCard: {
-        width: '95%',
+        width: '100%',
         height: '25%', 
         borderRadius: 25,
         padding: 20,
