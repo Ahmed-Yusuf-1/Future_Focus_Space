@@ -48,17 +48,21 @@ export default function Pomodoro(){
                 <View style={styles.contentContainer}>
                     <LinearGradient 
                                 colors={['#aae6e991', '#93e5f38c', '#74ddf088',]}
-                                style={{height: '20%', width: '100%', flexDirection: 'row', gap: 20, borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 25}}>
+                                style={{height: '15%', width: '100%', flexDirection: 'row', gap: 20, borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 15}}>
                         <Text style={{fontSize: 80, fontWeight: '500'}}>{chosenLength}:00</Text>
                         <Ionicons name="hourglass-outline" size={50} color="#02a4b9" style={{backgroundColor: '#ffffff49', borderRadius: 50, padding: 10}}/>
                     </LinearGradient>
                      
                     <LinearGradient 
-                        colors={['#122529ff', '#092d36ff']}
+                        colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea',]}
                         style={[styles.infoCard, {height: '30%'}]}>
     
                             <ScrollView showsVerticalScrollIndicator>
-                                <Text style={styles.cardTitle}>What is the Pomodoro Technique</Text>
+                                <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10}}>
+                                    <Ionicons name="information-circle" size={24} color="black" />
+                                    <Text style={styles.cardTitle}>What is Pomodoro?</Text>
+                                </View>
+                                
                                 <Text style={styles.cardBody}>
                                 <Text style={{textDecorationLine: 'underline', color: 'cyan', fontSize: 25}}>Make it simple:</Text> the Pomodoro Technique is a productivity method that breaks your day into 25-minute focus sessions called
                                  "Pomodoros" separated by 5-minute breaks or 50-minute with 10-minute breaks. To succeed, you must deconstruct large, intimidating projects into small, specific
@@ -159,7 +163,7 @@ const styles = StyleSheet.create({
         justifyContent: 'flex-start',
         alignItems: 'center',
         width: '100%',
-        gap: 25
+        gap: 15
     },
     infoCard: {
         width: '100%',
@@ -173,16 +177,13 @@ const styles = StyleSheet.create({
         elevation: 8,
     },
     cardTitle: {
-        fontFamily: 'KGBrokenVesselsSketch',
         fontSize: 24,
-        color: 'white',
-        marginBottom: 10,
         textDecorationLine: 'underline',
+        fontWeight: 'bold'
     },
     cardBody: {
-        fontFamily: 'KGBrokenVesselsSketch',
-        fontSize: 20,
-        color: '#ffffffff',
+        fontSize: 16,
+        color: 'rgb(8, 8, 8)',
         lineHeight: 25,
     },
     settingsRow: {

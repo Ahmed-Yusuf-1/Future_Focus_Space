@@ -585,7 +585,7 @@ const renderLegendComponent = () => {
                     style={[styles.infoCard, {height: '40%'}]}>
 
                         <ScrollView showsVerticalScrollIndicator>
-                            <View style={{flexDirection: 'row', gap: 10}}>
+                            <View style={{flexDirection: 'row', gap: 10, alignItems: 'center'}}>
                                 <Ionicons name="information-circle" size={24} color="black" />
                             <Text style={styles.cardTitle}>What is Active Recall</Text>
                             </View>
@@ -659,10 +659,10 @@ const renderLegendComponent = () => {
                 <Text style={styles.pageTitle}>Topic Summary</Text>
                 <LinearGradient
                     colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea',]}
-                    style={[styles.infoCard, { height: '45%'}]}
+                    style={[styles.infoCard, { height: '45%',}]}
                 >
                     <ScrollView contentContainerStyle={{paddingBottom: 20}}>
-                        <View style={{flexDirection: 'row', gap: 10}}>
+                        <View style={{flexDirection: 'row', gap: 10, marginBottom: 10}}>
                                 <MaterialCommunityIcons name="file-document" size={24} color="#383838" />
                             <Text style={[styles.cardTitle, {textDecorationLine:'none'}]}>Study This Topic Summary</Text>
                             </View>
@@ -957,7 +957,6 @@ const styles = StyleSheet.create({
     cardTitle: {
         fontSize: 24,
         color: 'black',
-        marginBottom: 10,
         textDecorationLine: 'underline',
         fontWeight: 'bold'
     },
