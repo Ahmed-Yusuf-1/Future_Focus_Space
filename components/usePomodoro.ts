@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 export function usePomodoro() {
     const [status, setStatus] = useState('setup');
     const [timeLeft, setTimeLeft] = useState<number | null>(null);
-    const [chosenLength, setChosenLength] = useState(.1);
+    const [chosenLength, setChosenLength] = useState(0.05);
     const [points, setPoints] = useState(0);
 
     useEffect(() => {
