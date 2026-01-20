@@ -107,15 +107,42 @@ export default function Pomodoro(){
                 
                 <View style={[styles.contentContainer, {gap: 10,}]}>
                     {status === 'break' ? (
-                        <View style={{gap: 10, alignItems: 'center'}}>
-                            <Text style={{fontSize: 30}}>Break Time</Text>
-                            <Text>{formattedMinutes}:{formattedSeconds}</Text>
+                        <View style={{alignItems: 'center', justifyContent: 'center', width: '100%'}}>
+                            <LinearGradient 
+                                colors={['#aae6e991', '#93e5f38c', '#45cce488',]}
+                                style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 15}}>
+                                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff9c', borderRadius: 20, width: '50%', height: '20%', justifyContent: 'center'}}>
+                                        <MaterialCommunityIcons name="coffee" size={24} color="black" />
+                                        <Text style={{fontWeight: '700', fontSize: 16}}>Break Time</Text>
+                                    </View>
+                            <Text style={{fontSize: 70, fontWeight: '500'}}>{formattedMinutes}:{formattedSeconds}</Text>
+                            </LinearGradient>
                         <LottieView
                         source={require('../assets/animations/Funny Work Break.json')}
                             autoPlay
                             loop
                             style={{ width: 400, height: 450 }}
                             />
+                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
+                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
+                                <MaterialIcons name="check-circle" size={24} color="black" />
+                                <Text>Session {chosenLength} min  |</Text>
+                            </View>
+                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
+                                {chosenLength === 25? (
+                                    <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
+                                        <MaterialCommunityIcons name="coffee" size={24} color="black" />
+                                    <Text>Break 5 min</Text>
+                                    </View>
+                                ) : 
+                                (
+                                    <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
+                                        <MaterialCommunityIcons name="coffee" size={24} color="black" />
+                                    <Text>Break 10 min</Text>
+                                    </View>
+                                )}
+                            </View>
+                        </View>
                             </View>
                     ) : (
                         <View style={{alignItems: 'center', justifyContent: 'center', width: '100%'}}>
@@ -123,7 +150,7 @@ export default function Pomodoro(){
                                 colors={['#aae6e991', '#93e5f38c', '#45cce488',]}
                                 style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 15}}>
                                     <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff9c', borderRadius: 20, width: '70%', height: '20%', justifyContent: 'center'}}>
-                                        <MaterialCommunityIcons name="clock-check" size={20} color="#02bbbb" />
+                                        <MaterialCommunityIcons name="clock-check" size={20} color="black" />
                                         <Text style={{fontWeight: '700', fontSize: 16}}>Session Until 30 Min Break: {chosenLength === 25 ? (
                                             <Text>{points}/4</Text>) :
                                             (
@@ -132,12 +159,12 @@ export default function Pomodoro(){
                                             </Text>
                                     </View>
                                 
-                        <Text style={{fontSize: 80, fontWeight: '500'}}>{formattedMinutes}:{formattedSeconds}</Text>
+                        <Text style={{fontSize: 70, fontWeight: '500'}}>{formattedMinutes}:{formattedSeconds}</Text>
                         
                     </LinearGradient>
                             <LottieView
                         source={require('../assets/animations/Tree.json')}
-                        autoPlay
+                        progress={progress}
                         style={{ width: 460, height: 440 }}
                         />
                         <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', marginTop: 25, backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
