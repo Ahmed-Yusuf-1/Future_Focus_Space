@@ -910,31 +910,10 @@ const styles = StyleSheet.create({
     width: '100%',
     
 },
-    boardview:{
-        height: '30%',
-        width: '95%',
-        alignItems: 'center'
 
-    },
-
-    board:{
-        borderWidth: 2,
-        borderColor: '#5a5755ff',
-        borderRadius: 8,
-        padding: 10,
-        backgroundColor: 'white',
-    },
     quizContainer:{
         alignItems: 'center',
         gap: 20,
-    },
-    inputcontainer:{
-        width: "60%"
-    },
-    movingdots: {
-        fontFamily: 'KGBrokenVesselsSketch',
-        fontSize: 30,
-        color:'rgba(41, 154, 173, 1)'
     },
     contentContainer: {
         flex: 1,
