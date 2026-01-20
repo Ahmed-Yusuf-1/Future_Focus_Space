@@ -121,7 +121,7 @@ export default function Pomodoro(){
                             <LinearGradient 
                                 colors={['#aae6e991', '#93e5f38c', '#74ddf088',]}
                                 style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 15}}>
-                                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff9c', borderRadius: 20, width: '60%', height: '25%', justifyContent: 'center'}}>
+                                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff9c', borderRadius: 20, width: '70%', height: '20%', justifyContent: 'center'}}>
                                         <MaterialCommunityIcons name="clock-check" size={20} color="#02bbbb" />
                                         <Text style={{fontWeight: '700', fontSize: 16}}>Session Until 30 Min Break: {chosenLength === 25 ? (
                                             <Text>{points}/4</Text>) :
@@ -137,8 +137,21 @@ export default function Pomodoro(){
                             <LottieView
                         source={require('../assets/animations/Tree.json')}
                         autoPlay
-                        style={{ width: 500, height: 480 }}
+                        style={{ width: 460, height: 440 }}
                         />
+                        <View>
+                            <View>
+                                <Text>Session {chosenLength} min</Text>
+                            </View>
+                            <View>
+                                {chosenLength === 25? (
+                                    <Text>Break 5 min</Text>
+                                ) : 
+                                (
+                                    <Text>Break 10 min</Text>
+                                )}
+                            </View>
+                        </View>
                         </View>
                         
                     )}
