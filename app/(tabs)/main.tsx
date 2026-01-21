@@ -9,6 +9,7 @@ import {auth} from '../../firebase/firebaseConfig';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import * as SplashScreen from 'expo-splash-screen';
 
+// Props interface for the 3D button component
 interface ThreeDButtonProps {
   title: string;
   subtitle?: string;
@@ -20,8 +21,13 @@ interface ThreeDButtonProps {
   paddingLeft?: number
 }
 
+// Prevent splash screen from auto-hiding
 SplashScreen.preventAutoHideAsync();
 
+/**
+ * A reusable 3D-styled button component with press animation
+ * Creates a visual depth effect using shadow and face layers
+ */
 export const ThreeDButton = ({ children, title, subtitle, onPress, style, borderRadius, justify, paddingLeft }: ThreeDButtonProps) => {
   const [isPressed, setIsPressed] = useState(false);
 
@@ -35,7 +41,7 @@ export const ThreeDButton = ({ children, title, subtitle, onPress, style, border
     {  marginTop: 20}     
   ]}
     >
-       {/* 1. SHADOW LAYER (The Bottom) */}
+       {/* Shadow layer - creates the 3D depth effect */}
        <View style={{ 
           position: 'absolute',
           width: '100%', 
@@ -46,7 +52,7 @@ export const ThreeDButton = ({ children, title, subtitle, onPress, style, border
           transform: [{ translateY: 4}, {translateX: 3}] 
        }} />
        
-       {/* 2. FACE LAYER (The Top) */}
+       {/* Face layer - the visible button surface that moves on press */}
        <View style={{ 
           position: 'absolute',
           width: '100%', 
@@ -61,6 +67,7 @@ export const ThreeDButton = ({ children, title, subtitle, onPress, style, border
           gap: 7,
           paddingLeft: paddingLeft ? paddingLeft : 0,
        }}>
+        {/* Gradient shine effect on button */}
         <LinearGradient
           colors={['rgba(255, 255, 255, 0.36)', 'transparent']}
           style={styles.shine}
@@ -75,15 +82,21 @@ export const ThreeDButton = ({ children, title, subtitle, onPress, style, border
   );
 };
 
+/**
+ * Main screen component displaying study method options
+ */
 export default function Main() {
 
   const router = useRouter();
+  
+  // Get current user info from Firebase auth
   const user = auth.currentUser?.displayName?.split(" ")[0]
   const creationTime = auth.currentUser?.metadata?.creationTime;
   const lastSigninTime = auth.currentUser?.metadata?.lastSignInTime;
 
   const [appIsReady, setAppIsReady] = useState(false);
 
+  // Preload fonts and resources before showing the app
   React.useEffect(() => {
     async function prepare() {
       try {
@@ -98,32 +111,33 @@ export default function Main() {
         console.warn(e);
       } finally {
         setAppIsReady(true);
+        // Hide splash screen once app is ready
+        await SplashScreen.hideAsync();
       }
     }
 
     prepare();
   }, []);
 
-  const onLayoutRootView = React.useCallback(async () => {
-    if (appIsReady) {
-      await SplashScreen.hideAsync();
-    }
-  }, [appIsReady]);
-
+  // Show nothing while loading resources
   if (!appIsReady) {
     return null;
   }
 
     return (
         <View style={styles.container}>
+            {/* Background image with low opacity */}
             <Image source={require("../../assets/images/background2.jpg")} style={styles.focuslogo} />
+            
+            {/* Header card with gradient and welcome message */}
             <LinearGradient
                 colors={[ '#b4e2e4ad', '#aae6e9', '#93e5f3d0', '#74ddf0ea', '#40a7b9b4', ]}
                 style={[styles.headerCard, {justifyContent: 'flex-start'}]}>
             <View style={{justifyContent: 'flex-start', alignItems: 'center', marginTop: 20, gap: 20}}>
                 <FontAwesome6 name="graduation-cap" size={40} color="#3f3f3f" />
+              {/* Display different welcome messages based on user state */}
               {user ? (
-              
+                // Check if this is user's first login
                 creationTime === lastSigninTime ? (
                   <View style={{justifyContent: 'flex-start', alignItems: 'center', gap: 8}}>
                     <Text style={{fontSize: 20}}>Welcome to Focus Space</Text>
@@ -146,8 +160,11 @@ export default function Main() {
             </View>
             </LinearGradient>
             
+            {/* Study method buttons container */}
             <View style={styles.buttoncontainer}>
               <Text style={{fontSize: 30, fontWeight: 'bold'}}>Study Methods</Text>
+              
+            {/* Active Recall button */}
             <ThreeDButton title="Active Recall" 
             style={{width: "90%", height: "13%"}} 
             onPress={() => router.push('/activeRecall')} 
@@ -158,6 +175,7 @@ export default function Main() {
                 <MaterialCommunityIcons name="brain" size={35} color="#313030ff"style={{backgroundColor: '#ffffff67', padding: 7, borderRadius: 10}} />
             </ThreeDButton>
             
+            {/* Pomodoro technique button */}
             <ThreeDButton title="Pomodoro" 
             style={{width: "90%", height: "13%"}} 
             borderRadius={20} 
@@ -168,6 +186,7 @@ export default function Main() {
                 <AntDesign name="field-time" size={35} color="#313030ff" style={{backgroundColor: '#ffffff67', padding: 7, borderRadius: 10}}/>
             </ThreeDButton>
 
+            {/* Spaced Repetition button */}
             <ThreeDButton title="Spaced Repetition" 
             style={{width: "90%", height: "13%"}} 
             borderRadius={20} 
@@ -177,6 +196,7 @@ export default function Main() {
                 <MaterialIcons name="event-repeat" size={35} color="#313030ff" style={{backgroundColor: '#ffffff67', padding: 7, borderRadius: 10}}/>
             </ThreeDButton>
 
+            {/* Deep Work button */}
             <ThreeDButton title="Deep Work" 
             style={{width: "90%", height: "13%"}} 
             borderRadius={20} subtitle='focus without distraction'
