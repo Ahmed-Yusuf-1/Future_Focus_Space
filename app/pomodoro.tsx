@@ -134,10 +134,10 @@ export default function Pomodoro(){
                             ) :
                             (
                                 <LottieView
-                        source={require('../assets/animations/Funny Work Break.json')}
+                        source={require('../assets/animations/break chair.json')}
                             autoPlay
                             loop
-                            style={{ width: 400, height: 450 }}
+                            style={{ width: 410, height: 450 }}
                             />
                             )}
                             <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
