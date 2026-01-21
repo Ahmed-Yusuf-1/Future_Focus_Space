@@ -121,7 +121,10 @@ export default function Pomodoro(){
                             {status === 'break' && points === 0 ? (
                                 <LottieView
                         source={require('../assets/animations/Tree.json')}
+                            key={status}
                             progress={progress}
+                            autoPlay={false} 
+                            loop={false}
                             style={{ width: 400, height: 450 }}
                             />
                             ) :
