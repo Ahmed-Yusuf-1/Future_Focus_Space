@@ -51,9 +51,13 @@ export default function Pomodoro(){
                 <View style={styles.contentContainer}>
                     <LinearGradient 
                                 colors={['#aae6e991', '#93e5f38c', '#74ddf088',]}
-                                style={{height: '15%', width: '100%', flexDirection: 'row', gap: 20, borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 15}}>
+                                style={{height: '15%', width: '100%', flexDirection: 'row', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 15}}>
                         <Text style={{fontSize: 80, fontWeight: '500'}}>{chosenLength}:00</Text>
-                        <Ionicons name="hourglass-outline" size={50} color="#02a4b9" style={{backgroundColor: '#ffffff49', borderRadius: 50, padding: 10}}/>
+                        <LottieView
+                        source={require('../assets/animations/Loading sand clock.json')}
+                        autoPlay
+                        style={{width: 60, height: 60}}
+                        />
                     </LinearGradient>
                      
                     <LinearGradient 
