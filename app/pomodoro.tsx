@@ -20,7 +20,8 @@ export default function Pomodoro(){
         startTimer 
     } = usePomodoro();
     const totalDurationInput = chosenLength * 60 * 1000;
-    const progress = 1 - ((timeLeft ?? totalDurationInput) / totalDurationInput);
+    const longbreak = 30 * 60 * 1000;
+    const progress = 1 - ((timeLeft ?? longbreak) / longbreak);
 
     const minutesLeft = Math.floor((timeLeft ?? totalDurationInput) / 60 / 1000);
     const secondsLeft = Math.floor(((timeLeft ?? totalDurationInput) / 1000) % 60);
@@ -117,12 +118,21 @@ export default function Pomodoro(){
                                     </View>
                             <Text style={{fontSize: 70, fontWeight: '500'}}>{formattedMinutes}:{formattedSeconds}</Text>
                             </LinearGradient>
-                        <LottieView
+                            {status === 'break' && points === 0 ? (
+                                <LottieView
+                        source={require('../assets/animations/Tree.json')}
+                            progress={progress}
+                            style={{ width: 400, height: 450 }}
+                            />
+                            ) :
+                            (
+                                <LottieView
                         source={require('../assets/animations/Funny Work Break.json')}
                             autoPlay
                             loop
                             style={{ width: 400, height: 450 }}
                             />
+                            )}
                             <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
                             <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
                                 <MaterialIcons name="check-circle" size={24} color="black" />
@@ -163,11 +173,11 @@ export default function Pomodoro(){
                         
                     </LinearGradient>
                             <LottieView
-                        source={require('../assets/animations/Tree.json')}
-                        progress={progress}
+                        source={require('../assets/animations/Study.json')}
+                        autoPlay
                         style={{ width: 460, height: 440 }}
                         />
-                        <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', marginTop: 25, backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
+                        <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', marginTop: 10, backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
                             <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
                                 <MaterialIcons name="check-circle" size={24} color="black" />
                                 <Text>Session {chosenLength} min  |</Text>
@@ -193,8 +203,6 @@ export default function Pomodoro(){
                     
                 </View>
             )}
-
-
             </View>
             
         </View>
