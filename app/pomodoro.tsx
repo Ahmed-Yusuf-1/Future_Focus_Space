@@ -51,7 +51,7 @@ export default function Pomodoro(){
                 <View style={styles.contentContainer}>
                     <LinearGradient 
                                 colors={['#aae6e991', '#93e5f38c', '#74ddf088',]}
-                                style={{height: '15%', width: '100%', flexDirection: 'row', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 15}}>
+                                style={{height: '15%', width: '100%', flexDirection: 'row', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 10}}>
                         <Text style={{fontSize: 80, fontWeight: '500'}}>{chosenLength}:00</Text>
                         <LottieView
                         source={require('../assets/animations/Loading sand clock.json')}
@@ -100,11 +100,19 @@ export default function Pomodoro(){
                                             <Ionicons name="time" size={24} color="black" />
                                             </ThreeDButton>
                     </View>
+                    <View>
+                        <View style={{flexDirection: 'row',alignItems: 'center'}}>
+                        <ThreeDButton title="Invite" borderRadius={15} style={{width: '95%', height:55}}>
+                            <MaterialCommunityIcons name="account-multiple-plus" size={24} color="black" />
+                        </ThreeDButton>
+                    </View>
                     <View style={{flexDirection: 'row',alignItems: 'center'}}>
                         <ThreeDButton title="Start Timer" onPress={startTimer} borderRadius={15} style={{width: '95%', height:55}}>
                             <MaterialIcons name="timer" size={24} color="black" />
                         </ThreeDButton>
                     </View>
+                    </View>
+                    
                 </View>
             )}
 
@@ -249,7 +257,7 @@ const styles = StyleSheet.create({
         justifyContent: 'flex-start',
         alignItems: 'center',
         width: '100%',
-        gap: 15
+        gap: 10
     },
     infoCard: {
         width: '100%',
