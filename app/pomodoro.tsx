@@ -1,4 +1,4 @@
-import {View, Text, StyleSheet, Image, ScrollView} from 'react-native'
+import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
 import { ThreeDButton } from './(tabs)/main';
 import Entypo from '@expo/vector-icons/Entypo';
@@ -24,7 +24,7 @@ export default function Pomodoro(){
     const user = auth.currentUser;
     const email = user?.email;
     const [open, setOpen] = useState(false);
-    const [receiver, setReceiver] = useState();
+    const [receiver, setReceiver] = useState('');
     const { 
         status, 
         timeLeft, 
@@ -44,15 +44,20 @@ export default function Pomodoro(){
     const formattedSeconds = secondsLeft.toString().padStart(2, "0");
 
     const handleInvite = () =>{
-        addDoc(collection(db, 'invitations'), {
+        if (!receiver && receiver.length > 0) return false;
+
+        const regex = /^[a-zA-Z0-9._]+@[a-zA-Z0-9._]+.[a-zA-Z0-9._]+$/
+        if(regex.test(receiver)){
+            addDoc(collection(db, 'invitations'), {
             senderEmail: email,
-            receiverEmail: '',
+            receiverEmail: receiver,
             status: 'pending',
             createdAt: Date.now(),
          });
-
+        } else{
+            console.log("error with receiver email")
+        }
     };
-    
 
 
     return(
@@ -242,7 +247,6 @@ export default function Pomodoro(){
                 </View>
             )}
             </View>
-            
         </View>
     )
 };
@@ -310,4 +314,33 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 30
     },
+    centeredView: {
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        backgroundColor: 'rgba(0,0,0,0.5)' // This dims the background!
+    },
+    modalView: {
+        margin: 20,
+        backgroundColor: "white",
+        borderRadius: 20,
+        padding: 35,
+        alignItems: "center",
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 4,
+        elevation: 5,
+        width: '85%'
+    },
+    input: {
+        height: 50,
+        margin: 12,
+        borderWidth: 1,
+        padding: 10,
+        width: '100%',
+        borderRadius: 15,
+        borderColor: '#ccc',
+        backgroundColor: '#f9f9f9'
+    }
 });
