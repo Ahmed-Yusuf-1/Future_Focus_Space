@@ -8,13 +8,16 @@ import { Ionicons } from '@expo/vector-icons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { auth } from '@/firebase/firebaseConfig';
+import {addDoc, collection} from 'firebase/firestore';
+import { db } from '@/firebase/firebaseConfig';
 
 interface Invitation {
   senderEmail: string;  
   receiverEmail: string; 
   status: 'pending' | 'accepted' | 'rejected';
   createdAt: number;  
-}
+};
+
 
 export default function Pomodoro(){
     const user = auth.currentUser;
@@ -37,6 +40,12 @@ export default function Pomodoro(){
     const formattedMinutes = minutesLeft.toString().padStart(2, "0");
     const formattedSeconds = secondsLeft.toString().padStart(2, "0");
 
+    const handleInvite = () =>{
+        addDoc(collection(db, 'invitations'), {
+            
+         });
+
+    };
     
 
 
