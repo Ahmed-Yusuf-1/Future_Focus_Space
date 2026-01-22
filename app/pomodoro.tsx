@@ -8,9 +8,12 @@ import { Ionicons } from '@expo/vector-icons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
+import { auth } from '@/firebase/firebaseConfig';
 
 
 export default function Pomodoro(){
+    const user = auth.currentUser;
+    const email = user?.email;
     const { 
         status, 
         timeLeft, 
@@ -123,7 +126,7 @@ export default function Pomodoro(){
                         <View style={{alignItems: 'center', justifyContent: 'center', width: '100%'}}>
                             <LinearGradient 
                                 colors={['#aae6e991', '#93e5f38c', '#45cce488',]}
-                                style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 15}}>
+                                style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 10}}>
                                     <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff9c', borderRadius: 20, width: '50%', height: '20%', justifyContent: 'center'}}>
                                         <MaterialCommunityIcons name="coffee" size={24} color="black" />
                                         <Text style={{fontWeight: '700', fontSize: 16}}>Break Time</Text>
@@ -173,7 +176,7 @@ export default function Pomodoro(){
                         <View style={{alignItems: 'center', justifyContent: 'center', width: '100%'}}>
                             <LinearGradient 
                                 colors={['#aae6e991', '#93e5f38c', '#45cce488',]}
-                                style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 15}}>
+                                style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 10}}>
                                     <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff9c', borderRadius: 20, width: '70%', height: '20%', justifyContent: 'center'}}>
                                         <MaterialCommunityIcons name="clock-check" size={20} color="black" />
                                         <Text style={{fontWeight: '700', fontSize: 16}}>Session Until 30 Min Break: {chosenLength === 25 ? (
