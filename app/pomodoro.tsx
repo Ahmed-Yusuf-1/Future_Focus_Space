@@ -25,6 +25,7 @@ export default function Pomodoro(){
     const email = user?.email;
     const [open, setOpen] = useState(false);
     const [receiver, setReceiver] = useState('');
+    const [error, setError] = useState('')
     const { 
         status, 
         timeLeft, 
@@ -43,19 +44,24 @@ export default function Pomodoro(){
     const formattedMinutes = minutesLeft.toString().padStart(2, "0");
     const formattedSeconds = secondsLeft.toString().padStart(2, "0");
 
-    const handleInvite = () =>{
-        if (!receiver && receiver.length > 0) return false;
+    const handleInvite = async () =>{
+        if (!receiver) return false;
 
-        const regex = /^[a-zA-Z0-9._]+@[a-zA-Z0-9._]+.[a-zA-Z0-9._]+$/
-        if(regex.test(receiver)){
-            addDoc(collection(db, 'invitations'), {
-            senderEmail: email,
-            receiverEmail: receiver,
-            status: 'pending',
-            createdAt: Date.now(),
-         });
-        } else{
-            console.log("error with receiver email")
+        const regex = /^[a-zA-Z0-9\._]+@[a-zA-Z0-9\._]+\.[a-zA-Z0-9\._]+$/
+        try{
+            if(regex.test(receiver)){
+                await addDoc(collection(db, 'invitations'), {
+                senderEmail: email,
+                receiverEmail: receiver,
+                status: 'pending',
+                createdAt: Date.now(),
+            });
+            setOpen(false)
+            setReceiver('')
+            } else
+                setError("Invalid Email")
+        } catch (err) {
+            setError(`Error ${err}`)
         }
     };
 
