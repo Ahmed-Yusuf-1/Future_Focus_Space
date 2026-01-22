@@ -7,9 +7,14 @@ import { usePomodoro } from '@/components/usePomodoro';
 import { Ionicons } from '@expo/vector-icons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import { auth } from '@/firebase/firebaseConfig';
 
+interface Invitation {
+  senderEmail: string;  
+  receiverEmail: string; 
+  status: 'pending' | 'accepted' | 'rejected';
+  createdAt: number;  
+}
 
 export default function Pomodoro(){
     const user = auth.currentUser;
