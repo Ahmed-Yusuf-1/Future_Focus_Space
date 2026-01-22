@@ -10,6 +10,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { auth } from '@/firebase/firebaseConfig';
 import {addDoc, collection} from 'firebase/firestore';
 import { db } from '@/firebase/firebaseConfig';
+import { useState } from 'react';
 
 interface Invitation {
   senderEmail: string;  
@@ -22,6 +23,8 @@ interface Invitation {
 export default function Pomodoro(){
     const user = auth.currentUser;
     const email = user?.email;
+    const [open, setOpen] = useState(false);
+    const [receiver, setReceiver] = useState();
     const { 
         status, 
         timeLeft, 
@@ -42,7 +45,10 @@ export default function Pomodoro(){
 
     const handleInvite = () =>{
         addDoc(collection(db, 'invitations'), {
-            
+            senderEmail: email,
+            receiverEmail: '',
+            status: 'pending',
+            createdAt: Date.now(),
          });
 
     };
