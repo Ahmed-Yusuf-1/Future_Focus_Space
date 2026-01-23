@@ -15,8 +15,9 @@
   "main": "lib/index.js",
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
+    "expo-server-sdk": "^4.0.0",
     "firebase-admin": "^13.6.0",
-    "firebase-functions": "^7.0.0"
+    "firebase-functions": "^7.0.3"
   },
   "devDependencies": {
     "firebase-functions-test": "^3.4.1",

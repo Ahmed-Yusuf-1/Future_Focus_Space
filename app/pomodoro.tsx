@@ -50,10 +50,10 @@ export default function Pomodoro(){
 
         const regex = /^[a-zA-Z0-9\._]+@[a-zA-Z0-9\._]+\.[a-zA-Z0-9\._]+$/
         try{
-            if(regex.test(receiver)){
+            if(regex.test(receiver.toLowerCase().trim())){
                 await addDoc(collection(db, 'invitations'), {
                 senderEmail: email,
-                receiverEmail: receiver,
+                receiverEmail: receiver.toLowerCase().trim(),
                 status: 'pending',
                 createdAt: Date.now(),
             });
@@ -293,6 +293,7 @@ export default function Pomodoro(){
                     value={receiver}
                     onChangeText={setReceiver}
                     placeholder='Enter Email of the Invitee'
+                    placeholderTextColor={'black'}
                     />
                 </View>
                 {error? <Text>{error}</Text> : null}
