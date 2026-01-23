@@ -8,9 +8,9 @@ import { Ionicons } from '@expo/vector-icons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { auth } from '@/firebase/firebaseConfig';
-import {addDoc, collection} from 'firebase/firestore';
+import {addDoc, query, collection, where, onSnapshot} from 'firebase/firestore';
 import { db } from '@/firebase/firebaseConfig';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface Invitation {
   senderEmail: string;  
@@ -25,7 +25,8 @@ export default function Pomodoro(){
     const email = user?.email;
     const [open, setOpen] = useState(false);
     const [receiver, setReceiver] = useState('');
-    const [error, setError] = useState('')
+    const [error, setError] = useState('');
+    const [Invitation, setInvitation] = useState({});
     const { 
         status, 
         timeLeft, 
@@ -64,6 +65,16 @@ export default function Pomodoro(){
             setError(`Error ${err}`)
         }
     };
+
+    useEffect(() => {
+
+        const q = query(
+        collection(db, 'invitations'),
+        where("receiverEmail",  "==", email ),
+        where("status", "==", "pending")
+    );
+    });
+    
 
 
     return(
@@ -263,14 +274,14 @@ export default function Pomodoro(){
                 <View style={styles.centeredView}>
             <View style={styles.modalView}>
                 <Text style={{fontSize: 25, fontWeight: 'bold'}}>Invite a Friend</Text>
-                <View style={{width: '90%',}}>
+                <View style={{width: '90%', backgroundColor: '#fff', borderRadius: 5, paddingHorizontal: 15, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 4}}>
                     <TextInput
                     value={receiver}
                     onChangeText={setReceiver}
                     placeholder='Enter Email of the Invitee'
-                    style={styles.textinput}
                     />
                 </View>
+                {error? <Text>{error}</Text> : null}
               
               <View style={{flexDirection: 'row', gap: 20}}>
                 <ThreeDButton title='Cancel' onPress={() => setOpen(false)} borderRadius={10}
@@ -392,8 +403,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   textinput:{
-    borderWidth: .7,
-    borderRadius: 5,
     width: '100%',
     paddingHorizontal: 15,
   }
