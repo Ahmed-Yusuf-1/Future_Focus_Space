@@ -8,7 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { auth } from '@/firebase/firebaseConfig';
-import {addDoc, query, collection, where, onSnapshot} from 'firebase/firestore';
+import {addDoc, query, collection, where, onSnapshot,} from 'firebase/firestore';
 import { db } from '@/firebase/firebaseConfig';
 import { useEffect, useState } from 'react';
 
@@ -26,7 +26,7 @@ export default function Pomodoro(){
     const [open, setOpen] = useState(false);
     const [receiver, setReceiver] = useState('');
     const [error, setError] = useState('');
-    const [Invitation, setInvitation] = useState({});
+    const [invitations, setInvitations] = useState<any>([]);
     const { 
         status, 
         timeLeft, 
@@ -67,13 +67,27 @@ export default function Pomodoro(){
     };
 
     useEffect(() => {
+        if (!user?.email) return; 
 
         const q = query(
-        collection(db, 'invitations'),
-        where("receiverEmail",  "==", email ),
-        where("status", "==", "pending")
-    );
-    });
+            collection(db, 'invitations'),
+            where("receiverEmail", "==", user.email),
+            where("status", "==", "pending")
+        );
+
+        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+            const invites: any[] = [];
+            querySnapshot.forEach((doc) => {
+                invites.push({
+                    id: doc.id,
+                    ...doc.data()
+                });
+            });
+            setInvitations(invites);
+        });
+
+        return () => unsubscribe();
+    }, [user?.email]);
     
 
 
