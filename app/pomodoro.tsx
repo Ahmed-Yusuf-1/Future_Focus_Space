@@ -1,4 +1,4 @@
-import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput} from 'react-native'
+import {View, Text, Pressable, StyleSheet, Image, ScrollView, Modal, TextInput} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
 import { ThreeDButton } from './(tabs)/main';
 import Entypo from '@expo/vector-icons/Entypo';
@@ -136,7 +136,7 @@ export default function Pomodoro(){
                     </View>
                     <View>
                         <View style={{flexDirection: 'row',alignItems: 'center'}}>
-                        <ThreeDButton title="Invite" borderRadius={15} style={{width: '95%', height:55}}>
+                        <ThreeDButton title="Invite" onPress={() => setOpen(true)} borderRadius={15} style={{width: '95%', height:55}}>
                             <MaterialCommunityIcons name="account-multiple-plus" size={24} color="black" />
                         </ThreeDButton>
                     </View>
@@ -253,6 +253,38 @@ export default function Pomodoro(){
                 </View>
             )}
             </View>
+            <Modal 
+            animationType='none'
+            transparent={true}
+            visible={open}
+            onRequestClose={() => {
+                setOpen(!open)
+            }}>
+                <View style={styles.centeredView}>
+            <View style={styles.modalView}>
+                <Text style={{fontSize: 25, fontWeight: 'bold'}}>Invite a Friend</Text>
+                <View style={{width: '90%',}}>
+                    <TextInput
+                    value={receiver}
+                    onChangeText={setReceiver}
+                    placeholder='Enter Email of the Invitee'
+                    style={styles.textinput}
+                    />
+                </View>
+              
+              <View style={{flexDirection: 'row', gap: 20}}>
+                <ThreeDButton title='Cancel' onPress={() => setOpen(false)} borderRadius={10}
+              style={{width: 100, height: 35}}/>
+                    <ThreeDButton title='Invite' onPress={handleInvite} borderRadius={10}
+              style={{width: 100, height: 35}}>
+                <MaterialCommunityIcons name="account-multiple-plus" size={24} color="black" />
+              </ThreeDButton>
+              </View>
+              
+
+            </View>
+          </View>
+        </Modal>
         </View>
     )
 };
@@ -324,20 +356,21 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
-        backgroundColor: 'rgba(0,0,0,0.5)' // This dims the background!
+        backgroundColor: 'rgba(0,0,0,0.5)'
     },
     modalView: {
         margin: 20,
-        backgroundColor: "white",
-        borderRadius: 20,
+        backgroundColor: "#e4fcfc",
+        borderRadius: 15,
         padding: 35,
+        gap: 15,
         alignItems: "center",
         shadowColor: "#000",
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.25,
         shadowRadius: 4,
         elevation: 5,
-        width: '85%'
+        width: '90%'
     },
     input: {
         height: 50,
@@ -348,5 +381,20 @@ const styles = StyleSheet.create({
         borderRadius: 15,
         borderColor: '#ccc',
         backgroundColor: '#f9f9f9'
-    }
+    },
+  textStyle: {
+    color: 'white',
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  modalText: {
+    marginBottom: 15,
+    textAlign: 'center',
+  },
+  textinput:{
+    borderWidth: .7,
+    borderRadius: 5,
+    width: '100%',
+    paddingHorizontal: 15,
+  }
 });
