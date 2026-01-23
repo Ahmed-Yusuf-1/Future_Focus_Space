@@ -24,8 +24,7 @@
       "package": "com.ahmed.focusSpace",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/images/icon.png",
       },
       "softwareKeyboardLayoutMode": "pan",
       "edgeToEdgeEnabled": true,
