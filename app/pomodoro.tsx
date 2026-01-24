@@ -32,6 +32,8 @@ export default function Pomodoro(){
     const [invitations, setInvitations] = useState<any>([]);
     const [invitationData, setInvitationData] = useState<any>(null);
     const [pendingInviteId, setPendingInviteId] = useState<any>(null);
+    const [isFriendReady, setIsFriendReady] = useState(false);
+    const [friendName, setFriendName] = useState<string | null>(null);
     const { 
         status, 
         timeLeft, 
@@ -119,12 +121,11 @@ export default function Pomodoro(){
     const inviteRef = doc(db, 'invitations', invite as string);
     
     await updateDoc(inviteRef, {
-        status: 'accepted'
+        status: 'accepted',
+        receiverName: user?.displayName || "A Friend"
     });
 
     setInvitationData(null);
-
-    startTimer();
   };
 
   useEffect(() => {
@@ -142,8 +143,8 @@ export default function Pomodoro(){
             console.log("Friend accepted! 🎉");
         
             setPendingInviteId(null)
-
-            startTimer()
+            setIsFriendReady(true)
+            setFriendName(data.receiverName)
             
         }
     });
@@ -174,13 +175,23 @@ export default function Pomodoro(){
                 <View style={styles.contentContainer}>
                     <LinearGradient 
                                 colors={['#aae6e991', '#93e5f38c', '#74ddf088',]}
-                                style={{height: '15%', width: '100%', flexDirection: 'row', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 10}}>
-                        <Text style={{fontSize: 80, fontWeight: '500'}}>{chosenLength}:00</Text>
-                        <LottieView
+                                style={{height: '15%', width: '100%', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 10}}>
+                        
+                        <View style={{ justifyContent: 'center', alignItems: 'center', flexDirection: 'row' }}>
+                            <Text style={{fontSize: 50, fontWeight: '500'}}>{chosenLength}:00</Text>
+                            <LottieView
                         source={require('../assets/animations/Loading sand clock.json')}
                         autoPlay
-                        style={{width: 60, height: 60}}
+                        style={{width: 45, height: 45}}
                         />
+                        </View>
+                        {isFriendReady && (
+                            <View style={{flexDirection: 'row', gap: 5}}>
+                            <MaterialIcons name="join-left" size={20} color="#690000" />
+                            <Text>Friend has joined the session</Text>
+                        </View>
+                        )}
+                        
                     </LinearGradient>
                      
                     <LinearGradient 
