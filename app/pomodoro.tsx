@@ -11,6 +11,7 @@ import { auth } from '@/firebase/firebaseConfig';
 import {addDoc, query, collection, where, onSnapshot,} from 'firebase/firestore';
 import { db } from '@/firebase/firebaseConfig';
 import { useEffect, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 
 interface Invitation {
   senderEmail: string;  
@@ -23,6 +24,7 @@ interface Invitation {
 export default function Pomodoro(){
     const user = auth.currentUser;
     const email = user?.email;
+    const { invite } = useLocalSearchParams();
     const [open, setOpen] = useState(false);
     const [receiver, setReceiver] = useState('');
     const [error, setError] = useState('');
@@ -53,6 +55,7 @@ export default function Pomodoro(){
             if(regex.test(receiver.toLowerCase().trim())){
                 await addDoc(collection(db, 'invitations'), {
                 senderEmail: email,
+                senderName: user?.displayName || "A Friend",
                 receiverEmail: receiver.toLowerCase().trim(),
                 status: 'pending',
                 createdAt: Date.now(),
@@ -88,6 +91,13 @@ export default function Pomodoro(){
 
         return () => unsubscribe();
     }, [user?.email]);
+
+    useEffect(() => {
+    if (invite) {
+      console.log("We arrived with an invitation ticket:", invite);
+      // This is where we will trigger the popup! 
+    }
+  }, [invite]);
     
 
 

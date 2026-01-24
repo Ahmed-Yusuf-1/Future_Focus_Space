@@ -28,7 +28,7 @@ export function usePushNotifications() {
     const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
       // 1. Grab the hidden data we sent from the Cloud Function
       const data = response.notification.request.content.data;
-      const inviteId = data.inviteId;
+      const inviteId = data.inviteId as string | undefined;
 
       console.log("User tapped notification for invite:", inviteId);
 
@@ -36,7 +36,9 @@ export function usePushNotifications() {
       // For now, let's just go to the 'invitations' screen (we'll build this next)
       // You can pass parameters like: router.push({ pathname: '/invites', params: { id: inviteId } });
       if (inviteId) {
-          router.push('../app/pomodoro'); 
+          router.push({pathname: '/pomodoro',
+                        params: {invite: inviteId}
+          }); 
       }
     });
 

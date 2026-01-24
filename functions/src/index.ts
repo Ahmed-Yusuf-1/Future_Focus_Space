@@ -100,7 +100,7 @@ export const sendInviteNotification = onDocumentCreated("invitations/{inviteId}"
     
     const inviteData = snapshot.data();
     const recipientEmail = inviteData.receiverEmail;
-    const senderEmail = inviteData.senderEmail;
+    const senderName = inviteData.senderName || inviteData.senderEmail;
 
     if (!recipientEmail) {
         logger.error("No receiver email found in invite");
@@ -135,7 +135,7 @@ export const sendInviteNotification = onDocumentCreated("invitations/{inviteId}"
         channelId: 'focus-alerts',
         priority: 'high',
         title: 'New Invitation! 📬',
-        body: `${senderEmail} wants to focus with you!`,
+        body: `${senderName} wants to focus with you!`,
         data: { inviteId: event.params.inviteId }, // We can use this later to open the specific invite
     });
 
