@@ -4,7 +4,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { onDocumentCreated } from "firebase-functions/v2/firestore"; 
 import { initializeApp } from "firebase-admin/app";                  
 import { getFirestore } from "firebase-admin/firestore";             
-import { Expo } from "expo-server-sdk";
+import { Expo, ExpoPushMessage } from "expo-server-sdk";
 
 initializeApp();
 const db = getFirestore();
@@ -128,10 +128,12 @@ export const sendInviteNotification = onDocumentCreated("invitations/{inviteId}"
     }
 
     // 4. Send the Message! 📨
-    const messages = [];
+    const messages: ExpoPushMessage[] = [];
     messages.push({
         to: pushToken,
         sound: 'default',
+        channelId: 'focus-alerts',
+        priority: 'high',
         title: 'New Invitation! 📬',
         body: `${senderEmail} wants to focus with you!`,
         data: { inviteId: event.params.inviteId }, // We can use this later to open the specific invite

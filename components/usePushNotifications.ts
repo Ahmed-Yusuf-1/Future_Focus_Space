@@ -6,6 +6,16 @@ import { Platform } from 'react-native';
 import { doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase/firebaseConfig'; 
 
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true, // Show the banner!
+    shouldPlaySound: true, // Play the sound!
+    shouldSetBadge: false,
+    shouldShowBanner: true,
+    shouldShowList: true,
+  }),
+});
+
 export function usePushNotifications() {
   
   useEffect(() => {
@@ -15,8 +25,8 @@ export function usePushNotifications() {
   async function registerForPushNotificationsAsync() {
     // 1. Setup for Android (required for notifications to work)
     if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'default',
+      await Notifications.setNotificationChannelAsync('focus-alerts', {
+        name: 'focus-alerts',
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: '#FF231F7C',
