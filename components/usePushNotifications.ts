@@ -4,7 +4,8 @@ import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { doc, setDoc } from 'firebase/firestore';
-import { auth, db } from '../firebase/firebaseConfig'; 
+import { auth, db } from '../firebase/firebaseConfig';
+import { router } from 'expo-router';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -20,6 +21,29 @@ export function usePushNotifications() {
   
   useEffect(() => {
     registerForPushNotificationsAsync();
+    // -------------------------------------------------------------
+    // 2. NEW LISTENER: Handle Taps 👆
+    // -------------------------------------------------------------
+    // This runs when the user taps a notification
+    const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
+      // 1. Grab the hidden data we sent from the Cloud Function
+      const data = response.notification.request.content.data;
+      const inviteId = data.inviteId;
+
+      console.log("User tapped notification for invite:", inviteId);
+
+      // 2. Navigate to the right place! 🗺️
+      // For now, let's just go to the 'invitations' screen (we'll build this next)
+      // You can pass parameters like: router.push({ pathname: '/invites', params: { id: inviteId } });
+      if (inviteId) {
+          router.push('../app/pomodoro'); 
+      }
+    });
+
+    // 3. Cleanup (Stop listening when the app closes)
+    return () => {
+      responseListener.remove();
+    };
   }, []);
 
   async function registerForPushNotificationsAsync() {
