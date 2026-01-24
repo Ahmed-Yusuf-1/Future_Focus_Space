@@ -1,4 +1,4 @@
-import {View, Text, Pressable, StyleSheet, Image, ScrollView, Modal, TextInput} from 'react-native'
+import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
 import { ThreeDButton } from './(tabs)/main';
 import Entypo from '@expo/vector-icons/Entypo';
@@ -11,7 +11,7 @@ import { auth } from '@/firebase/firebaseConfig';
 import {addDoc, query, collection, where, onSnapshot, updateDoc, doc} from 'firebase/firestore';
 import { db } from '@/firebase/firebaseConfig';
 import { useEffect, useState } from 'react';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { getInvitationDetails } from '@/components/getInvitationDetails';
 
 interface Invitation {
@@ -49,8 +49,6 @@ export default function Pomodoro(){
 
     const formattedMinutes = minutesLeft.toString().padStart(2, "0");
     const formattedSeconds = secondsLeft.toString().padStart(2, "0");
-
-    const router = useRouter();
 
     const handleInvite = async () =>{
         if (!receiver) return false;
@@ -125,6 +123,8 @@ export default function Pomodoro(){
     });
 
     setInvitationData(null);
+
+    startTimer();
   };
 
   useEffect(() => {
@@ -142,7 +142,8 @@ export default function Pomodoro(){
             console.log("Friend accepted! 🎉");
         
             setPendingInviteId(null)
-            router.replace('/pomodoro')
+
+            startTimer()
             
         }
     });

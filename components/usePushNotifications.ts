@@ -9,7 +9,6 @@ import { router } from 'expo-router';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true, // Show the banner!
     shouldPlaySound: true, // Play the sound!
     shouldSetBadge: false,
     shouldShowBanner: true,
