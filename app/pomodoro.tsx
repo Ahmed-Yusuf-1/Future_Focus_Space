@@ -153,6 +153,18 @@ export default function Pomodoro(){
     return () => unsubscribe();
 
 }, [pendingInviteId]);
+
+    const handleStartSession = async () =>{
+        if(!pendingInviteId) return;
+
+        const pend = doc(db, 'invitations', pendingInviteId);
+
+        await updateDoc(pend, {
+            status: 'started'
+        });
+
+        startTimer()
+    };
     
 
 
@@ -187,8 +199,8 @@ export default function Pomodoro(){
                         </View>
                         {isFriendReady && (
                             <View style={{flexDirection: 'row', gap: 5}}>
-                            <MaterialIcons name="join-left" size={20} color="#690000" />
-                            <Text>Friend has joined the session</Text>
+                            <MaterialIcons name="join-left" size={20} color="#006875" />
+                            <Text>{friendName} has joined the session</Text>
                         </View>
                         )}
                         
