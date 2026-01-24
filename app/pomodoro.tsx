@@ -8,10 +8,11 @@ import { Ionicons } from '@expo/vector-icons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { auth } from '@/firebase/firebaseConfig';
-import {addDoc, query, collection, where, onSnapshot,} from 'firebase/firestore';
+import {addDoc, query, collection, where, onSnapshot, updateDoc, doc} from 'firebase/firestore';
 import { db } from '@/firebase/firebaseConfig';
 import { useEffect, useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { getInvitationDetails } from '@/components/getInvitationDetails';
 
 interface Invitation {
   senderEmail: string;  
@@ -29,6 +30,8 @@ export default function Pomodoro(){
     const [receiver, setReceiver] = useState('');
     const [error, setError] = useState('');
     const [invitations, setInvitations] = useState<any>([]);
+    const [invitationData, setInvitationData] = useState<any>(null);
+    const [pendingInviteId, setPendingInviteId] = useState<any>(null);
     const { 
         status, 
         timeLeft, 
@@ -47,13 +50,15 @@ export default function Pomodoro(){
     const formattedMinutes = minutesLeft.toString().padStart(2, "0");
     const formattedSeconds = secondsLeft.toString().padStart(2, "0");
 
+    const router = useRouter();
+
     const handleInvite = async () =>{
         if (!receiver) return false;
 
         const regex = /^[a-zA-Z0-9\._]+@[a-zA-Z0-9\._]+\.[a-zA-Z0-9\._]+$/
         try{
             if(regex.test(receiver.toLowerCase().trim())){
-                await addDoc(collection(db, 'invitations'), {
+                const docRef = await addDoc(collection(db, 'invitations'), {
                 senderEmail: email,
                 senderName: user?.displayName || "A Friend",
                 receiverEmail: receiver.toLowerCase().trim(),
@@ -62,6 +67,8 @@ export default function Pomodoro(){
             });
             setOpen(false)
             setReceiver('')
+            console.log("Invite sent with ID:", docRef.id);
+            setPendingInviteId(docRef.id);
             } else
                 setError("Invalid Email")
         } catch (err) {
@@ -93,11 +100,57 @@ export default function Pomodoro(){
     }, [user?.email]);
 
     useEffect(() => {
-    if (invite) {
-      console.log("We arrived with an invitation ticket:", invite);
-      // This is where we will trigger the popup! 
-    }
+    const fetchInvite = async () => {
+      if (invite) {
+        // Call our helper function
+        const data = await getInvitationDetails(invite as string);
+        
+        if (data) {
+          console.log("Invitation loaded:", data);
+          setInvitationData(data); // Save it to state!
+        }
+      }
+    };
+
+    fetchInvite();
   }, [invite]);
+
+  const acceptInvitation  = async () => {
+    if (!invite) return;
+    
+    const inviteRef = doc(db, 'invitations', invite as string);
+    
+    await updateDoc(inviteRef, {
+        status: 'accepted'
+    });
+
+    setInvitationData(null);
+  };
+
+  useEffect(() => {
+    // 1. Don't listen if we aren't waiting for anyone
+    if (!pendingInviteId) return;
+
+    // 2. Set up the listener 📡
+    const inviteRef = doc(db, 'invitations', pendingInviteId);
+    
+    const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
+        const data = snapshot.data();
+
+        // 3. Check if the friend accepted
+        if (data && data.status === 'accepted') {
+            console.log("Friend accepted! 🎉");
+        
+            setPendingInviteId(null)
+            router.replace('/pomodoro')
+            
+        }
+    });
+
+    // 4. Cleanup: Stop listening if the user leaves the screen
+    return () => unsubscribe();
+
+}, [pendingInviteId]);
     
 
 
@@ -321,6 +374,39 @@ export default function Pomodoro(){
             </View>
           </View>
         </Modal>
+
+       <Modal
+  animationType="fade" // 'fade' usually looks smoother for popups
+  transparent={true}
+  visible={!!invitationData} // Converts object to boolean (true if data exists)
+  onRequestClose={() => {
+    // Required for Android back button
+    setInvitationData(null);
+  }}
+>
+  <View style={styles.centeredView}>
+    <View style={styles.modalView}>
+      <Text style={[styles.modalText, {fontSize: 22, fontWeight: 'bold'}]}>
+        Start a session with {invitationData?.senderName}?
+      </Text>
+      
+      <View style={styles.buttonContainer}>
+        <ThreeDButton 
+          title="Deny" 
+          borderRadius={15}
+          onPress={() => setInvitationData(null)} // Close modal on Deny
+          style={{ width: 120, height: 35 }}
+        />
+        <ThreeDButton 
+          title="Accept" 
+          borderRadius={15} 
+          onPress={acceptInvitation}
+          style={{ width: 120, height: 35 }}
+        />
+      </View>
+    </View>
+  </View>
+</Modal>
         </View>
     )
 };
@@ -430,5 +516,11 @@ const styles = StyleSheet.create({
   textinput:{
     width: '100%',
     paddingHorizontal: 15,
+  },
+  buttonContainer: {
+    flexDirection: 'row',
+    gap: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
   }
 });
