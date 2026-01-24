@@ -1,12 +1,13 @@
 import {router} from 'expo-router';
 import {useState} from 'react';
 import { FontAwesome } from '@expo/vector-icons';
-import {View, Text, StyleSheet, TouchableOpacity, Image, TextInput, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, ScrollView} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import {auth} from '../firebase/firebaseConfig';
+import {View, Text, StyleSheet, Image, TextInput, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, ScrollView} from 'react-native';
+import {auth, db} from '../firebase/firebaseConfig';
 import { createUserWithEmailAndPassword, updateProfile, UserCredential } from 'firebase/auth';
 import { emailregex, passwordregex } from '@/components/regex';
 import { ThreeDButton } from './(tabs)/main';
+import { doc, setDoc } from 'firebase/firestore';
+
 
 export default function SignUp(){
 
@@ -35,7 +36,17 @@ export default function SignUp(){
       try{
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
+
           await updateProfile(user, {displayName: name})
+
+          await setDoc(doc(db, "users", user.uid), {
+            uid: user.uid,
+            email: email,
+            displayName: name, 
+            createdAt: new Date(),
+            pushToken: null, 
+        });
+
         router.replace("/(tabs)/main")
       } catch(err){
         setError("Failed to sign up, perhaps you're email exist already?")
