@@ -142,7 +142,6 @@ export default function Pomodoro(){
         if (data && data.status === 'accepted') {
             console.log("Friend accepted! 🎉");
         
-            setPendingInviteId(null)
             setIsFriendReady(true)
             setFriendName(data.receiverName)
             
@@ -154,6 +153,24 @@ export default function Pomodoro(){
 
 }, [pendingInviteId]);
 
+    useEffect(() => {
+            if (!invite) return;
+
+            const inviteRef = doc(db, 'invitations', invite as string);
+
+            const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
+            const data = snapshot.data();
+
+            if (data && data.status === 'started') {
+                console.log("Session started by host! 🚀");
+                startTimer(); 
+            }
+            });
+
+            return () => unsubscribe();
+            
+        }, [invite]);
+
     const handleStartSession = async () =>{
         if(!pendingInviteId) return;
 
@@ -164,6 +181,8 @@ export default function Pomodoro(){
         });
 
         startTimer()
+        setPendingInviteId(null)
+        setIsFriendReady(false);
     };
     
 
@@ -253,7 +272,7 @@ export default function Pomodoro(){
                         </ThreeDButton>
                     </View>
                     <View style={{flexDirection: 'row',alignItems: 'center'}}>
-                        <ThreeDButton title="Start Timer" onPress={startTimer} borderRadius={15} style={{width: '95%', height:55}}>
+                        <ThreeDButton title="Start Timer" onPress={handleStartSession} borderRadius={15} style={{width: '95%', height:55}}>
                             <MaterialIcons name="timer" size={24} color="black" />
                         </ThreeDButton>
                     </View>
