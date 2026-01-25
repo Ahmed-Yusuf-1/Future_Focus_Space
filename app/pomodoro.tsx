@@ -294,11 +294,11 @@ export default function Pomodoro(){
                                 style={{height: '15%', width: '100%', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 10}}>
                         
                         <View style={{ justifyContent: 'center', alignItems: 'center', flexDirection: 'row' }}>
-                            <Text style={{fontSize: 50, fontWeight: '500'}}>{chosenLength}:00</Text>
+                            <Text style={{fontSize: 70, fontWeight: '500'}}>{chosenLength}:00</Text>
                             <LottieView
                         source={require('../assets/animations/Loading sand clock.json')}
                         autoPlay
-                        style={{width: 45, height: 45}}
+                        style={{width: 55, height: 55}}
                         />
                         </View>
                         
