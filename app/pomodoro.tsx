@@ -13,6 +13,7 @@ import { db } from '@/firebase/firebaseConfig';
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { getInvitationDetails } from '@/components/getInvitationDetails';
+import * as Notifications from 'expo-notifications';
 
 interface Invitation {
   senderEmail: string;  
@@ -42,7 +43,8 @@ export default function Pomodoro(){
         points,
         chosenLength, 
         setChosenLength, 
-        startTimer 
+        startTimer,
+        setTimeLeft
     } = usePomodoro();
     const totalDurationInput = chosenLength * 60 * 1000;
     const longbreak = 30 * 60 * 1000;
@@ -141,6 +143,8 @@ export default function Pomodoro(){
     const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
         const data = snapshot.data();
 
+        const handleStatusChange = async () => {
+
         // 3. Check if the friend accepted
         if (data && data.status === 'accepted') {
             console.log("Friend accepted! 🎉");
@@ -149,10 +153,18 @@ export default function Pomodoro(){
             
         }
         else if (data && data.status === 'left') {
-                alert(`${data.receiverName || 'Friend'} has left the session.`);
+                await Notifications.scheduleNotificationAsync({
+                    content: {
+                        title: "Session Alert",
+                        body: `${data.receiverName || 'Friend'} has left the session.`,
+                    },
+        trigger: null, // Shows immediately
+    });
                 setIsFriendReady(false);
                 setPendingInviteId(null);
             }
+        }
+        handleStatusChange();
     });
 
     // 4. Cleanup: Stop listening if the user leaves the screen
@@ -168,17 +180,35 @@ export default function Pomodoro(){
             const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
             const data = snapshot.data();
 
+            const handleStatusChange = async () => {
+            
+
             if (data && data.status === 'started') {
-                console.log("Session started by host! 🚀");
+                const secondsRemaining = (data.chosenLength * 60 * 1000) - (Date.now() - data.startTime)
+
+                setTimeLeft(secondsRemaining)
+                setChosenLength(secondsRemaining / 60 / 1000)
                 startTimer(); 
             }
             else if (data && data.status === 'left') {
-                alert(`${data.senderName || 'Host'} has left the session.`);
+                await Notifications.scheduleNotificationAsync({
+                    content: {
+                        title: "Session Alert",
+                        body: `${data.senderName || 'Host'} has left the session.`,
+                    },
+        trigger: null,
+    });
                 setHasJoined(false); 
             }
+        }
+
+        handleStatusChange();
             });
 
+           
+            
             return () => unsubscribe();
+            
             
         }, [invite]);
 
@@ -187,7 +217,9 @@ export default function Pomodoro(){
             const pend = doc(db, 'invitations', pendingInviteId);
 
         await updateDoc(pend, {
-            status: 'started'
+            status: 'started',
+            startTime: Date.now(),
+            chosenLength: chosenLength
         });
         }
         startTimer()
