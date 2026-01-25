@@ -186,9 +186,9 @@ export default function Pomodoro(){
             if (data && data.status === 'started') {
                 const secondsRemaining = (data.chosenLength * 60 * 1000) - (Date.now() - data.startTime)
 
-                setTimeLeft(secondsRemaining)
-                setChosenLength(secondsRemaining / 60 / 1000)
-                startTimer(); 
+                setChosenLength(data.chosenLength);
+                startTimer();
+                setTimeLeft(secondsRemaining);
             }
             else if (data && data.status === 'left') {
                 await Notifications.scheduleNotificationAsync({
