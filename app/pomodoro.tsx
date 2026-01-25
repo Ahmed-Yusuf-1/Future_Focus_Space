@@ -1,4 +1,4 @@
-import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput} from 'react-native'
+import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput, AppState} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
 import { ThreeDButton } from './(tabs)/main';
 import Entypo from '@expo/vector-icons/Entypo';
@@ -34,6 +34,8 @@ export default function Pomodoro(){
     const [pendingInviteId, setPendingInviteId] = useState<any>(null);
     const [isFriendReady, setIsFriendReady] = useState(false);
     const [friendName, setFriendName] = useState<string | null>(null);
+    const [hostName, sethostName] = useState<string | null>(null);
+    const [hasJoined, setHasJoined] = useState(false);
     const { 
         status, 
         timeLeft, 
@@ -108,6 +110,7 @@ export default function Pomodoro(){
         if (data) {
           console.log("Invitation loaded:", data);
           setInvitationData(data); // Save it to state!
+          sethostName(data.senderName)
         }
       }
     };
@@ -124,8 +127,8 @@ export default function Pomodoro(){
         status: 'accepted',
         receiverName: user?.displayName || "A Friend"
     });
-
     setInvitationData(null);
+    setHasJoined(true);
   };
 
   useEffect(() => {
@@ -141,11 +144,15 @@ export default function Pomodoro(){
         // 3. Check if the friend accepted
         if (data && data.status === 'accepted') {
             console.log("Friend accepted! 🎉");
-        
-            setIsFriendReady(true)
-            setFriendName(data.receiverName)
+            setIsFriendReady(true);
+            setFriendName(data.receiverName);
             
         }
+        else if (data && data.status === 'left') {
+                alert(`${data.receiverName || 'Friend'} has left the session.`);
+                setIsFriendReady(false);
+                setPendingInviteId(null);
+            }
     });
 
     // 4. Cleanup: Stop listening if the user leaves the screen
@@ -165,6 +172,10 @@ export default function Pomodoro(){
                 console.log("Session started by host! 🚀");
                 startTimer(); 
             }
+            else if (data && data.status === 'left') {
+                alert(`${data.senderName || 'Host'} has left the session.`);
+                setHasJoined(false); 
+            }
             });
 
             return () => unsubscribe();
@@ -172,19 +183,49 @@ export default function Pomodoro(){
         }, [invite]);
 
     const handleStartSession = async () =>{
-        if(!pendingInviteId) return;
-
-        const pend = doc(db, 'invitations', pendingInviteId);
+        if(pendingInviteId){
+            const pend = doc(db, 'invitations', pendingInviteId);
 
         await updateDoc(pend, {
             status: 'started'
         });
-
+        }
         startTimer()
         setPendingInviteId(null)
-        setIsFriendReady(false);
     };
     
+    useEffect(() => {
+        const subscription = AppState.addEventListener('change', async (nextAppState) => {
+            
+            // Check if the app is going to background (minimized/closed)
+            if (nextAppState.match(/inactive|background/)) {
+                console.log("User left the app! Cleaning up...");
+
+                // 1. Immediately hide the UI text for the user leaving
+                setIsFriendReady(false);
+                setHasJoined(false);
+
+                // 2. Determine which ID to use (Are we the Host or the Guest?)
+                const currentInviteId = pendingInviteId || (typeof invite === 'string' ? invite : null);
+
+                // 3. Notify the other person by updating Firestore
+                if (currentInviteId) {
+                    try {
+                        const inviteRef = doc(db, 'invitations', currentInviteId);
+                        await updateDoc(inviteRef, {
+                            status: 'left' // <--- New signal we are sending
+                        });
+                    } catch (e) {
+                        console.error("Error updating status:", e);
+                    }
+                }
+            }
+        });
+
+        return () => {
+            subscription.remove();
+        };
+    }, [pendingInviteId, invite]);
 
 
     return(
@@ -198,6 +239,18 @@ export default function Pomodoro(){
 
                                     <Text style={{fontSize: 30, fontWeight: 'bold'}}>Pomodoro Timer</Text>
                                     <Text style={{fontSize: 17}}>Stay focused, stay productive</Text>
+                                    {isFriendReady && (
+                            <View style={{flexDirection: 'row', gap: 5}}>
+                            <MaterialIcons name="join-left" size={20} color="#006875" />
+                            <Text>{friendName} has joined the session</Text>
+                        </View>
+                        )}
+                        {hasJoined && (
+                            <View style={{flexDirection: 'row', gap: 5}}>
+                            <MaterialIcons name="join-right" size={20} color="#006875" />
+                            <Text>You've joined {hostName}'s session</Text>
+                        </View>
+                        )}
                                 </LinearGradient>
                
 
@@ -216,12 +269,7 @@ export default function Pomodoro(){
                         style={{width: 45, height: 45}}
                         />
                         </View>
-                        {isFriendReady && (
-                            <View style={{flexDirection: 'row', gap: 5}}>
-                            <MaterialIcons name="join-left" size={20} color="#006875" />
-                            <Text>{friendName} has joined the session</Text>
-                        </View>
-                        )}
+                        
                         
                     </LinearGradient>
                      
@@ -430,7 +478,7 @@ export default function Pomodoro(){
   <View style={styles.centeredView}>
     <View style={styles.modalView}>
       <Text style={[styles.modalText, {fontSize: 22, fontWeight: 'bold'}]}>
-        Start a session with {invitationData?.senderName}?
+        Start a session with {hostName}?
       </Text>
       
       <View style={styles.buttonContainer}>
