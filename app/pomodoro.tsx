@@ -8,7 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { auth } from '@/firebase/firebaseConfig';
-import {addDoc, query, collection, where, onSnapshot, updateDoc, doc} from 'firebase/firestore';
+import {addDoc, getDoc, query, collection, where, onSnapshot, updateDoc, doc} from 'firebase/firestore';
 import { db } from '@/firebase/firebaseConfig';
 import { useEffect, useState, useRef } from 'react';
 import { useLocalSearchParams } from 'expo-router';
@@ -23,12 +23,22 @@ interface Invitation {
   createdAt: number;  
 };
 
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldPlaySound: true, // 🔊 Play sound
+    shouldSetBadge: false,
+    shouldShowBanner: true,
+    shouldShowList: true,
+  }),
+});
+
 
 export default function Pomodoro(){
     const user = auth.currentUser;
     const email = user?.email;
     const lastStatus = useRef<string | null>(null);
-    const { invite } = useLocalSearchParams();
+    const params = useLocalSearchParams();
+    const [currentInviteId, setCurrentInviteId] = useState(params.invite || null);
     const [open, setOpen] = useState(false);
     const [receiver, setReceiver] = useState('');
     const [error, setError] = useState('');
@@ -107,9 +117,9 @@ export default function Pomodoro(){
 
     useEffect(() => {
     const fetchInvite = async () => {
-      if (invite) {
+      if (currentInviteId) {
         // Call our helper function
-        const data = await getInvitationDetails(invite as string);
+        const data = await getInvitationDetails(currentInviteId as string);
         
         if (data) {
           console.log("Invitation loaded:", data);
@@ -120,17 +130,19 @@ export default function Pomodoro(){
     };
 
     fetchInvite();
-  }, [invite]);
+  }, [currentInviteId]);
 
   const acceptInvitation  = async () => {
-    if (!invite) return;
+    if (!currentInviteId) return;
     
-    const inviteRef = doc(db, 'invitations', invite as string);
+    const inviteRef = doc(db, 'invitations', currentInviteId as string);
     
     await updateDoc(inviteRef, {
         status: 'accepted',
         receiverName: user?.displayName || "A Friend"
     });
+    await AsyncStorage.setItem('activeSessionId', currentInviteId as string);
+    await AsyncStorage.setItem('userRole', 'guest');
     setInvitationData(null);
     setHasJoined(true);
   };
@@ -199,9 +211,9 @@ export default function Pomodoro(){
 
     useEffect(() => {
         // 1. Check if we have an ID (from URL or restored from Storage)
-        if (!invite) return;
+        if (!currentInviteId) return;
 
-        const inviteRef = doc(db, 'invitations', invite as string);
+        const inviteRef = doc(db, 'invitations', currentInviteId as string);
 
         const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
             const data = snapshot.data();
@@ -269,17 +281,21 @@ export default function Pomodoro(){
 
         return () => unsubscribe();
         
-    }, [invite]);
+    }, [currentInviteId]);
 
     const handleStartSession = async () =>{
         if(pendingInviteId){
             const pend = doc(db, 'invitations', pendingInviteId);
 
+
+        
         await updateDoc(pend, {
             status: 'started',
             startTime: Date.now(),
             chosenLength: chosenLength
         });
+        await AsyncStorage.setItem('activeSessionId', pendingInviteId);
+        await AsyncStorage.setItem('userRole', 'host');
         }
         startTimer()
         setIsFriendReady(false);
@@ -298,10 +314,10 @@ export default function Pomodoro(){
                 setHasJoined(false);
 
                 // Signal to Firestore
-                const currentInviteId = pendingInviteId || (typeof invite === 'string' ? invite : null);
-                if (currentInviteId) {
+                const InviteId = pendingInviteId || (typeof currentInviteId === 'string' ? currentInviteId : null);
+                if (InviteId) {
                     try {
-                        const inviteRef = doc(db, 'invitations', currentInviteId);
+                        const inviteRef = doc(db, 'invitations', InviteId);
                         await updateDoc(inviteRef, { status: 'paused' });
                     } catch (e) {
                         console.error("Error updating status:", e);
@@ -318,13 +334,13 @@ export default function Pomodoro(){
                 if (savedStr) {
                     const savedTimestamp = Number(savedStr);
                     const diff = Date.now() - savedTimestamp;
-                    const currentInviteId = pendingInviteId || (typeof invite === 'string' ? invite : null);
+                    const InviteId = pendingInviteId || (typeof currentInviteId === 'string' ? currentInviteId : null);
 
                     // If gone > 2 minutes (120000ms)
                     if (diff > 120000) {
                         console.log("Session expired.");
-                        if (currentInviteId) {
-                             const inviteRef = doc(db, 'invitations', currentInviteId);
+                        if (InviteId) {
+                             const inviteRef = doc(db, 'invitations', InviteId);
                              await updateDoc(inviteRef, { status: 'left' });
                         }
                         setPendingInviteId(null);
@@ -332,15 +348,15 @@ export default function Pomodoro(){
                         
                     } else {
                         console.log("Resuming session.");
-                        if (currentInviteId) {
-                            const inviteRef = doc(db, 'invitations', currentInviteId);
+                        if (InviteId) {
+                            const inviteRef = doc(db, 'invitations', InviteId);
                             // Set status back to 'started' so friend knows we are back
                             await updateDoc(inviteRef, { status: 'started' }); 
                         }
                         
                         // Restore local UI
                          if (pendingInviteId) setIsFriendReady(true);
-                         if (invite) setHasJoined(true);
+                         if (currentInviteId) setHasJoined(true);
                     }
                     
                     await AsyncStorage.removeItem('pauseTimeStamp');
@@ -349,7 +365,64 @@ export default function Pomodoro(){
         });
 
         return () => subscription.remove();
-    }, [pendingInviteId, invite]);
+    }, [pendingInviteId, currentInviteId]);
+
+    // Add this new useEffect near the others
+    useEffect(() => {
+        const resurrectSession = async () => {
+            try {
+                // 1. Check if we have a saved session ID
+                const savedSessionId = await AsyncStorage.getItem('activeSessionId');
+                const savedRole = await AsyncStorage.getItem('userRole');
+
+                if (savedSessionId) {
+                    console.log("Found a saved session! Attempting resurrection... 🧟");
+                    
+                    // 2. Check the database to see if it's still valid
+                    const sessionRef = doc(db, 'invitations', savedSessionId);
+                    // We use getDoc here because we just want a one-time check before subscribing
+                    // (You'll need to import getDoc from firebase/firestore)
+                    const snapshot = await getDoc(sessionRef); 
+
+                    if (snapshot.exists()) {
+                        const data = snapshot.data();
+
+                        // 3. Only restore if the session is NOT over
+                        if (data.status !== 'left' && data.status !== 'rejected') {
+                            
+                            // Restore State based on Role
+                            if (savedRole === 'host') {
+                                setPendingInviteId(savedSessionId);
+                                setIsFriendReady(true); // Assuming they are connected
+                                setCurrentInviteId(savedSessionId);
+                            } else {
+                                // We are the Guest
+                                // If you are using expo-router query params, you might need to 
+                                // manually set the 'invite' param or just use a state variable.
+                                // Since 'invite' comes from useLocalSearchParams, we can't 'set' it directly.
+                                // Instead, we might need a local state override or rely on setHasJoined.
+                                setHasJoined(true);
+                                
+                                // Vital: If 'invite' is null (because of app restart), 
+                                // your other listeners won't fire. You might need a state variable 
+                                // like 'activeInviteId' that takes priority over the URL param.
+                            }
+                            
+                            console.log("Session resurrected successfully!");
+                        } else {
+                            // Session is dead/finished. Clean up storage.
+                            await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error("Failed to resurrect session:", error);
+            }
+        };
+
+        
+        resurrectSession();
+    }, []);
 
 
     return(
