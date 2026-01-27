@@ -136,15 +136,16 @@ export default function Pomodoro(){
   };
 
   useEffect(() => {
-        if (!pendingInviteId) return;
+    // 1. Don't listen if we aren't waiting for anyone
+    if (!pendingInviteId) return;
 
-        const inviteRef = doc(db, 'invitations', pendingInviteId);
-        
-        const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
-            const data = snapshot.data();
-            
-            // 🛑 1. Check for Rejoin
-            if (lastStatus.current === 'paused' && data?.status === 'started') {
+    // 2. Set up the listener 📡
+    const inviteRef = doc(db, 'invitations', pendingInviteId);
+    
+    const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
+        const data = snapshot.data();
+
+        if (lastStatus.current === 'paused' && data?.status === 'started') {
                  Notifications.scheduleNotificationAsync({
                     content: {
                         title: "Friend Returned",
@@ -155,28 +156,49 @@ export default function Pomodoro(){
                 setIsFriendReady(true); // Bring back the "Joined" text
             }
 
-            // 💾 2. Update our history tracker
             if (data?.status) lastStatus.current = data.status;
 
-            const handleStatusChange = async () => {
-                if (data && data.status === 'accepted') {
-                     // ... existing code ...
-                } 
-                else if (data && data.status === 'paused') {
-                     // ... existing paused notification code ...
-                }
-                else if (data && data.status === 'left') {
-                     // ... existing left code ...
-                }
-            };
-            handleStatusChange();
-        });
+        const handleStatusChange = async () => {
 
-        return () => unsubscribe();
+        // 3. Check if the friend accepted
+        if (data && data.status === 'accepted') {
+            console.log("Friend accepted! 🎉");
+            setIsFriendReady(true);
+            setFriendName(data.receiverName);
+            
+        }
+        else if (data && data.status === 'left') {
+                await Notifications.scheduleNotificationAsync({
+                    content: {
+                        title: "Session Alert",
+                        body: `${data.receiverName || 'Friend'} has left the session.`,
+                    },
+        trigger: null, // Shows immediately
+    });
+                setIsFriendReady(false);
+                setPendingInviteId(null);
+            }
+            else if (data && data.status === 'paused') {
+    await Notifications.scheduleNotificationAsync({
+        content: {
+            title: "Session Paused",
+            body: `${data.receiverName || 'Friend'} stepped away. Session will end in 2 min.`,
+        },
+        trigger: null,
+    });
+    setIsFriendReady(false); // Hide the "Ready" text while they are gone
+}
+        }
+        handleStatusChange();
+    });
 
-    }, [pendingInviteId]);
+    // 4. Cleanup: Stop listening if the user leaves the screen
+    return () => unsubscribe();
+
+}, [pendingInviteId]);
 
     useEffect(() => {
+        // 1. Check if we have an ID (from URL or restored from Storage)
         if (!invite) return;
 
         const inviteRef = doc(db, 'invitations', invite as string);
@@ -184,7 +206,7 @@ export default function Pomodoro(){
         const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
             const data = snapshot.data();
 
-            // 🛑 1. Check for Rejoin
+            // 🔔 Rejoin Notification
             if (lastStatus.current === 'paused' && data?.status === 'started') {
                  Notifications.scheduleNotificationAsync({
                     content: {
@@ -193,23 +215,55 @@ export default function Pomodoro(){
                     },
                     trigger: null,
                 });
-                setHasJoined(true); // Bring back the "Joined" text
+                setHasJoined(true); 
             }
 
-            // 💾 2. Update our history tracker
+            // 💾 Update history
             if (data?.status) lastStatus.current = data.status;
 
             const handleStatusChange = async () => {
                 if (data && data.status === 'started') {
-                    // ... existing start/timer logic ...
+                    
+                    // 🛡️ CRITICAL FIX: Ensure BOTH values exist before doing math
+                    if (!data.startTime || !data.chosenLength) {
+                        console.log("Waiting for host to set time details...");
+                        return; 
+                    }
+
+                    const secondsRemaining = (data.chosenLength * 60 * 1000) - (Date.now() - data.startTime);
+
+                    // 1. Set the total session length (e.g. 50m)
+                    setChosenLength(data.chosenLength);
+                    
+                    // 2. Start the timer logic
+                    startTimer();
+                    
+                    // 3. Override with the exact calculated time
+                    setTimeLeft(secondsRemaining);
                 }
                 else if (data && data.status === 'paused') {
-                    // ... existing paused notification code ...
+                    await Notifications.scheduleNotificationAsync({
+                        content: {
+                            title: "Session Paused",
+                            body: `${data.senderName || 'Host'} stepped away. Session will end in 2 min.`,
+                        },
+                        trigger: null,
+                    });
+                    setHasJoined(false);
                 }
                 else if (data && data.status === 'left') {
-                    // ... existing left code ...
+                    await Notifications.scheduleNotificationAsync({
+                        content: {
+                            title: "Session Alert",
+                            body: `${data.senderName || 'Host'} has left the session.`,
+                        },
+                        trigger: null,
+                    });
+                    setHasJoined(false); 
+                    // Optional: stop timer here if desired
                 }
-            }
+            };
+
             handleStatusChange();
         });
 
