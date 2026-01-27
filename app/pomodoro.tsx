@@ -10,7 +10,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { auth } from '@/firebase/firebaseConfig';
 import {addDoc, query, collection, where, onSnapshot, updateDoc, doc} from 'firebase/firestore';
 import { db } from '@/firebase/firebaseConfig';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { getInvitationDetails } from '@/components/getInvitationDetails';
 import * as Notifications from 'expo-notifications';
@@ -27,6 +27,7 @@ interface Invitation {
 export default function Pomodoro(){
     const user = auth.currentUser;
     const email = user?.email;
+    const lastStatus = useRef<string | null>(null);
     const { invite } = useLocalSearchParams();
     const [open, setOpen] = useState(false);
     const [receiver, setReceiver] = useState('');
@@ -135,105 +136,86 @@ export default function Pomodoro(){
   };
 
   useEffect(() => {
-    // 1. Don't listen if we aren't waiting for anyone
-    if (!pendingInviteId) return;
+        if (!pendingInviteId) return;
 
-    // 2. Set up the listener 📡
-    const inviteRef = doc(db, 'invitations', pendingInviteId);
-    
-    const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
-        const data = snapshot.data();
-
-        const handleStatusChange = async () => {
-
-        // 3. Check if the friend accepted
-        if (data && data.status === 'accepted') {
-            console.log("Friend accepted! 🎉");
-            setIsFriendReady(true);
-            setFriendName(data.receiverName);
-            
-        }
-        else if (data && data.status === 'left') {
-                await Notifications.scheduleNotificationAsync({
-                    content: {
-                        title: "Session Alert",
-                        body: `${data.receiverName || 'Friend'} has left the session.`,
-                    },
-        trigger: null, // Shows immediately
-    });
-                setIsFriendReady(false);
-                setPendingInviteId(null);
-            }
-            else if (data && data.status === 'paused') {
-    await Notifications.scheduleNotificationAsync({
-        content: {
-            title: "Session Paused",
-            body: `${data.receiverName || 'Friend'} stepped away. Session will end in 2 min.`,
-        },
-        trigger: null,
-    });
-    setIsFriendReady(false); // Hide the "Ready" text while they are gone
-}
-        }
-        handleStatusChange();
-    });
-
-    // 4. Cleanup: Stop listening if the user leaves the screen
-    return () => unsubscribe();
-
-}, [pendingInviteId]);
-
-    useEffect(() => {
-            if (!invite) return;
-
-            const inviteRef = doc(db, 'invitations', invite as string);
-
-            const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
+        const inviteRef = doc(db, 'invitations', pendingInviteId);
+        
+        const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
             const data = snapshot.data();
-
-            const handleStatusChange = async () => {
             
-
-            if (data && data.status === 'started') {
-                const secondsRemaining = (data.chosenLength * 60 * 1000) - (Date.now() - data.startTime)
-
-                setChosenLength(data.chosenLength);
-                startTimer();
-                setTimeLeft(secondsRemaining);
-            }
-            else if (data && data.status === 'left') {
-                await Notifications.scheduleNotificationAsync({
+            // 🛑 1. Check for Rejoin
+            if (lastStatus.current === 'paused' && data?.status === 'started') {
+                 Notifications.scheduleNotificationAsync({
                     content: {
-                        title: "Session Alert",
-                        body: `${data.senderName || 'Host'} has left the session.`,
-                    },
-        trigger: null,
-    });
-                setHasJoined(false); 
-            }
-            // ... existing checks for 'started' and 'left'
-            else if (data && data.status === 'paused') {
-                await Notifications.scheduleNotificationAsync({
-                    content: {
-                        title: "Session Paused",
-                        body: `${data.senderName || 'Host'} stepped away. Session will end in 2 min.`,
+                        title: "Friend Returned",
+                        body: `${data.receiverName || 'Friend'} has rejoined the session!`,
                     },
                     trigger: null,
                 });
-                setHasJoined(false);
+                setIsFriendReady(true); // Bring back the "Joined" text
             }
-            
-        }
 
-        handleStatusChange();
-            });
+            // 💾 2. Update our history tracker
+            if (data?.status) lastStatus.current = data.status;
 
-           
-            
-            return () => unsubscribe();
-            
-            
-        }, [invite]);
+            const handleStatusChange = async () => {
+                if (data && data.status === 'accepted') {
+                     // ... existing code ...
+                } 
+                else if (data && data.status === 'paused') {
+                     // ... existing paused notification code ...
+                }
+                else if (data && data.status === 'left') {
+                     // ... existing left code ...
+                }
+            };
+            handleStatusChange();
+        });
+
+        return () => unsubscribe();
+
+    }, [pendingInviteId]);
+
+    useEffect(() => {
+        if (!invite) return;
+
+        const inviteRef = doc(db, 'invitations', invite as string);
+
+        const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
+            const data = snapshot.data();
+
+            // 🛑 1. Check for Rejoin
+            if (lastStatus.current === 'paused' && data?.status === 'started') {
+                 Notifications.scheduleNotificationAsync({
+                    content: {
+                        title: "Host Returned",
+                        body: `${data.senderName || 'Host'} has rejoined the session!`,
+                    },
+                    trigger: null,
+                });
+                setHasJoined(true); // Bring back the "Joined" text
+            }
+
+            // 💾 2. Update our history tracker
+            if (data?.status) lastStatus.current = data.status;
+
+            const handleStatusChange = async () => {
+                if (data && data.status === 'started') {
+                    // ... existing start/timer logic ...
+                }
+                else if (data && data.status === 'paused') {
+                    // ... existing paused notification code ...
+                }
+                else if (data && data.status === 'left') {
+                    // ... existing left code ...
+                }
+            }
+            handleStatusChange();
+        });
+
+        return () => unsubscribe();
+        
+    }, [invite]);
 
     const handleStartSession = async () =>{
         if(pendingInviteId){
