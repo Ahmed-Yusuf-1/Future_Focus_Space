@@ -164,6 +164,16 @@ export default function Pomodoro(){
                 setIsFriendReady(false);
                 setPendingInviteId(null);
             }
+            else if (data && data.status === 'paused') {
+    await Notifications.scheduleNotificationAsync({
+        content: {
+            title: "Session Paused",
+            body: `${data.receiverName || 'Friend'} stepped away. Session will end in 2 min.`,
+        },
+        trigger: null,
+    });
+    setIsFriendReady(false); // Hide the "Ready" text while they are gone
+}
         }
         handleStatusChange();
     });
@@ -201,6 +211,18 @@ export default function Pomodoro(){
     });
                 setHasJoined(false); 
             }
+            // ... existing checks for 'started' and 'left'
+            else if (data && data.status === 'paused') {
+                await Notifications.scheduleNotificationAsync({
+                    content: {
+                        title: "Session Paused",
+                        body: `${data.senderName || 'Host'} stepped away. Session will end in 2 min.`,
+                    },
+                    trigger: null,
+                });
+                setHasJoined(false);
+            }
+            
         }
 
         handleStatusChange();
@@ -230,48 +252,31 @@ export default function Pomodoro(){
     useEffect(() => {
         const subscription = AppState.addEventListener('change', async (nextAppState) => {
             
-            // Check if the app is going to background (minimized/closed)
-            if (nextAppState.match(/background/)) {
-                console.log("User left the app! Cleaning up...");
-                AsyncStorage.setItem('pauseTimeStamp', Date.now().toString())
-                
+            // 🛑 CASE 1: Going to Background (Pause)
+            if (nextAppState.match(/inactive|background/)) {
+                console.log("User paused the app.");
+                await AsyncStorage.setItem('pauseTimeStamp', Date.now().toString());
 
-                // 1. Immediately hide the UI text for the user leaving
+                // UI Cleanup
                 setIsFriendReady(false);
                 setHasJoined(false);
 
-                // 2. Determine which ID to use (Are we the Host or the Guest?)
+                // Signal to Firestore
                 const currentInviteId = pendingInviteId || (typeof invite === 'string' ? invite : null);
-
-                // 3. Notify the other person by updating Firestore
                 if (currentInviteId) {
                     try {
                         const inviteRef = doc(db, 'invitations', currentInviteId);
-                        await updateDoc(inviteRef, {
-                            status: 'paused' 
-                        });
-                        await Notifications.scheduleNotificationAsync({
-                    content: {
-                        title: "Session Alert",
-                        body: `${friendName} has left the session.`,
-                    },
-        trigger: null,
-    });
+                        await updateDoc(inviteRef, { status: 'paused' });
                     } catch (e) {
                         console.error("Error updating status:", e);
                     }
                 }
-            }
-
-            const savedstr = await AsyncStorage.getItem('pauseTimeStamp');
-            const savedTimestamp = Number(savedstr)
-            const diff = Date.now() - savedTimestamp;
-            if (diff > 120000){
-
-            } else if (nextAppState === 'active') {
+            } 
+            
+            // 🟢 CASE 2: Coming Back (Resume)
+            else if (nextAppState === 'active') {
                 console.log("User is back!");
 
-                // 1. Get the time we saved when we left
                 const savedStr = await AsyncStorage.getItem('pauseTimeStamp');
                 
                 if (savedStr) {
@@ -279,47 +284,35 @@ export default function Pomodoro(){
                     const diff = Date.now() - savedTimestamp;
                     const currentInviteId = pendingInviteId || (typeof invite === 'string' ? invite : null);
 
-                    // 2. Check if it has been MORE than 2 minutes (120,000 ms)
+                    // If gone > 2 minutes (120000ms)
                     if (diff > 120000) {
-                        console.log("Too late! Session expired.");
-                        // Logic: Officially kill the session
-                         if (currentInviteId) {
+                        console.log("Session expired.");
+                        if (currentInviteId) {
                              const inviteRef = doc(db, 'invitations', currentInviteId);
                              await updateDoc(inviteRef, { status: 'left' });
-                         }
+                        }
                         setPendingInviteId(null);
+                        setInvitationData(null); // Clear guest data too if needed
                         
                     } else {
-                        console.log("Just in time! Resuming session.");
-                        // Logic: Restore the session
+                        console.log("Resuming session.");
                         if (currentInviteId) {
                             const inviteRef = doc(db, 'invitations', currentInviteId);
-                            // Set status back to 'started' so the friend knows we returned
+                            // Set status back to 'started' so friend knows we are back
                             await updateDoc(inviteRef, { status: 'started' }); 
-                            await Notifications.scheduleNotificationAsync({
-                    content: {
-                        title: "Session Alert",
-                        body: `${friendName} has left the session.`,
-                    },
-        trigger: null,
-    });
                         }
                         
-                        // We also need to restore the text on our own screen
-                        // (You might need logic here to check if you are Host or Guest to show the right text)
-                         if (pendingInviteId) setIsFriendReady(true); // If we are Host
-                         if (invite) setHasJoined(true); // If we are Guest
+                        // Restore local UI
+                         if (pendingInviteId) setIsFriendReady(true);
+                         if (invite) setHasJoined(true);
                     }
                     
-                    // Cleanup: remove the timestamp so it doesn't trigger again
                     await AsyncStorage.removeItem('pauseTimeStamp');
                 }
             }
         });
 
-        return () => {
-            subscription.remove();
-        };
+        return () => subscription.remove();
     }, [pendingInviteId, invite]);
 
 
