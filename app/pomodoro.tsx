@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { getInvitationDetails } from '@/components/getInvitationDetails';
 import * as Notifications from 'expo-notifications';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 interface Invitation {
   senderEmail: string;  
@@ -230,8 +231,10 @@ export default function Pomodoro(){
         const subscription = AppState.addEventListener('change', async (nextAppState) => {
             
             // Check if the app is going to background (minimized/closed)
-            if (nextAppState.match(/inactive|background/)) {
+            if (nextAppState.match(/background/)) {
                 console.log("User left the app! Cleaning up...");
+                AsyncStorage.setItem('pauseTimeStamp', Date.now().toString())
+                
 
                 // 1. Immediately hide the UI text for the user leaving
                 setIsFriendReady(false);
@@ -245,7 +248,7 @@ export default function Pomodoro(){
                     try {
                         const inviteRef = doc(db, 'invitations', currentInviteId);
                         await updateDoc(inviteRef, {
-                            status: 'left' // <--- New signal we are sending
+                            status: 'paused' // <--- New signal we are sending
                         });
                     } catch (e) {
                         console.error("Error updating status:", e);
