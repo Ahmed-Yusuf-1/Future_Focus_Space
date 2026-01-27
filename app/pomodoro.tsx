@@ -121,10 +121,10 @@ export default function Pomodoro(){
         // Call our helper function
         const data = await getInvitationDetails(currentInviteId as string);
         
-        if (data) {
+        if (data?.receiverEmail === user?.email) {
           console.log("Invitation loaded:", data);
           setInvitationData(data); // Save it to state!
-          sethostName(data.senderName)
+          sethostName(data?.senderName)
         }
       }
     };
@@ -157,6 +157,7 @@ export default function Pomodoro(){
     const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
         const data = snapshot.data();
 
+        if (lastStatus.current === 'paused' && data?.status === 'started') {
         if (data?.pausedBy !== user?.email) {
                  Notifications.scheduleNotificationAsync({
                     content: {
@@ -165,8 +166,10 @@ export default function Pomodoro(){
                     },
                     trigger: null,
                 });
-                setIsFriendReady(true); // Bring back the "Joined" text
+                if (pendingInviteId) setIsFriendReady(true);
+                if (currentInviteId) setHasJoined(true);
             }
+        }
 
             if (data?.status) lastStatus.current = data.status;
 
@@ -218,7 +221,7 @@ export default function Pomodoro(){
         const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
             const data = snapshot.data();
 
-            // 🔔 Rejoin Notification
+            if (lastStatus.current === 'paused' && data?.status === 'started') {
             if (data?.pausedBy !== user?.email) {
                  Notifications.scheduleNotificationAsync({
                     content: {
@@ -227,8 +230,10 @@ export default function Pomodoro(){
                     },
                     trigger: null,
                 });
-                setHasJoined(true); 
+                if (pendingInviteId) setIsFriendReady(true);
+                if (currentInviteId) setHasJoined(true);
             }
+        }
 
             // 💾 Update history
             if (data?.status) lastStatus.current = data.status;
@@ -402,6 +407,7 @@ export default function Pomodoro(){
                                 // Since 'invite' comes from useLocalSearchParams, we can't 'set' it directly.
                                 // Instead, we might need a local state override or rely on setHasJoined.
                                 setHasJoined(true);
+                                setCurrentInviteId(savedSessionId);
                                 
                                 // Vital: If 'invite' is null (because of app restart), 
                                 // your other listeners won't fire. You might need a state variable 
