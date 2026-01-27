@@ -223,7 +223,7 @@ export default function Pomodoro(){
         });
         }
         startTimer()
-        setPendingInviteId(null)
+        setIsFriendReady(false);
     };
     
     useEffect(() => {
@@ -280,7 +280,7 @@ export default function Pomodoro(){
                         {hasJoined && (
                             <View style={{flexDirection: 'row', gap: 5}}>
                             <MaterialIcons name="join-right" size={20} color="#006875" />
-                            <Text>You've joined {hostName}'s session</Text>
+                            <Text>You've joined the session with {hostName}</Text>
                         </View>
                         )}
                                 </LinearGradient>
