@@ -296,6 +296,13 @@ export default function Pomodoro(){
                             const inviteRef = doc(db, 'invitations', currentInviteId);
                             // Set status back to 'started' so the friend knows we returned
                             await updateDoc(inviteRef, { status: 'started' }); 
+                            await Notifications.scheduleNotificationAsync({
+                    content: {
+                        title: "Session Alert",
+                        body: `${friendName} has left the session.`,
+                    },
+        trigger: null,
+    });
                         }
                         
                         // We also need to restore the text on our own screen
