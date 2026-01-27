@@ -248,11 +248,64 @@ export default function Pomodoro(){
                     try {
                         const inviteRef = doc(db, 'invitations', currentInviteId);
                         await updateDoc(inviteRef, {
-                            status: 'paused' // <--- New signal we are sending
+                            status: 'paused' 
                         });
+                        await Notifications.scheduleNotificationAsync({
+                    content: {
+                        title: "Session Alert",
+                        body: `${friendName} has left the session.`,
+                    },
+        trigger: null,
+    });
                     } catch (e) {
                         console.error("Error updating status:", e);
                     }
+                }
+            }
+
+            const savedstr = await AsyncStorage.getItem('pauseTimeStamp');
+            const savedTimestamp = Number(savedstr)
+            const diff = Date.now() - savedTimestamp;
+            if (diff > 120000){
+
+            } else if (nextAppState === 'active') {
+                console.log("User is back!");
+
+                // 1. Get the time we saved when we left
+                const savedStr = await AsyncStorage.getItem('pauseTimeStamp');
+                
+                if (savedStr) {
+                    const savedTimestamp = Number(savedStr);
+                    const diff = Date.now() - savedTimestamp;
+                    const currentInviteId = pendingInviteId || (typeof invite === 'string' ? invite : null);
+
+                    // 2. Check if it has been MORE than 2 minutes (120,000 ms)
+                    if (diff > 120000) {
+                        console.log("Too late! Session expired.");
+                        // Logic: Officially kill the session
+                         if (currentInviteId) {
+                             const inviteRef = doc(db, 'invitations', currentInviteId);
+                             await updateDoc(inviteRef, { status: 'left' });
+                         }
+                        setPendingInviteId(null);
+                        
+                    } else {
+                        console.log("Just in time! Resuming session.");
+                        // Logic: Restore the session
+                        if (currentInviteId) {
+                            const inviteRef = doc(db, 'invitations', currentInviteId);
+                            // Set status back to 'started' so the friend knows we returned
+                            await updateDoc(inviteRef, { status: 'started' }); 
+                        }
+                        
+                        // We also need to restore the text on our own screen
+                        // (You might need logic here to check if you are Host or Guest to show the right text)
+                         if (pendingInviteId) setIsFriendReady(true); // If we are Host
+                         if (invite) setHasJoined(true); // If we are Guest
+                    }
+                    
+                    // Cleanup: remove the timestamp so it doesn't trigger again
+                    await AsyncStorage.removeItem('pauseTimeStamp');
                 }
             }
         });
