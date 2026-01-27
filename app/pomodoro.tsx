@@ -157,11 +157,11 @@ export default function Pomodoro(){
     const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
         const data = snapshot.data();
 
-        if (lastStatus.current === 'paused' && data?.status === 'started') {
+        if (data?.pausedBy !== user?.email) {
                  Notifications.scheduleNotificationAsync({
                     content: {
                         title: "Friend Returned",
-                        body: `${data.receiverName || 'Friend'} has rejoined the session!`,
+                        body: `${data?.receiverName || 'Friend'} has rejoined the session!`,
                     },
                     trigger: null,
                 });
@@ -219,11 +219,11 @@ export default function Pomodoro(){
             const data = snapshot.data();
 
             // 🔔 Rejoin Notification
-            if (lastStatus.current === 'paused' && data?.status === 'started') {
+            if (data?.pausedBy !== user?.email) {
                  Notifications.scheduleNotificationAsync({
                     content: {
                         title: "Host Returned",
-                        body: `${data.senderName || 'Host'} has rejoined the session!`,
+                        body: `${data?.senderName || 'Host'} has rejoined the session!`,
                     },
                     trigger: null,
                 });
@@ -318,7 +318,7 @@ export default function Pomodoro(){
                 if (InviteId) {
                     try {
                         const inviteRef = doc(db, 'invitations', InviteId);
-                        await updateDoc(inviteRef, { status: 'paused' });
+                        await updateDoc(inviteRef, { status: 'paused', pausedBy: user?.email });
                     } catch (e) {
                         console.error("Error updating status:", e);
                     }
