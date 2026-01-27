@@ -1,4 +1,4 @@
-import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput, AppState} from 'react-native'
+import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput, AppState, TouchableOpacity} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
 import { ThreeDButton } from './(tabs)/main';
 import Entypo from '@expo/vector-icons/Entypo';
@@ -372,53 +372,52 @@ export default function Pomodoro(){
         return () => subscription.remove();
     }, [pendingInviteId, currentInviteId]);
 
-    // Add this new useEffect near the others
     useEffect(() => {
         const resurrectSession = async () => {
             try {
-                // 1. Check if we have a saved session ID
                 const savedSessionId = await AsyncStorage.getItem('activeSessionId');
                 const savedRole = await AsyncStorage.getItem('userRole');
 
                 if (savedSessionId) {
-                    console.log("Found a saved session! Attempting resurrection... 🧟");
+                    console.log("Checking for saved session...", savedSessionId);
                     
-                    // 2. Check the database to see if it's still valid
                     const sessionRef = doc(db, 'invitations', savedSessionId);
-                    // We use getDoc here because we just want a one-time check before subscribing
-                    // (You'll need to import getDoc from firebase/firestore)
                     const snapshot = await getDoc(sessionRef); 
 
                     if (snapshot.exists()) {
                         const data = snapshot.data();
+                        
+                        // 🛑 NEW CHECK: Is the session actually over?
+                        // Calculate if time has run out based on start time + duration
+                        const endTime = data.startTime + (data.chosenLength * 60 * 1000);
+                        const isExpired = Date.now() > endTime;
 
-                        // 3. Only restore if the session is NOT over
-                        if (data.status !== 'left' && data.status !== 'rejected') {
+                        // Only restore if status is active AND time hasn't run out
+                        if ((data.status === 'started' || data.status === 'paused' || data.status === 'accepted') && !isExpired) {
                             
-                            // Restore State based on Role
+                            console.log("Resurrecting active session! 🧟");
+                            
                             if (savedRole === 'host') {
                                 setPendingInviteId(savedSessionId);
-                                setIsFriendReady(true); // Assuming they are connected
-                                setCurrentInviteId(savedSessionId);
+                                setIsFriendReady(true); 
+                                // host doesn't usually need setCurrentInviteId for logic, 
+                                // but we set it to be safe if you share logic
+                                setCurrentInviteId(savedSessionId); 
                             } else {
-                                // We are the Guest
-                                // If you are using expo-router query params, you might need to 
-                                // manually set the 'invite' param or just use a state variable.
-                                // Since 'invite' comes from useLocalSearchParams, we can't 'set' it directly.
-                                // Instead, we might need a local state override or rely on setHasJoined.
+                                // Guest
                                 setHasJoined(true);
                                 setCurrentInviteId(savedSessionId);
-                                
-                                // Vital: If 'invite' is null (because of app restart), 
-                                // your other listeners won't fire. You might need a state variable 
-                                // like 'activeInviteId' that takes priority over the URL param.
                             }
-                            
-                            console.log("Session resurrected successfully!");
                         } else {
-                            // Session is dead/finished. Clean up storage.
+                            console.log("Session found but it is finished or expired. Cleaning up.");
+                            // Session is done. Wipe the memory so we can start fresh.
                             await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                            setPendingInviteId(null);
+                            setCurrentInviteId(null);
                         }
+                    } else {
+                         // Document doesn't exist anymore
+                         await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
                     }
                 }
             } catch (error) {
@@ -426,9 +425,30 @@ export default function Pomodoro(){
             }
         };
 
-        
         resurrectSession();
     }, []);
+
+    const endSession = async () => {
+    // 1. Clear Local Storage
+    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+    
+    // 2. Reset State
+    setPendingInviteId(null);
+    setCurrentInviteId(null);
+    setIsFriendReady(false);
+    setHasJoined(false);
+    setTimeLeft(null); // Reset timer
+    
+    // 3. Update Database (Optional, but good practice)
+    const activeId = pendingInviteId || currentInviteId;
+    if (activeId) {
+        try {
+            await updateDoc(doc(db, 'invitations', activeId), { status: 'finished' });
+        } catch (e) {
+            console.log("Error closing session doc:", e);
+        }
+    }
+};
 
 
     return(
@@ -564,7 +584,9 @@ export default function Pomodoro(){
                             style={{ width: 410, height: 450 }}
                             />
                             )}
+                            <TouchableOpacity onPress={endSession}>
                             <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
+                            
                             <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
                                 <MaterialIcons name="check-circle" size={24} color="black" />
                                 <Text>Session {chosenLength} min  |</Text>
@@ -583,7 +605,9 @@ export default function Pomodoro(){
                                     </View>
                                 )}
                             </View>
+                            
                         </View>
+                        </TouchableOpacity>
                             </View>
                     ) : (
                         <View style={{alignItems: 'center', justifyContent: 'center', width: '100%'}}>
@@ -608,7 +632,9 @@ export default function Pomodoro(){
                         autoPlay
                         style={{ width: 460, height: 440 }}
                         />
+                        <TouchableOpacity onPress={endSession}>
                         <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', marginTop: 10, backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
+                            
                             <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
                                 <MaterialIcons name="check-circle" size={24} color="black" />
                                 <Text>Session {chosenLength} min  |</Text>
@@ -627,7 +653,9 @@ export default function Pomodoro(){
                                     </View>
                                 )}
                             </View>
+                            
                         </View>
+                        </TouchableOpacity>
                         </View>
                         
                     )}
