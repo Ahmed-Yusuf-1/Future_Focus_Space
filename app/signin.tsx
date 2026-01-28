@@ -1,5 +1,5 @@
 import {View, Text, TextInput,
-  Image, StyleSheet, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard} from 'react-native';
+  Image, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useEffect } from 'react';
 import {useRouter} from 'expo-router';
@@ -14,6 +14,7 @@ export default function Signin(){
   const [password, setPassword] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   const [request, response, promptAsync] = useAuthRequest({
@@ -52,6 +53,8 @@ export default function Signin(){
     router.push('/signup')
   }
   const handlesignin = async () => {
+    setLoading(true);
+    Keyboard.dismiss();
     if(!email || !emailregex.test(email)){
       setError("Email is Incorrect, Check Your Credentials.")
       return;
@@ -85,7 +88,7 @@ export default function Signin(){
           
         >
           <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-            <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps='handled'>
+            <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps='handled' >
               
               
               <Image source={require("../assets/images/focus.png")} style={styles.focusspace} />
@@ -117,8 +120,15 @@ export default function Signin(){
             </View>
             </View>
             <View >
-              <ThreeDButton title="Sign In" onPress={handlesignin} style={{width: 180, height: 40}} borderRadius={25}>
+              {loading ? (
+                      <ActivityIndicator size='large' color="#000000ff"/>
+                  )
+                : (
+                  <ThreeDButton title="Sign In" onPress={handlesignin} style={{width: 180, height: 40}} borderRadius={25}>
               </ThreeDButton>
+                )
+              }
+              
             </View>
             
             
