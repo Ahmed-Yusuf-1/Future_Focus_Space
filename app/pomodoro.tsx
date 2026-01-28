@@ -148,72 +148,68 @@ export default function Pomodoro(){
   };
 
   useEffect(() => {
-    // 1. Don't listen if we aren't waiting for anyone
-    if (!pendingInviteId) return;
+        if (!pendingInviteId) return;
 
-    // 2. Set up the listener 📡
-    const inviteRef = doc(db, 'invitations', pendingInviteId);
-    
-    const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
-        const data = snapshot.data();
+        const inviteRef = doc(db, 'invitations', pendingInviteId);
+        
+        const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
+            const data = snapshot.data();
 
-        if (lastStatus.current === 'paused' && data?.status === 'started') {
-        if (data?.pausedBy !== user?.email) {
-                 Notifications.scheduleNotificationAsync({
-                    content: {
-                        title: "Friend Returned",
-                        body: `${data?.receiverName || 'Friend'} has rejoined the session!`,
-                    },
-                    trigger: null,
-                });
-                if (pendingInviteId) setIsFriendReady(true);
-                if (currentInviteId) setHasJoined(true);
+            // 🔔 Rejoin Notification
+            if (lastStatus.current === 'paused' && data?.status === 'started') {
+                 if (data?.pausedBy !== user?.email) {
+                    Notifications.scheduleNotificationAsync({
+                        content: {
+                            title: "Friend Returned",
+                            body: `${data.receiverName || 'Friend'} has rejoined the session!`,
+                        },
+                        trigger: null,
+                    });
+                 }
+                setIsFriendReady(true); 
             }
-        }
 
             if (data?.status) lastStatus.current = data.status;
 
-        const handleStatusChange = async () => {
-
-        // 3. Check if the friend accepted
-        if (data && data.status === 'accepted') {
-            console.log("Friend accepted! 🎉");
-            setIsFriendReady(true);
-            setFriendName(data.receiverName);
-            
-        }
-        else if (data && data.status === 'left') {
-                await Notifications.scheduleNotificationAsync({
-                    content: {
-                        title: "Session Alert",
-                        body: `${data.receiverName || 'Friend'} has left the session.`,
-                    },
-        trigger: null, // Shows immediately
-    });
-                setIsFriendReady(false);
-                setPendingInviteId(null);
+            const handleStatusChange = async () => {
+                if (data && data.status === 'accepted') {
+                    console.log("Friend accepted! 🎉");
+                    setIsFriendReady(true);
+                    setFriendName(data.receiverName);
+                }
+                else if (data && data.status === 'left') {
+                     await Notifications.scheduleNotificationAsync({
+                        content: {
+                            title: "Session Alert",
+                            body: `${data.receiverName || 'Friend'} has left the session.`,
+                        },
+                        trigger: null, 
+                    });
+                    setIsFriendReady(false);
+                    setPendingInviteId(null);
+                }
+                else if (data && data.status === 'paused') {
+                    // 🛡️ FIX: Only notify if I am NOT the one who paused it
+                    if (data.pausedBy !== user?.email) {
+                        await Notifications.scheduleNotificationAsync({
+                            content: {
+                                title: "Session Paused",
+                                body: `${data.receiverName || 'Friend'} stepped away. Session will end in 2 min.`,
+                            },
+                            trigger: null,
+                        });
+                    }
+                    setIsFriendReady(false);
+                }
             }
-            else if (data && data.status === 'paused') {
-    await Notifications.scheduleNotificationAsync({
-        content: {
-            title: "Session Paused",
-            body: `${data.receiverName || 'Friend'} stepped away. Session will end in 2 min.`,
-        },
-        trigger: null,
-    });
-    setIsFriendReady(false); // Hide the "Ready" text while they are gone
-}
-        }
-        handleStatusChange();
-    });
+            handleStatusChange();
+        });
 
-    // 4. Cleanup: Stop listening if the user leaves the screen
-    return () => unsubscribe();
+        return () => unsubscribe();
 
-}, [pendingInviteId]);
+    }, [pendingInviteId]);
 
     useEffect(() => {
-        // 1. Check if we have an ID (from URL or restored from Storage)
         if (!currentInviteId) return;
 
         const inviteRef = doc(db, 'invitations', currentInviteId as string);
@@ -221,51 +217,55 @@ export default function Pomodoro(){
         const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
             const data = snapshot.data();
 
+            // 🔔 Rejoin Notification
             if (lastStatus.current === 'paused' && data?.status === 'started') {
-            if (data?.pausedBy !== user?.email) {
-                 Notifications.scheduleNotificationAsync({
-                    content: {
-                        title: "Host Returned",
-                        body: `${data?.senderName || 'Host'} has rejoined the session!`,
-                    },
-                    trigger: null,
-                });
+                if (data?.pausedBy !== user?.email) {
+                    Notifications.scheduleNotificationAsync({
+                        content: {
+                            title: "Host Returned",
+                            body: `${data.senderName || 'Host'} has rejoined the session!`,
+                        },
+                        trigger: null,
+                    });
+                }
                 if (pendingInviteId) setIsFriendReady(true);
                 if (currentInviteId) setHasJoined(true);
             }
-        }
 
-            // 💾 Update history
+            // Guard Clause
+            if (data && 
+                data.status !== 'accepted' && 
+                data.status !== 'started' && 
+                data.status !== 'paused' && 
+                data.status !== 'left'
+            ) {
+                 return;
+            }
+
             if (data?.status) lastStatus.current = data.status;
 
             const handleStatusChange = async () => {
                 if (data && data.status === 'started') {
-                    
-                    // 🛡️ CRITICAL FIX: Ensure BOTH values exist before doing math
                     if (!data.startTime || !data.chosenLength) {
-                        console.log("Waiting for host to set time details...");
                         return; 
                     }
-
                     const secondsRemaining = (data.chosenLength * 60 * 1000) - (Date.now() - data.startTime);
 
-                    // 1. Set the total session length (e.g. 50m)
                     setChosenLength(data.chosenLength);
-                    
-                    // 2. Start the timer logic
                     startTimer();
-                    
-                    // 3. Override with the exact calculated time
                     setTimeLeft(secondsRemaining);
                 }
                 else if (data && data.status === 'paused') {
-                    await Notifications.scheduleNotificationAsync({
-                        content: {
-                            title: "Session Paused",
-                            body: `${data.senderName || 'Host'} stepped away. Session will end in 2 min.`,
-                        },
-                        trigger: null,
-                    });
+                    // 🛡️ FIX: Only notify if I am NOT the one who paused it
+                    if (data.pausedBy !== user?.email) {
+                        await Notifications.scheduleNotificationAsync({
+                            content: {
+                                title: "Session Paused",
+                                body: `${data.senderName || 'Host'} stepped away. Session will end in 2 min.`,
+                            },
+                            trigger: null,
+                        });
+                    }
                     setHasJoined(false);
                 }
                 else if (data && data.status === 'left') {
@@ -277,7 +277,6 @@ export default function Pomodoro(){
                         trigger: null,
                     });
                     setHasJoined(false); 
-                    // Optional: stop timer here if desired
                 }
             };
 
@@ -402,11 +401,14 @@ export default function Pomodoro(){
                                 setIsFriendReady(true); 
                                 // host doesn't usually need setCurrentInviteId for logic, 
                                 // but we set it to be safe if you share logic
-                                setCurrentInviteId(savedSessionId); 
                             } else {
                                 // Guest
-                                setHasJoined(true);
                                 setCurrentInviteId(savedSessionId);
+                                if (data.status === 'accepted' || data.status === 'started' || data.status === 'paused') {
+                                        setHasJoined(true);
+                                    } else {
+                                        setHasJoined(false); // They are still deciding
+                                    }
                             }
                         } else {
                             console.log("Session found but it is finished or expired. Cleaning up.");
