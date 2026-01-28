@@ -63,7 +63,7 @@ export default function SignUp(){
           style={{ flex: 1 }}
         >
           <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-            <ScrollView contentContainerStyle={styles.container}>
+            <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps='handled'>
               
               <Image source={require("../assets/images/focus.png")} style={styles.focusspace} />
               <Text style={styles.signtext}>Sign up for a new account</Text>

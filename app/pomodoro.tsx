@@ -147,6 +147,34 @@ export default function Pomodoro(){
     setHasJoined(true);
   };
 
+  const denyInvitation = async () => {
+    if (!currentInviteId) return;
+
+    try {
+        // 1. Update Database to 'rejected' so the Host gets notified
+        const inviteRef = doc(db, 'invitations', currentInviteId as string);
+        await updateDoc(inviteRef, { 
+            status: 'rejected' 
+        });
+
+        // 2. Clear Local State
+        setInvitationData(null);
+        setHasJoined(false);
+        setCurrentInviteId(null);
+
+        // 3. Clear Storage (Crucial for the "Grace Time" scenario)
+        // If we don't do this, the app might try to resurrect this session again next time.
+        await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+        
+        console.log("Invitation denied and storage cleared.");
+
+    } catch (error) {
+        console.error("Error denying invitation:", error);
+    }
+  };
+
+  
+
   useEffect(() => {
         if (!pendingInviteId) return;
 
@@ -718,7 +746,7 @@ export default function Pomodoro(){
         <ThreeDButton 
           title="Deny" 
           borderRadius={15}
-          onPress={() => setInvitationData(null)} // Close modal on Deny
+          onPress={denyInvitation} // Close modal on Deny
           style={{ width: 120, height: 35 }}
         />
         <ThreeDButton 
