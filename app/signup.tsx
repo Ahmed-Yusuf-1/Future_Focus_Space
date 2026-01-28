@@ -1,7 +1,7 @@
 import {router} from 'expo-router';
 import {useState} from 'react';
 import { FontAwesome } from '@expo/vector-icons';
-import {View, Text, StyleSheet, Image, TextInput, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, ScrollView} from 'react-native';
+import {View, Text, StyleSheet, Image, TextInput, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, ScrollView, ActivityIndicator} from 'react-native';
 import {auth, db} from '../firebase/firebaseConfig';
 import { createUserWithEmailAndPassword, updateProfile, UserCredential } from 'firebase/auth';
 import { emailregex, passwordregex } from '@/components/regex';
@@ -15,8 +15,11 @@ export default function SignUp(){
     const [email, setEmail] = useState<string>("");
     const [name, setName] = useState<string>("");
     const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
 
     const handleSignUp = async () => {
+      setLoading(true);
+      Keyboard.dismiss();
         if (!email || !emailregex.test(email)){
           setError("Email is Incorrect, Check Your Credentials.");
           return;
@@ -103,8 +106,13 @@ export default function SignUp(){
             </View>
             <View style={styles.signcontainer}>
             <View style={styles.buttoncontainer}>
-            <ThreeDButton title="Sign Up" onPress={handleSignUp} style={{width: 180, height: 40}} borderRadius={25}>
+              {loading ? (
+                <ActivityIndicator size={'large'} color={'black'}/>
+              ) : (
+                <ThreeDButton title="Sign Up" onPress={handleSignUp} style={{width: 180, height: 40}} borderRadius={25}>
             </ThreeDButton>
+              )}
+            
             </View>
             </View>
           </ScrollView>
