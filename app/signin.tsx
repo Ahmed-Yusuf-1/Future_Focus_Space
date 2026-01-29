@@ -53,7 +53,6 @@ export default function Signin(){
     router.push('/signup')
   }
   const handlesignin = async () => {
-    setLoading(true);
     Keyboard.dismiss();
     if(!email || !emailregex.test(email)){
       setError("Email is Incorrect, Check Your Credentials.")
@@ -72,9 +71,11 @@ export default function Signin(){
       return;
     }
     try{
+      setLoading(true);
       await signInWithEmailAndPassword(auth, email, password)
       router.replace('/(tabs)/main')
     } catch(err){
+      setLoading(false);
       setError("Failed to Sign in, Check your credentials.");
     }
    

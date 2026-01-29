@@ -18,7 +18,6 @@ export default function SignUp(){
     const [loading, setLoading] = useState(false);
 
     const handleSignUp = async () => {
-      setLoading(true);
       Keyboard.dismiss();
         if (!email || !emailregex.test(email)){
           setError("Email is Incorrect, Check Your Credentials.");
@@ -37,6 +36,7 @@ export default function SignUp(){
           return;
         }
       try{
+        setLoading(true);
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
 
@@ -49,9 +49,9 @@ export default function SignUp(){
             createdAt: new Date(),
             pushToken: null, 
         });
-
         router.replace("/(tabs)/main")
       } catch(err){
+        setLoading(false);
         setError("Failed to sign up, perhaps you're email exist already?")
       }
     }

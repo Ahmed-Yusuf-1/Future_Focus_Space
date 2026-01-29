@@ -330,7 +330,7 @@ export default function Pomodoro(){
         await AsyncStorage.setItem('userRole', 'host');
         }
         startTimer()
-        setIsFriendReady(false);
+        setIsFriendReady(true);
     };
     
     useEffect(() => {
@@ -746,7 +746,7 @@ export default function Pomodoro(){
         <ThreeDButton 
           title="Deny" 
           borderRadius={15}
-          onPress={denyInvitation} // Close modal on Deny
+          onPress={denyInvitation} 
           style={{ width: 120, height: 35 }}
         />
         <ThreeDButton 
