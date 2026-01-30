@@ -3,7 +3,9 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import {auth} from '@/firebase/firebaseConfig';
+import { User } from 'firebase/auth';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -14,7 +16,16 @@ export default function Layout(){
     'ArchivoBlack-Regular': require('../assets/fonts/ArchivoBlack-Regular.ttf'),
     'digital-7.regular': require('../assets/fonts/digital-7.regular.ttf')
   });
+  const [user, setUser] = useState<User | null>(null);
 
+  useEffect(() => {
+          const unsubscribe = auth.onAuthStateChanged((user) => {
+              setUser(user);
+          });
+
+          return unsubscribe;
+  }, []);
+ 
   useEffect(() => {
     if (loaded || error){
       SplashScreen.hideAsync();
