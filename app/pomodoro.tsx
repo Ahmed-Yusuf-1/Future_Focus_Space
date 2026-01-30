@@ -205,6 +205,26 @@ export default function Pomodoro(){
                     setIsFriendReady(true);
                     setFriendName(data.receiverName);
                 }
+                else if (data && data.status === 'started') {
+                 if (!data.startTime || !data.chosenLength) return;
+
+                 // 1. Calculate the correct time
+                    const totalDuration = data.chosenLength * 60 * 1000;
+                    const elapsed = Date.now() - data.startTime;
+                    const secondsRemaining = totalDuration - elapsed;
+                    const finalTime = Math.min(totalDuration, secondsRemaining);
+
+                    // 2. Set the Length State (Async, so it won't be ready instantly)
+                    setChosenLength(data.chosenLength);
+
+                    // 3. Start the timer FIRST (It might try to reset to default 25, which is fine...)
+                    startTimer(); 
+
+                    // 4. Force the correct time LAST (This overwrites whatever startTimer did)
+                    setTimeLeft(finalTime); 
+                    
+                    setIsFriendReady(true);
+            }
                 else if (data && data.status === 'left') {
                      await Notifications.scheduleNotificationAsync({
                         content: {
@@ -277,11 +297,19 @@ export default function Pomodoro(){
                     if (!data.startTime || !data.chosenLength) {
                         return; 
                     }
-                    const secondsRemaining = (data.chosenLength * 60 * 1000) - (Date.now() - data.startTime);
-                    
-                    setChosenLength(data.chosenLength);
+                    const totalDuration = data.chosenLength * 60 * 1000;
+                    const elapsed = Date.now() - data.startTime;
+                    const secondsRemaining = totalDuration - elapsed;
+
+                    // 2. Clamp the time (Fixes the "50:02" issue)
+                    // If secondsRemaining is > totalDuration, it means we haven't reached the start time yet.
+                    const finalTime = Math.min(totalDuration, secondsRemaining);
+
                     startTimer();
-                    setTimeLeft(secondsRemaining);
+                    setChosenLength(data.chosenLength);
+                    
+                    // 3. Set the fixed time
+                    setTimeLeft(finalTime);
                     
                 }
                 else if (data && data.status === 'paused') {
@@ -319,19 +347,15 @@ export default function Pomodoro(){
     const handleStartSession = async () =>{
         if(pendingInviteId){
             const pend = doc(db, 'invitations', pendingInviteId);
-
-
         
-        await updateDoc(pend, {
-            status: 'started',
-            startTime: Date.now(),
-            chosenLength: chosenLength
-        });
-        await AsyncStorage.setItem('activeSessionId', pendingInviteId);
-        await AsyncStorage.setItem('userRole', 'host');
-        }
-        startTimer()
-        setIsFriendReady(true);
+            await updateDoc(pend, {
+                status: 'started',
+                startTime: Date.now() + 3000,
+                chosenLength: chosenLength
+            });
+            await AsyncStorage.setItem('activeSessionId', pendingInviteId);
+            await AsyncStorage.setItem('userRole', 'host');
+            }
     };
     
     useEffect(() => {
