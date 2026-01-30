@@ -40,12 +40,9 @@ export default function Layout(){
     }
   }, [loaded, error]);
 
-  if (!loaded && !error){
-    return null;
-  };
-
+ 
   useEffect(() => {
-    if(loading) return;
+    if (!loaded || loading) return;
 
     if(user){
       router.replace('/(tabs)/main')
@@ -54,7 +51,11 @@ export default function Layout(){
       router.replace('/signin')
     }
 
-  }, [user, loading]);
+  }, [user, loading, loaded]);
+
+  if (!loaded && !error){
+    return null;
+  };
 
   if(loading){
     return(
