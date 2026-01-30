@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import {auth} from '@/firebase/firebaseConfig';
 import { User } from 'firebase/auth';
+import LottieView from 'lottie-react-native'
 
 SplashScreen.preventAutoHideAsync();
 
@@ -17,10 +18,14 @@ export default function Layout(){
     'digital-7.regular': require('../assets/fonts/digital-7.regular.ttf')
   });
   const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  
 
   useEffect(() => {
           const unsubscribe = auth.onAuthStateChanged((user) => {
               setUser(user);
+              setLoading(false);
           });
 
           return unsubscribe;
@@ -34,7 +39,18 @@ export default function Layout(){
 
   if (!loaded && !error){
     return null;
-  }
+  };
+
+  if(loading){
+    return(
+      <LottieView
+      source={require('../assets/animations/hour glass.json')}
+      autoPlay
+      style={{justifyContent:'center', alignItems:'center',width: 100, height: 55}}
+      />
+        
+    )
+  };
 
   return (
   <SafeAreaProvider>
