@@ -6,7 +6,9 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import {auth} from '@/firebase/firebaseConfig';
 import { User } from 'firebase/auth';
-import LottieView from 'lottie-react-native'
+import LottieView from 'lottie-react-native';
+import { useRouter } from 'expo-router';
+import {View} from 'react-native';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -19,6 +21,7 @@ export default function Layout(){
   });
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
 
   
 
@@ -41,14 +44,27 @@ export default function Layout(){
     return null;
   };
 
+  useEffect(() => {
+    if(loading) return;
+
+    if(user){
+      router.replace('/(tabs)/main')
+    }
+    else {
+      router.replace('/signin')
+    }
+
+  }, [user, loading]);
+
   if(loading){
     return(
-      <LottieView
+      <View style={{flex: 1, justifyContent:'center', alignItems:'center',}}>
+        <LottieView
       source={require('../assets/animations/hour glass.json')}
       autoPlay
-      style={{justifyContent:'center', alignItems:'center',width: 100, height: 55}}
+      style={{width: 100, height: 55}}
       />
-        
+      </View> 
     )
   };
 
