@@ -278,10 +278,11 @@ export default function Pomodoro(){
                         return; 
                     }
                     const secondsRemaining = (data.chosenLength * 60 * 1000) - (Date.now() - data.startTime);
-
+                    
                     setChosenLength(data.chosenLength);
                     startTimer();
                     setTimeLeft(secondsRemaining);
+                    
                 }
                 else if (data && data.status === 'paused') {
                     // 🛡️ FIX: Only notify if I am NOT the one who paused it
@@ -399,64 +400,7 @@ export default function Pomodoro(){
         return () => subscription.remove();
     }, [pendingInviteId, currentInviteId]);
 
-    useEffect(() => {
-        const resurrectSession = async () => {
-            try {
-                const savedSessionId = await AsyncStorage.getItem('activeSessionId');
-                const savedRole = await AsyncStorage.getItem('userRole');
 
-                if (savedSessionId) {
-                    console.log("Checking for saved session...", savedSessionId);
-                    
-                    const sessionRef = doc(db, 'invitations', savedSessionId);
-                    const snapshot = await getDoc(sessionRef); 
-
-                    if (snapshot.exists()) {
-                        const data = snapshot.data();
-                        
-                        // 🛑 NEW CHECK: Is the session actually over?
-                        // Calculate if time has run out based on start time + duration
-                        const endTime = data.startTime + (data.chosenLength * 60 * 1000);
-                        const isExpired = Date.now() > endTime;
-
-                        // Only restore if status is active AND time hasn't run out
-                        if ((data.status === 'started' || data.status === 'paused' || data.status === 'accepted') && !isExpired) {
-                            
-                            console.log("Resurrecting active session! 🧟");
-                            
-                            if (savedRole === 'host') {
-                                setPendingInviteId(savedSessionId);
-                                setIsFriendReady(true); 
-                                // host doesn't usually need setCurrentInviteId for logic, 
-                                // but we set it to be safe if you share logic
-                            } else {
-                                // Guest
-                                setCurrentInviteId(savedSessionId);
-                                if (data.status === 'accepted' || data.status === 'started' || data.status === 'paused') {
-                                        setHasJoined(true);
-                                    } else {
-                                        setHasJoined(false); // They are still deciding
-                                    }
-                            }
-                        } else {
-                            console.log("Session found but it is finished or expired. Cleaning up.");
-                            // Session is done. Wipe the memory so we can start fresh.
-                            await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
-                            setPendingInviteId(null);
-                            setCurrentInviteId(null);
-                        }
-                    } else {
-                         // Document doesn't exist anymore
-                         await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
-                    }
-                }
-            } catch (error) {
-                console.error("Failed to resurrect session:", error);
-            }
-        };
-
-        resurrectSession();
-    }, []);
 
     const endSession = async () => {
     // 1. Clear Local Storage
