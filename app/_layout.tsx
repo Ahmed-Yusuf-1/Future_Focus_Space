@@ -63,7 +63,7 @@ export default function Layout(){
         <LottieView
       source={require('../assets/animations/hour glass.json')}
       autoPlay
-      style={{width: 100, height: 55}}
+      style={{width: 200, height: 110}}
       />
       </View> 
     )
