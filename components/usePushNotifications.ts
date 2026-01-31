@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react'; // 1. Import useRef
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
@@ -6,49 +6,66 @@ import { Platform } from 'react-native';
 import { doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase/firebaseConfig';
 import { router } from 'expo-router';
+import { User } from 'firebase/auth';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldPlaySound: true, // Play the sound!
+    shouldPlaySound: true,
     shouldSetBadge: false,
     shouldShowBanner: true,
     shouldShowList: true,
   }),
 });
 
-export function usePushNotifications() {
-  
+export function usePushNotifications(user: User | null) {
+  // 2. Create a "Ref" to remember the last notification we handled
+  const lastHandledResponseId = useRef<string | null>(null);
+
   useEffect(() => {
-    registerForPushNotificationsAsync();
-    // -------------------------------------------------------------
-    // 2. NEW LISTENER: Handle Taps 👆
-    // -------------------------------------------------------------
-    // This runs when the user taps a notification
     const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
-      // 1. Grab the hidden data we sent from the Cloud Function
+      // 3. Get the unique ID of this specific notification event
+      const notificationId = response.notification.request.identifier;
+
+      // 🛑 THE BOUNCER: If we just handled this ID, stop immediately.
+      if (lastHandledResponseId.current === notificationId) {
+        console.log("🚫 Duplicate notification event blocked:", notificationId);
+        return;
+      }
+
+      // ✅ If new, mark it as handled and proceed
+      lastHandledResponseId.current = notificationId;
+
       const data = response.notification.request.content.data;
       const inviteId = data.inviteId as string | undefined;
 
       console.log("User tapped notification for invite:", inviteId);
 
-      // 2. Navigate to the right place! 🗺️
-      // For now, let's just go to the 'invitations' screen (we'll build this next)
-      // You can pass parameters like: router.push({ pathname: '/invites', params: { id: inviteId } });
       if (inviteId) {
-          router.push({pathname: '/pomodoro',
-                        params: {invite: inviteId}
+          // Use 'replace' instead of 'push' to avoid stacking if user taps multiple times rapidly
+          // (Optional, but 'push' is usually fine with the duplicate check above)
+          router.push({
+            pathname: '/pomodoro',
+            params: { invite: inviteId }
           }); 
       }
     });
 
-    // 3. Cleanup (Stop listening when the app closes)
     return () => {
       responseListener.remove();
     };
-  }, []);
+  }, []); 
+
+  // Registration Effect (Kept separate as per previous fix)
+  useEffect(() => {
+    if (user) {
+        registerForPushNotificationsAsync();
+    }
+  }, [user]);
 
   async function registerForPushNotificationsAsync() {
-    // 1. Setup for Android (required for notifications to work)
+    // ... (Keep this function exactly the same as you had it) ...
+    // Copy/paste your existing register logic here
+    
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('focus-alerts', {
         name: 'focus-alerts',
@@ -58,12 +75,10 @@ export function usePushNotifications() {
       });
     }
 
-    // 2. Only run this on a physical device (Emulators doesn't always support push)
     if (Device.isDevice) {
       const { status: existingStatus } = await Notifications.getPermissionsAsync();
       let finalStatus = existingStatus;
 
-      // If we don't have permission, ask for it!
       if (existingStatus !== 'granted') {
         const { status } = await Notifications.requestPermissionsAsync();
         finalStatus = status;
@@ -74,7 +89,6 @@ export function usePushNotifications() {
         return;
       }
 
-      // 3. Get the Token
       const projectId = Constants?.expoConfig?.extra?.eas?.projectId ?? Constants?.easConfig?.projectId;
       const pushTokenString = (
         await Notifications.getExpoPushTokenAsync({ projectId })
@@ -82,18 +96,14 @@ export function usePushNotifications() {
 
       console.log("My Push Token:", pushTokenString);
 
-      // 4. SAVE TO FIRESTORE (The "Phone Book" Step) 📒
-      const user = auth.currentUser;
-      if (user) {
-        // We save to 'users/{uid}'
-        // We include the 'email' field so we can search for it later!
-        await setDoc(doc(db, 'users', user.uid), {
-            email: user.email,
+      const currentUser = user || auth.currentUser;
+      if (currentUser) {
+        await setDoc(doc(db, 'users', currentUser.uid), {
+            email: currentUser.email,
             pushToken: pushTokenString,
-            lastActive: Date.now(), // Helpful for debugging
-        }, { merge: true }); // 'merge' means we won't overwrite other profile data if we add it later
+            lastActive: Date.now(),
+        }, { merge: true });
       }
-
     } else {
       console.log('Must use physical device for Push Notifications');
     }

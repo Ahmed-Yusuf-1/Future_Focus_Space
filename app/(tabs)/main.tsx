@@ -89,7 +89,6 @@ export const ThreeDButton = ({ children, title, subtitle, onPress, style, border
 export default function Main() {
 
   const router = useRouter();
-  usePushNotifications();
   
   // Get current user info from Firebase auth
   const user = auth.currentUser?.displayName?.split(" ")[0]
