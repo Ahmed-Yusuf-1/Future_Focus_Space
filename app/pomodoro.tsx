@@ -464,20 +464,25 @@ export default function Pomodoro(){
                                 style={styles.headerCard}>
                                     <Entypo name="stopwatch" size={55} color="#353535" style={{marginTop: 30}}/>
 
-                                    <Text style={{fontSize: 30, fontWeight: 'bold'}}>Pomodoro Timer</Text>
-                                    <Text style={{fontSize: 17}}>Stay focused, stay productive</Text>
-                                    {isFriendReady && (
-                            <View style={{flexDirection: 'row', gap: 5}}>
-                            <MaterialIcons name="join-left" size={20} color="#006875" />
-                            <Text>{friendName} has joined the session</Text>
-                        </View>
+                        <Text style={{fontSize: 30, fontWeight: 'bold'}}>Pomodoro Timer</Text>
+                        {hasJoined || isFriendReady ? (
+                            hasJoined ? (
+                                <View style={{flexDirection: 'row', gap: 5}}>
+                                    <MaterialIcons name="join-right" size={20} color="#006875" />
+                                    <Text>You've joined the session with {hostName}</Text>
+                                </View>
+                            ) : (
+                                <View style={{flexDirection: 'row', gap: 5}}>
+                                    <MaterialIcons name="join-left" size={20} color="#006875" />
+                                    <Text>{friendName} has joined the session</Text>
+                                </View>
+                            )
+                        ) : (
+                            <Text style={{fontSize: 17}}>Stay focused, stay productive</Text>
                         )}
-                        {hasJoined && (
-                            <View style={{flexDirection: 'row', gap: 5}}>
-                            <MaterialIcons name="join-right" size={20} color="#006875" />
-                            <Text>You've joined the session with {hostName}</Text>
-                        </View>
-                        )}
+                                    
+                                    
+                        
                                 </LinearGradient>
                
 
