@@ -15,6 +15,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { getInvitationDetails } from '@/components/getInvitationDetails';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface Invitation {
   senderEmail: string;  
@@ -34,6 +35,7 @@ Notifications.setNotificationHandler({
 
 
 export default function Pomodoro(){
+    const insets = useSafeAreaInsets();
     const user = auth.currentUser;
     const email = user?.email;
     const lastStatus = useRef<string | null>(null);
@@ -346,6 +348,7 @@ export default function Pomodoro(){
 
     const handleStartSession = async () =>{
         if(pendingInviteId){
+            // Start session WITH a friend
             const pend = doc(db, 'invitations', pendingInviteId);
         
             await updateDoc(pend, {
@@ -355,7 +358,10 @@ export default function Pomodoro(){
             });
             await AsyncStorage.setItem('activeSessionId', pendingInviteId);
             await AsyncStorage.setItem('userRole', 'host');
-            }
+        }
+        
+        // Always start the timer (solo or with friend)
+        startTimer();
     };
     
     useEffect(() => {
@@ -450,7 +456,7 @@ export default function Pomodoro(){
 
 
     return(
-        <View style={{ flex: 1, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center'}}>
+        <View style={{ flex: 1, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center',  paddingBottom: insets.bottom }}>
             <Image source={require("../assets/images/pomodoro.jpg")} style={styles.focuslogo} />
 
             <LinearGradient
