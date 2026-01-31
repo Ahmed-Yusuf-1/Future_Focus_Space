@@ -2,8 +2,10 @@ import { FontAwesome } from '@expo/vector-icons';
 import {Tabs} from 'expo-router';
 import { View, Text, Animated } from 'react-native';
 import { useEffect, useRef } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabLayout(){
+  const insets = useSafeAreaInsets();
 
   const TabIcon = ({ name, color, focused, title }: { name: React.ComponentProps<typeof FontAwesome>['name']; color: string; focused: boolean, title: string }) => {
 
@@ -47,8 +49,9 @@ export default function TabLayout(){
   return(
     <Tabs screenOptions={{headerShown: false, tabBarActiveTintColor: '#0ab5d3ff',  tabBarInactiveTintColor: 'black', tabBarShowLabel: false,
       tabBarStyle: {
-        height: '7%',
-        paddingTop: 8
+        height: 60 + insets.bottom,
+        paddingTop: 8,
+        paddingBottom: insets.bottom
       },
       
      }}>

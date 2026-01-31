@@ -43,11 +43,11 @@
       "expo-web-browser",
       "expo-font",
       [
-    "expo-av",
-    {
-      "microphonePermission": "Allow Active Recall to access your microphone."
-    }
-  ]
+        "expo-av",
+        {
+          "microphonePermission": "Allow Active Recall to access your microphone."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
