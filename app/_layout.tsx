@@ -8,6 +8,7 @@ import {auth} from '@/firebase/firebaseConfig';
 import { User, onAuthStateChanged } from 'firebase/auth';
 import LottieView from 'lottie-react-native';
 import {View} from 'react-native';
+import { usePushNotifications } from '@/components/usePushNotifications';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -29,10 +30,12 @@ export default function Layout(){
   useEffect(() => {
     const timer = setTimeout(() => {
       setMinLoadingComplete(true);
-    }, 1500);
+    }, 2000);
 
     return () => clearTimeout(timer);
   }, []);
+
+  usePushNotifications(user);
 
   // Listen to auth state changes
   useEffect(() => {
@@ -90,7 +93,7 @@ export default function Layout(){
           autoPlay
           loop
           renderMode="AUTOMATIC"
-          style={{width: 250, height: 250}}
+          style={{width: 300, height: 300}}
         />
       </View>
     );
