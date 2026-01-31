@@ -1,13 +1,12 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments, useRootNavigationState } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {auth} from '@/firebase/firebaseConfig';
-import { User } from 'firebase/auth';
+import { User, onAuthStateChanged } from 'firebase/auth';
 import LottieView from 'lottie-react-native';
-import { useRouter } from 'expo-router';
 import {View} from 'react-native';
 
 SplashScreen.preventAutoHideAsync();
@@ -20,54 +19,82 @@ export default function Layout(){
     'digital-7.regular': require('../assets/fonts/digital-7.regular.ttf')
   });
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [authInitialized, setAuthInitialized] = useState(false);
+  const [minLoadingComplete, setMinLoadingComplete] = useState(false);
   const router = useRouter();
+  const segments = useSegments();
+  const navigationState = useRootNavigationState();
 
-  
-
+  // Minimum loading time to show animation (1.5 seconds)
   useEffect(() => {
-          const unsubscribe = auth.onAuthStateChanged((user) => {
-              setUser(user);
-              setLoading(false);
-          });
+    const timer = setTimeout(() => {
+      setMinLoadingComplete(true);
+    }, 1500);
 
-          return unsubscribe;
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Listen to auth state changes
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      console.log('Auth state changed:', currentUser?.email || 'No user');
+      setUser(currentUser);
+      setAuthInitialized(true);
+    });
+
+    return unsubscribe;
   }, []);
  
+  // Hide splash screen when fonts are loaded
   useEffect(() => {
     if (loaded || error){
       SplashScreen.hideAsync();
     }
   }, [loaded, error]);
 
- 
+  // Handle navigation based on auth state
   useEffect(() => {
-    if (!loaded || loading) return;
+    // Wait for fonts, auth initialization, minimum loading time, and navigation to be ready
+    if (!loaded || !authInitialized || !minLoadingComplete || !navigationState?.key) return;
 
-    if(user){
-      router.replace('/(tabs)/main')
+    const inAuthGroup = segments[0] === 'signin' || segments[0] === 'signup';
+    const currentSegment = segments[0] as string | undefined;
+    const isIndexPage = (segments as string[]).length === 0 || currentSegment === 'index' || currentSegment === undefined;
+
+    console.log('Navigation check - User:', !!user, 'Segments:', segments, 'InAuth:', inAuthGroup, 'IsIndex:', isIndexPage);
+
+    if (user && inAuthGroup) {
+      // User is signed in but on auth page, redirect to main
+      router.replace('/(tabs)/main');
+    } else if (!user && !inAuthGroup && !isIndexPage) {
+      // User is not signed in and not on auth page, redirect to signin
+      router.replace('/signin');
+    } else if (isIndexPage) {
+      // On index page, redirect based on auth state
+      if (user) {
+        router.replace('/(tabs)/main');
+      } else {
+        router.replace('/signin');
+      }
     }
-    else {
-      router.replace('/signin')
-    }
+  }, [user, authInitialized, loaded, segments, navigationState?.key, minLoadingComplete]);
 
-  }, [user, loading, loaded]);
+  // Show loading animation while fonts loading, checking auth, or minimum time not met
+  const isLoading = !loaded || !authInitialized || !minLoadingComplete;
 
-  if (!loaded && !error){
-    return null;
-  };
-
-  if(loading){
-    return(
-      <View style={{flex: 1, justifyContent:'center', alignItems:'center',}}>
+  if (isLoading) {
+    return (
+      <View style={{flex: 1, justifyContent:'center', alignItems:'center', backgroundColor: '#ffffff'}}>
         <LottieView
-      source={require('../assets/animations/hour glass.json')}
-      autoPlay
-      style={{width: 200, height: 110}}
-      />
-      </View> 
-    )
-  };
+          source={require('../assets/animations/hour glass.json')}
+          autoPlay
+          loop
+          renderMode="AUTOMATIC"
+          style={{width: 250, height: 250}}
+        />
+      </View>
+    );
+  }
 
   return (
   <SafeAreaProvider>
