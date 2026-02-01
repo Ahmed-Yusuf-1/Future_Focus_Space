@@ -16,7 +16,7 @@ import { getInvitationDetails } from '@/components/getInvitationDetails';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
+import FontAwesome from '@expo/vector-icons/FontAwesome';
 interface Invitation {
   senderEmail: string;  
   receiverEmail: string; 
@@ -58,7 +58,9 @@ export default function Pomodoro(){
         chosenLength, 
         setChosenLength, 
         startTimer,
-        setTimeLeft
+        setTimeLeft,
+        isPaused,
+        togglePause
     } = usePomodoro();
     const totalDurationInput = chosenLength * 60 * 1000;
     const longbreak = 30 * 60 * 1000;
@@ -571,9 +573,10 @@ export default function Pomodoro(){
                                 style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 10}}>
                                     <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff9c', borderRadius: 20, width: '50%', height: '20%', justifyContent: 'center'}}>
                                         <MaterialCommunityIcons name="coffee" size={24} color="black" />
-                                        <Text style={{fontWeight: '700', fontSize: 16}}>Break Time</Text>
+                                        <Text style={{fontWeight: '700', fontSize: 16}}>Break Time {isPaused && '(Paused)'}</Text>
                                     </View>
                             <Text style={{fontSize: 70, fontWeight: '500'}}>{formattedMinutes}:{formattedSeconds}</Text>
+                           
                             </LinearGradient>
                             {status === 'break' && points === 0 ? (
                                 <LottieView
@@ -593,7 +596,7 @@ export default function Pomodoro(){
                             style={{ width: 410, height: 450 }}
                             />
                             )}
-                            <TouchableOpacity onPress={endSession}>
+                            <TouchableOpacity onPress={togglePause}>
                             <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
                             
                             <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
@@ -630,7 +633,7 @@ export default function Pomodoro(){
                                             (
                                                 <Text>{points/2}/2</Text>
                                             )}
-                                            </Text>
+                                            {isPaused && ' (Paused)'}</Text>
                                     </View>
                                 
                         <Text style={{fontSize: 70, fontWeight: '500'}}>{formattedMinutes}:{formattedSeconds}</Text>
@@ -641,11 +644,11 @@ export default function Pomodoro(){
                         autoPlay
                         style={{ width: 460, height: 440 }}
                         />
-                        <TouchableOpacity onPress={endSession}>
+                        <TouchableOpacity onPress={togglePause}>
                         <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', marginTop: 10, backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
                             
                             <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
-                                <MaterialIcons name="check-circle" size={24} color="black" />
+                                <FontAwesome name={isPaused? "play-circle" : "pause-circle" }size={24} color="black" />
                                 <Text>Session {chosenLength} min  |</Text>
                             </View>
                             <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
