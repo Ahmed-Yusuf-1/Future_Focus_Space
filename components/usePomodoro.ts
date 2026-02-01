@@ -5,6 +5,7 @@ export function usePomodoro() {
     const [timeLeft, setTimeLeft] = useState<number | null>(null);
     const [chosenLength, setChosenLength] = useState(25);
     const [points, setPoints] = useState(0);
+    const [isPaused, setIsPaused] = useState(false);
 
     useEffect(() => {
         if (timeLeft === 0) {
@@ -29,7 +30,7 @@ export function usePomodoro() {
     }, [timeLeft, status, points, chosenLength]);
 
     useEffect(() => {
-        if (status === 'session' || status === 'break') {
+        if ((status === 'session' || status === 'break') && !isPaused) {
             const intervalId = setInterval(() => {
                 setTimeLeft(prevTime => {
                     if (prevTime === null || prevTime <= 0) return 0;
@@ -39,11 +40,24 @@ export function usePomodoro() {
 
             return () => clearInterval(intervalId);
         }
-    }, [status]);
+    }, [status, isPaused]);
 
     const startTimer = () => {
         setStatus('session');
         setTimeLeft(chosenLength * 60 * 1000);
+        setIsPaused(false);
+    };
+
+    const pauseTimer = () => {
+        setIsPaused(true);
+    };
+
+    const resumeTimer = () => {
+        setIsPaused(false);
+    };
+
+    const togglePause = () => {
+        setIsPaused(prev => !prev);
     };
 
     return { 
@@ -53,6 +67,10 @@ export function usePomodoro() {
         chosenLength, 
         setChosenLength, 
         startTimer,
-        setTimeLeft
+        setTimeLeft,
+        isPaused,
+        pauseTimer,
+        resumeTimer,
+        togglePause
     };
 }
