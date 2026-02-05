@@ -72,6 +72,27 @@ export default function Pomodoro(){
     const formattedMinutes = minutesLeft.toString().padStart(2, "0");
     const formattedSeconds = secondsLeft.toString().padStart(2, "0");
 
+    const animationsList = [
+        require('../assets/animations/Business team.json'),
+        require('../assets/animations/Education.json'),
+        require('../assets/animations/Coworkers make break.json'),
+        require('../assets/animations/Girl Studying on Laptop..json'),
+        require('../assets/animations/Learning.json'),
+        require('../assets/animations/STudy3.json'),
+        require('../assets/animations/Study.json'),
+        require('../assets/animations/Teaching study Two girls with books and a skateboard..json')
+    ];
+
+    const [currentAnimation, setCurrentAnimation] = useState(null);
+    
+
+    useEffect(() =>{
+        if (status == 'session'){
+            let randomAnimation = animationsList[Math.floor(Math.random() * animationsList.length)]
+        setCurrentAnimation(randomAnimation);
+        }
+    }, [status]);
+
     const handleInvite = async () =>{
         if (!receiver) return false;
 
@@ -626,7 +647,7 @@ export default function Pomodoro(){
                             <LinearGradient 
                                 colors={['#aae6e991', '#93e5f38c', '#45cce488',]}
                                 style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 10}}>
-                                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff9c', borderRadius: 20, width: '70%', height: '20%', justifyContent: 'center'}}>
+                                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff9c', borderRadius: 20, width: '85%', height: '20%', justifyContent: 'center'}}>
                                         <MaterialCommunityIcons name="clock-check" size={20} color="black" />
                                         <Text style={{fontWeight: '700', fontSize: 16}}>Session Until 30 Min Break: {chosenLength === 25 ? (
                                             <Text>{points}/4</Text>) :
@@ -640,9 +661,10 @@ export default function Pomodoro(){
                         
                     </LinearGradient>
                             <LottieView
-                        source={require('../assets/animations/Study.json')}
+                        source={require('../assets/animations/Learning')}
                         autoPlay
-                        style={{ width: 460, height: 440 }}
+                        style={{ width: "100%", height: 450, maxWidth: 400, maxHeight: 450 }}
+                        resizeMode="contain"
                         />
                         <TouchableOpacity onPress={togglePause}>
                         <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', marginTop: 10, backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
