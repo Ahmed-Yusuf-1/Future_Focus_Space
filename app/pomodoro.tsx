@@ -17,6 +17,7 @@ import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
+
 interface Invitation {
   senderEmail: string;  
   receiverEmail: string; 
@@ -64,7 +65,8 @@ export default function Pomodoro(){
         isPaused,
         togglePause,
         pauseTimer,
-        resumeTimer
+        resumeTimer,
+        resetTimer
     } = usePomodoro();
     const totalDurationInput = chosenLength * 60 * 1000;
     const longbreak = 30 * 60 * 1000;
@@ -613,7 +615,9 @@ export default function Pomodoro(){
     setCurrentInviteId(null);
     setIsFriendReady(false);
     setHasJoined(false);
-    setTimeLeft(null); // Reset timer
+    
+    // 3. Reset the timer (this also clears the persisted timer state)
+    await resetTimer();
     
     // 3. Update Database (Optional, but good practice)
     const activeId = pendingInviteId || currentInviteId;
