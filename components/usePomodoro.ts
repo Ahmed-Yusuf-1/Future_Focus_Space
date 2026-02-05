@@ -2,12 +2,18 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const TIMER_STATE_KEY = 'pomodoroTimerState';
+const SESSION_CONNECTION_KEYS = ['activeSessionId', 'userRole', 'pauseTimeStamp'];
 
 // Global flag that lives in memory only - gets cleared when app is killed
 // This is used to distinguish between:
 // 1. Navigation within app (flag exists) → restore session
 // 2. App killed and reopened (flag doesn't exist) → clear session
 let appSessionActive = false;
+
+// Export a function to check if this is a fresh app start (for use in other components)
+export function isAppSessionActive(): boolean {
+    return appSessionActive;
+}
 
 interface TimerState {
     status: string;
@@ -39,6 +45,8 @@ export function usePomodoro() {
                         // App was killed - clear persisted state and start fresh
                         console.log("🔄 App was killed - clearing persisted session.");
                         await AsyncStorage.removeItem(TIMER_STATE_KEY);
+                        // Also clear session connection data so pomodoro.tsx doesn't restore stale session
+                        await AsyncStorage.multiRemove(SESSION_CONNECTION_KEYS);
                         appSessionActive = true; // Mark that app session is now active
                     } else {
                         // Navigation within app - restore the session
@@ -63,7 +71,11 @@ export function usePomodoro() {
                         }
                     }
                 } else {
-                    // No saved state - just mark app session as active
+                    // No saved timer state
+                    if (!appSessionActive) {
+                        // App was killed - also clear any stale session connection data
+                        await AsyncStorage.multiRemove(SESSION_CONNECTION_KEYS);
+                    }
                     appSessionActive = true;
                 }
             } catch (e) {

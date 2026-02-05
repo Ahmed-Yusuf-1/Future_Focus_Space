@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ThreeDButton } from './(tabs)/main';
 import Entypo from '@expo/vector-icons/Entypo';
 import LottieView from 'lottie-react-native'
-import { usePomodoro } from '@/components/usePomodoro';
+import { usePomodoro, isAppSessionActive } from '@/components/usePomodoro';
 import { Ionicons } from '@expo/vector-icons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -41,6 +41,7 @@ export default function Pomodoro(){
     const email = user?.email;
     const lastStatus = useRef<string | null>(null);
     const lastSyncedTime = useRef<number | null>(null);
+    const isRestoringSession = useRef<boolean>(false); // Flag to prevent notifications during restoration
     const SYNC_THRESHOLD = 2000; // 2 seconds threshold for sync correction
     const params = useLocalSearchParams();
     const [currentInviteId, setCurrentInviteId] = useState(params.invite || null);
@@ -91,6 +92,128 @@ export default function Pomodoro(){
 
     const [currentAnimation, setCurrentAnimation] = useState<any>(undefined);
     
+    // Helper function to sync timer with Firestore data
+    const syncTimerWithFirestore = async (sessionId: string) => {
+        try {
+            const inviteRef = doc(db, 'invitations', sessionId);
+            const inviteSnap = await getDoc(inviteRef);
+            
+            if (inviteSnap.exists()) {
+                const data = inviteSnap.data();
+                
+                // Sync from syncedTimeLeft if available (most accurate)
+                if (data.syncedTimeLeft !== undefined && data.syncTimestamp) {
+                    const networkDelay = Date.now() - data.syncTimestamp;
+                    const expectedTimeLeft = data.syncedTimeLeft - networkDelay;
+                    
+                    if (timeLeft !== null) {
+                        const timeDiff = Math.abs(timeLeft - expectedTimeLeft);
+                        if (timeDiff > SYNC_THRESHOLD) {
+                            console.log(`⏱️ Force sync: local=${timeLeft}ms, expected=${expectedTimeLeft}ms`);
+                            setTimeLeft(Math.max(0, expectedTimeLeft));
+                        }
+                    }
+                } 
+                // Fallback to startTime calculation
+                else if (data.startTime && data.chosenLength && data.status === 'started') {
+                    const totalDuration = data.chosenLength * 60 * 1000;
+                    const elapsed = Date.now() - data.startTime;
+                    const expectedTimeLeft = Math.max(0, totalDuration - elapsed);
+                    
+                    if (timeLeft !== null) {
+                        const timeDiff = Math.abs(timeLeft - expectedTimeLeft);
+                        if (timeDiff > SYNC_THRESHOLD) {
+                            console.log(`⏱️ Force sync (from startTime): local=${timeLeft}ms, expected=${expectedTimeLeft}ms`);
+                            setTimeLeft(expectedTimeLeft);
+                        }
+                    }
+                }
+            }
+        } catch (e) {
+            console.error("Error syncing timer:", e);
+        }
+    };
+
+    // Restore session connection on component mount
+    useEffect(() => {
+        const restoreSessionConnection = async () => {
+            isRestoringSession.current = true; // Mark that we're restoring
+            try {
+                // Skip restoration if app was freshly started (killed and reopened)
+                // The usePomodoro hook clears session data on fresh start
+                if (!isAppSessionActive()) {
+                    console.log("🚫 Fresh app start - skipping session restoration");
+                    return;
+                }
+                
+                const activeSessionId = await AsyncStorage.getItem('activeSessionId');
+                const userRole = await AsyncStorage.getItem('userRole');
+                
+                if (activeSessionId && userRole) {
+                    // Verify the session is still valid in Firestore
+                    const inviteRef = doc(db, 'invitations', activeSessionId);
+                    const inviteSnap = await getDoc(inviteRef);
+                    
+                    if (inviteSnap.exists()) {
+                        const data = inviteSnap.data();
+                        
+                        // Only restore if session is in an active state
+                        if (data.status === 'accepted' || data.status === 'started' || data.status === 'paused') {
+                            console.log(`🔄 Restoring session connection as ${userRole}`);
+                            
+                            if (userRole === 'host') {
+                                setPendingInviteId(activeSessionId);
+                                setFriendName(data.receiverName || null);
+                                
+                                // Restore friend ready state based on session status
+                                if (data.status === 'started' || data.status === 'paused') {
+                                    setIsFriendReady(true);
+                                } else if (data.status === 'accepted') {
+                                    setIsFriendReady(true);
+                                }
+                            } else if (userRole === 'guest') {
+                                setCurrentInviteId(activeSessionId);
+                                sethostName(data.senderName || null);
+                                
+                                // Restore joined state based on session status
+                                if (data.status === 'started' || data.status === 'paused' || data.status === 'accepted') {
+                                    setHasJoined(true);
+                                }
+                            }
+                            
+                            // Restore lastStatus for proper notification tracking
+                            if (data.status) {
+                                lastStatus.current = data.status;
+                            }
+                            
+                            // Sync timer immediately on restoration
+                            if (data.status === 'started' || data.status === 'paused') {
+                                await syncTimerWithFirestore(activeSessionId);
+                            }
+                        } else {
+                            // Session ended or invalid - clean up
+                            console.log("🧹 Session no longer active, cleaning up.");
+                            await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                        }
+                    } else {
+                        // Session doesn't exist - clean up
+                        console.log("🧹 Session not found, cleaning up.");
+                        await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                    }
+                }
+            } catch (error) {
+                console.error("Error restoring session connection:", error);
+            } finally {
+                // Clear restoration flag after a short delay to let listeners initialize
+                setTimeout(() => {
+                    isRestoringSession.current = false;
+                }, 500);
+            }
+        };
+        
+        restoreSessionConnection();
+    }, []);
+    
     // Clean up stale session data on component mount
     useEffect(() => {
         const cleanupStaleData = async () => {
@@ -130,6 +253,9 @@ export default function Pomodoro(){
             setReceiver('')
             console.log("Invite sent with ID:", docRef.id);
             setPendingInviteId(docRef.id);
+            // Save session info immediately so it can be restored if user navigates away
+            await AsyncStorage.setItem('activeSessionId', docRef.id);
+            await AsyncStorage.setItem('userRole', 'host');
             } else
                 setError("Invalid Email")
         } catch (err) {
@@ -168,8 +294,13 @@ export default function Pomodoro(){
         
         if (data?.receiverEmail === user?.email) {
           console.log("Invitation loaded:", data);
-          setInvitationData(data); // Save it to state!
           sethostName(data?.senderName)
+          
+          // Only show invitation popup if status is 'pending' (not yet accepted)
+          // If already accepted/started/paused, the user has already joined
+          if (data?.status === 'pending') {
+            setInvitationData(data); // Save it to state to show popup
+          }
         }
       }
     };
@@ -230,7 +361,8 @@ export default function Pomodoro(){
             const previousStatus = lastStatus.current;
 
             // 🔔 Notifications for status changes (check BEFORE updating lastStatus)
-            if (data?.status && previousStatus !== data.status) {
+            // Skip notifications during session restoration to prevent duplicate alerts
+            if (data?.status && previousStatus !== data.status && !isRestoringSession.current) {
                 // Friend stepped away (went to background)
                 if (data.status === 'paused' && data.pausedBy !== user?.email) {
                     Notifications.scheduleNotificationAsync({
@@ -310,6 +442,10 @@ export default function Pomodoro(){
                             });
                         }
                         resumeTimer();
+                        // Sync timer when session is resumed (host can also sync in case of drift)
+                        if (pendingInviteId) {
+                            await syncTimerWithFirestore(pendingInviteId);
+                        }
                     } else if (data.pausedBy === user?.email) {
                         // I paused it - just sync local state
                         if (data.isPaused) pauseTimer();
@@ -327,6 +463,8 @@ export default function Pomodoro(){
                     });
                     setIsFriendReady(false);
                     setPendingInviteId(null);
+                    // Clean up storage when friend leaves
+                    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
                 }
             }
             handleStatusChange();
@@ -346,7 +484,8 @@ export default function Pomodoro(){
             const previousStatus = lastStatus.current;
 
             // 🔔 Notifications for status changes (check BEFORE updating lastStatus)
-            if (data?.status && previousStatus !== data.status) {
+            // Skip notifications during session restoration to prevent duplicate alerts
+            if (data?.status && previousStatus !== data.status && !isRestoringSession.current) {
                 // Host stepped away (went to background)
                 if (data.status === 'paused' && data.pausedBy !== user?.email) {
                     Notifications.scheduleNotificationAsync({
@@ -431,6 +570,10 @@ export default function Pomodoro(){
                             });
                         }
                         resumeTimer();
+                        // Sync timer when session is resumed
+                        if (currentInviteId) {
+                            await syncTimerWithFirestore(currentInviteId as string);
+                        }
                     } else if (data.pausedBy === user?.email) {
                         // I paused it - just sync local state
                         if (data.isPaused) pauseTimer();
@@ -446,7 +589,10 @@ export default function Pomodoro(){
                         },
                         trigger: null,
                     });
-                    setHasJoined(false); 
+                    setHasJoined(false);
+                    setCurrentInviteId(null);
+                    // Clean up storage when host leaves
+                    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
                 }
             };
 
@@ -592,6 +738,9 @@ export default function Pomodoro(){
                         } catch (e) {
                             console.error("Error resuming session:", e);
                         }
+                        
+                        // Sync timer when resuming from background
+                        await syncTimerWithFirestore(InviteId);
                         
                         // Restore local UI
                         if (pendingInviteId) setIsFriendReady(true);
