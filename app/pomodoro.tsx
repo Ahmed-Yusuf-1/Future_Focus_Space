@@ -89,6 +89,20 @@ export default function Pomodoro(){
 
     const [currentAnimation, setCurrentAnimation] = useState<any>(undefined);
     
+    // Clean up stale session data on component mount
+    useEffect(() => {
+        const cleanupStaleData = async () => {
+            // Only clean up if we don't have an active session
+            if (!pendingInviteId && !currentInviteId) {
+                const stalePauseTimestamp = await AsyncStorage.getItem('pauseTimeStamp');
+                if (stalePauseTimestamp) {
+                    console.log("Cleaning up stale session data on mount.");
+                    await AsyncStorage.multiRemove(['pauseTimeStamp', 'activeSessionId', 'userRole']);
+                }
+            }
+        };
+        cleanupStaleData();
+    }, []);
 
     useEffect(() =>{
         if (status == 'session'){
@@ -268,7 +282,16 @@ export default function Pomodoro(){
                             trigger: null,
                         });
                     } else if (!data.isPaused && data.pausedBy === null) {
-                        // Session resumed
+                        // Session resumed - notify if someone else resumed it
+                        if (data.resumedBy && data.resumedBy !== user?.email) {
+                            await Notifications.scheduleNotificationAsync({
+                                content: {
+                                    title: "Session Resumed",
+                                    body: `${data.receiverName || 'Friend'} resumed the session.`,
+                                },
+                                trigger: null,
+                            });
+                        }
                         resumeTimer();
                     } else if (data.pausedBy === user?.email) {
                         // I paused it - just sync local state
@@ -377,7 +400,16 @@ export default function Pomodoro(){
                             trigger: null,
                         });
                     } else if (!data.isPaused && data.pausedBy === null) {
-                        // Session resumed
+                        // Session resumed - notify if someone else resumed it
+                        if (data.resumedBy && data.resumedBy !== user?.email) {
+                            await Notifications.scheduleNotificationAsync({
+                                content: {
+                                    title: "Session Resumed",
+                                    body: `${data.senderName || 'Host'} resumed the session.`,
+                                },
+                                trigger: null,
+                            });
+                        }
                         resumeTimer();
                     } else if (data.pausedBy === user?.email) {
                         // I paused it - just sync local state
@@ -485,21 +517,29 @@ export default function Pomodoro(){
         return () => unsubscribe();
     }, [currentInviteId, hasJoined, status, timeLeft]);
     
+    // Track the previous app state to detect actual background->foreground transitions
+    const appStateRef = useRef(AppState.currentState);
+    
     useEffect(() => {
         const subscription = AppState.addEventListener('change', async (nextAppState) => {
+            const previousState = appStateRef.current;
+            appStateRef.current = nextAppState;
             
             // 🛑 CASE 1: Going to Background (Pause)
-            if (nextAppState.match(/inactive|background/)) {
-                console.log("User paused the app.");
-                await AsyncStorage.setItem('pauseTimeStamp', Date.now().toString());
-
-                // UI Cleanup
-                setIsFriendReady(false);
-                setHasJoined(false);
-
-                // Signal to Firestore
+            // Only trigger if we're actually going from active to background
+            if (previousState === 'active' && nextAppState.match(/inactive|background/)) {
+                // Only set pause timestamp if we have an active session
                 const InviteId = pendingInviteId || (typeof currentInviteId === 'string' ? currentInviteId : null);
-                if (InviteId) {
+                
+                if (InviteId && (isFriendReady || hasJoined)) {
+                    console.log("User paused the app during active session.");
+                    await AsyncStorage.setItem('pauseTimeStamp', Date.now().toString());
+
+                    // UI Cleanup
+                    setIsFriendReady(false);
+                    setHasJoined(false);
+
+                    // Signal to Firestore
                     try {
                         const inviteRef = doc(db, 'invitations', InviteId);
                         await updateDoc(inviteRef, { status: 'paused', pausedBy: user?.email });
@@ -510,46 +550,57 @@ export default function Pomodoro(){
             } 
             
             // 🟢 CASE 2: Coming Back (Resume)
-            else if (nextAppState === 'active') {
+            // Only trigger if we're actually coming from background to active
+            else if (previousState.match(/inactive|background/) && nextAppState === 'active') {
                 console.log("User is back!");
 
                 const savedStr = await AsyncStorage.getItem('pauseTimeStamp');
+                const InviteId = pendingInviteId || (typeof currentInviteId === 'string' ? currentInviteId : null);
                 
-                if (savedStr) {
+                // Only process if we have both a pause timestamp AND an active session
+                if (savedStr && InviteId) {
                     const savedTimestamp = Number(savedStr);
                     const diff = Date.now() - savedTimestamp;
-                    const InviteId = pendingInviteId || (typeof currentInviteId === 'string' ? currentInviteId : null);
 
                     // If gone > 2 minutes (120000ms)
                     if (diff > 120000) {
-                        console.log("Session expired.");
-                        if (InviteId) {
-                             const inviteRef = doc(db, 'invitations', InviteId);
-                             await updateDoc(inviteRef, { status: 'left' });
+                        console.log("Session expired - away for too long.");
+                        try {
+                            const inviteRef = doc(db, 'invitations', InviteId);
+                            await updateDoc(inviteRef, { status: 'left' });
+                        } catch (e) {
+                            console.error("Error updating status:", e);
                         }
                         setPendingInviteId(null);
-                        setInvitationData(null); // Clear guest data too if needed
+                        setCurrentInviteId(null);
+                        setInvitationData(null);
                         
                     } else {
                         console.log("Resuming session.");
-                        if (InviteId) {
+                        try {
                             const inviteRef = doc(db, 'invitations', InviteId);
                             // Set status back to 'started' so friend knows we are back
                             await updateDoc(inviteRef, { status: 'started' }); 
+                        } catch (e) {
+                            console.error("Error resuming session:", e);
                         }
                         
                         // Restore local UI
-                         if (pendingInviteId) setIsFriendReady(true);
-                         if (currentInviteId) setHasJoined(true);
+                        if (pendingInviteId) setIsFriendReady(true);
+                        if (currentInviteId) setHasJoined(true);
                     }
                     
+                    await AsyncStorage.removeItem('pauseTimeStamp');
+                } else if (savedStr && !InviteId) {
+                    // Clean up stale pause timestamp from previous session
+                    console.log("Cleaning up stale pause timestamp.");
                     await AsyncStorage.removeItem('pauseTimeStamp');
                 }
             }
         });
 
         return () => subscription.remove();
-    }, [pendingInviteId, currentInviteId]);
+    }, [pendingInviteId, currentInviteId, isFriendReady, hasJoined]);
 
 
 
@@ -589,7 +640,8 @@ const handleSyncedPause = async () => {
             const updateData: any = {
                 isPaused: newPausedState,
                 pausedBy: newPausedState ? user?.email : null,
-                pausedAt: newPausedState ? Date.now() : null
+                pausedAt: newPausedState ? Date.now() : null,
+                resumedBy: newPausedState ? null : user?.email // Track who resumed
             };
             
             // If resuming (unpausing), sync the time as well
