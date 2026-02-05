@@ -49,7 +49,7 @@ export const ThreeDButton = ({ children, title, subtitle, onPress, style, border
           height: '100%', 
           borderRadius: borderRadius,
           borderWidth: 0.5,
-          backgroundColor: '#21c5e2ff', 
+          backgroundColor: 'rgb(204, 208, 209)', 
           transform: [{ translateY: 4}, {translateX: 3}] 
        }} />
        
@@ -59,7 +59,7 @@ export const ThreeDButton = ({ children, title, subtitle, onPress, style, border
           width: '100%', 
           height: '100%', 
           borderRadius: borderRadius,
-          backgroundColor: '#76dceeff',
+          backgroundColor: 'rgb(255, 255, 255)',
           borderWidth: 0.5,
           justifyContent: justify ? justify : 'center',
           alignItems: 'center',
