@@ -227,10 +227,24 @@ export default function Pomodoro(){
         
         const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
             const data = snapshot.data();
+            const previousStatus = lastStatus.current;
 
-            // 🔔 Rejoin Notification
-            if (lastStatus.current === 'paused' && data?.status === 'started') {
-                 if (data?.pausedBy !== user?.email) {
+            // 🔔 Notifications for status changes (check BEFORE updating lastStatus)
+            if (data?.status && previousStatus !== data.status) {
+                // Friend stepped away (went to background)
+                if (data.status === 'paused' && data.pausedBy !== user?.email) {
+                    Notifications.scheduleNotificationAsync({
+                        content: {
+                            title: "Friend Stepped Away",
+                            body: `${data.receiverName || 'Friend'} stepped away. Session will end in 2 min.`,
+                        },
+                        trigger: null,
+                    });
+                    setIsFriendReady(false);
+                }
+                
+                // Friend rejoined (came back from background)
+                if (previousStatus === 'paused' && data.status === 'started' && data.pausedBy !== user?.email) {
                     Notifications.scheduleNotificationAsync({
                         content: {
                             title: "Friend Returned",
@@ -238,10 +252,11 @@ export default function Pomodoro(){
                         },
                         trigger: null,
                     });
-                 }
-                setIsFriendReady(true); 
+                    setIsFriendReady(true);
+                }
             }
 
+            // Update lastStatus AFTER checking for notifications
             if (data?.status) lastStatus.current = data.status;
 
             const handleStatusChange = async () => {
@@ -271,7 +286,7 @@ export default function Pomodoro(){
                     setIsFriendReady(true);
             }
 
-                // 🔄 Handle synchronized pause state (for host)
+                // 🔄 Handle synchronized pause state (for host) - manual pause button
                 if (data && typeof data.isPaused === 'boolean') {
                     if (data.isPaused && data.pausedBy !== user?.email) {
                         // Friend paused - pause locally and notify
@@ -301,7 +316,8 @@ export default function Pomodoro(){
                         else resumeTimer();
                     }
                 }
-                else if (data && data.status === 'left') {
+                
+                if (data && data.status === 'left') {
                      await Notifications.scheduleNotificationAsync({
                         content: {
                             title: "Session Alert",
@@ -311,19 +327,6 @@ export default function Pomodoro(){
                     });
                     setIsFriendReady(false);
                     setPendingInviteId(null);
-                }
-                else if (data && data.status === 'paused') {
-                    // 🛡️ FIX: Only notify if I am NOT the one who paused it
-                    if (data.pausedBy !== user?.email) {
-                        await Notifications.scheduleNotificationAsync({
-                            content: {
-                                title: "Session Paused",
-                                body: `${data.receiverName || 'Friend'} stepped away. Session will end in 2 min.`,
-                            },
-                            trigger: null,
-                        });
-                    }
-                    setIsFriendReady(false);
                 }
             }
             handleStatusChange();
@@ -340,10 +343,24 @@ export default function Pomodoro(){
 
         const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
             const data = snapshot.data();
+            const previousStatus = lastStatus.current;
 
-            // 🔔 Rejoin Notification
-            if (lastStatus.current === 'paused' && data?.status === 'started') {
-                if (data?.pausedBy !== user?.email) {
+            // 🔔 Notifications for status changes (check BEFORE updating lastStatus)
+            if (data?.status && previousStatus !== data.status) {
+                // Host stepped away (went to background)
+                if (data.status === 'paused' && data.pausedBy !== user?.email) {
+                    Notifications.scheduleNotificationAsync({
+                        content: {
+                            title: "Host Stepped Away",
+                            body: `${data.senderName || 'Host'} stepped away. Session will end in 2 min.`,
+                        },
+                        trigger: null,
+                    });
+                    setHasJoined(false);
+                }
+                
+                // Host rejoined (came back from background)
+                if (previousStatus === 'paused' && data.status === 'started' && data.pausedBy !== user?.email) {
                     Notifications.scheduleNotificationAsync({
                         content: {
                             title: "Host Returned",
@@ -351,9 +368,9 @@ export default function Pomodoro(){
                         },
                         trigger: null,
                     });
+                    if (pendingInviteId) setIsFriendReady(true);
+                    if (currentInviteId) setHasJoined(true);
                 }
-                if (pendingInviteId) setIsFriendReady(true);
-                if (currentInviteId) setHasJoined(true);
             }
 
             // Guard Clause
@@ -366,6 +383,7 @@ export default function Pomodoro(){
                  return;
             }
 
+            // Update lastStatus AFTER checking for notifications
             if (data?.status) lastStatus.current = data.status;
 
             const handleStatusChange = async () => {
@@ -389,7 +407,7 @@ export default function Pomodoro(){
                     
                 }
 
-                // 🔄 Handle synchronized pause state (for guest)
+                // 🔄 Handle synchronized pause state (for guest) - manual pause button
                 if (data && typeof data.isPaused === 'boolean') {
                     if (data.isPaused && data.pausedBy !== user?.email) {
                         // Host paused - pause locally and notify
@@ -419,20 +437,8 @@ export default function Pomodoro(){
                         else resumeTimer();
                     }
                 }
-                else if (data && data.status === 'paused') {
-                    // 🛡️ FIX: Only notify if I am NOT the one who paused it
-                    if (data.pausedBy !== user?.email) {
-                        await Notifications.scheduleNotificationAsync({
-                            content: {
-                                title: "Session Paused",
-                                body: `${data.senderName || 'Host'} stepped away. Session will end in 2 min.`,
-                            },
-                            trigger: null,
-                        });
-                    }
-                    setHasJoined(false);
-                }
-                else if (data && data.status === 'left') {
+                
+                if (data && data.status === 'left') {
                     await Notifications.scheduleNotificationAsync({
                         content: {
                             title: "Session Alert",
