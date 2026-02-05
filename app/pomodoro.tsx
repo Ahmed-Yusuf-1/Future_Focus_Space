@@ -83,7 +83,7 @@ export default function Pomodoro(){
         require('../assets/animations/Teaching study Two girls with books and a skateboard..json')
     ];
 
-    const [currentAnimation, setCurrentAnimation] = useState(null);
+    const [currentAnimation, setCurrentAnimation] = useState<any>(undefined);
     
 
     useEffect(() =>{
@@ -660,12 +660,14 @@ export default function Pomodoro(){
                         <Text style={{fontSize: 70, fontWeight: '500'}}>{formattedMinutes}:{formattedSeconds}</Text>
                         
                     </LinearGradient>
+                            {currentAnimation && (
                             <LottieView
-                        source={require('../assets/animations/Learning')}
+                        source={currentAnimation}
                         autoPlay
                         style={{ width: "100%", height: 450, maxWidth: 400, maxHeight: 450 }}
                         resizeMode="contain"
                         />
+                            )}
                         <TouchableOpacity onPress={togglePause}>
                         <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', marginTop: 10, backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
                             
