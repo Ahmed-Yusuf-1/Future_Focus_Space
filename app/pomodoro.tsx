@@ -39,6 +39,8 @@ export default function Pomodoro(){
     const user = auth.currentUser;
     const email = user?.email;
     const lastStatus = useRef<string | null>(null);
+    const lastSyncedTime = useRef<number | null>(null);
+    const SYNC_THRESHOLD = 2000; // 2 seconds threshold for sync correction
     const params = useLocalSearchParams();
     const [currentInviteId, setCurrentInviteId] = useState(params.invite || null);
     const [open, setOpen] = useState(false);
@@ -60,7 +62,9 @@ export default function Pomodoro(){
         startTimer,
         setTimeLeft,
         isPaused,
-        togglePause
+        togglePause,
+        pauseTimer,
+        resumeTimer
     } = usePomodoro();
     const totalDurationInput = chosenLength * 60 * 1000;
     const longbreak = 30 * 60 * 1000;
@@ -250,6 +254,28 @@ export default function Pomodoro(){
                     
                     setIsFriendReady(true);
             }
+
+                // 🔄 Handle synchronized pause state (for host)
+                if (data && typeof data.isPaused === 'boolean') {
+                    if (data.isPaused && data.pausedBy !== user?.email) {
+                        // Friend paused - pause locally and notify
+                        pauseTimer();
+                        await Notifications.scheduleNotificationAsync({
+                            content: {
+                                title: "Session Paused",
+                                body: `${data.receiverName || 'Friend'} paused the session.`,
+                            },
+                            trigger: null,
+                        });
+                    } else if (!data.isPaused && data.pausedBy === null) {
+                        // Session resumed
+                        resumeTimer();
+                    } else if (data.pausedBy === user?.email) {
+                        // I paused it - just sync local state
+                        if (data.isPaused) pauseTimer();
+                        else resumeTimer();
+                    }
+                }
                 else if (data && data.status === 'left') {
                      await Notifications.scheduleNotificationAsync({
                         content: {
@@ -337,6 +363,28 @@ export default function Pomodoro(){
                     setTimeLeft(finalTime);
                     
                 }
+
+                // 🔄 Handle synchronized pause state (for guest)
+                if (data && typeof data.isPaused === 'boolean') {
+                    if (data.isPaused && data.pausedBy !== user?.email) {
+                        // Host paused - pause locally and notify
+                        pauseTimer();
+                        await Notifications.scheduleNotificationAsync({
+                            content: {
+                                title: "Session Paused",
+                                body: `${data.senderName || 'Host'} paused the session.`,
+                            },
+                            trigger: null,
+                        });
+                    } else if (!data.isPaused && data.pausedBy === null) {
+                        // Session resumed
+                        resumeTimer();
+                    } else if (data.pausedBy === user?.email) {
+                        // I paused it - just sync local state
+                        if (data.isPaused) pauseTimer();
+                        else resumeTimer();
+                    }
+                }
                 else if (data && data.status === 'paused') {
                     // 🛡️ FIX: Only notify if I am NOT the one who paused it
                     if (data.pausedBy !== user?.email) {
@@ -386,6 +434,56 @@ export default function Pomodoro(){
         // Always start the timer (solo or with friend)
         startTimer();
     };
+
+    // 🔄 Timer Sync Effect - Host broadcasts time every 5 seconds
+    useEffect(() => {
+        // Only run if in an active session and is the host
+        if (!pendingInviteId || !isFriendReady || status === 'setup' || isPaused) return;
+        if (timeLeft === null) return;
+
+        const syncInterval = setInterval(async () => {
+            try {
+                const inviteRef = doc(db, 'invitations', pendingInviteId);
+                await updateDoc(inviteRef, {
+                    syncedTimeLeft: timeLeft,
+                    syncTimestamp: Date.now()
+                });
+            } catch (e) {
+                console.error("Error syncing timer:", e);
+            }
+        }, 5000); // Sync every 5 seconds
+
+        return () => clearInterval(syncInterval);
+    }, [pendingInviteId, isFriendReady, status, isPaused, timeLeft]);
+
+    // 🔄 Timer Sync Listener - Guest listens and syncs to host's time
+    useEffect(() => {
+        // Only run if guest has joined a session
+        if (!currentInviteId || !hasJoined || status === 'setup') return;
+
+        const inviteRef = doc(db, 'invitations', currentInviteId as string);
+        
+        const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
+            const data = snapshot.data();
+            
+            if (data?.syncedTimeLeft !== undefined && data?.syncTimestamp && timeLeft !== null) {
+                // Calculate what the time should be now (accounting for network delay)
+                const networkDelay = Date.now() - data.syncTimestamp;
+                const expectedTimeLeft = data.syncedTimeLeft - networkDelay;
+                
+                // Check if local time differs from expected by more than threshold
+                const timeDiff = Math.abs(timeLeft - expectedTimeLeft);
+                
+                if (timeDiff > SYNC_THRESHOLD && lastSyncedTime.current !== data.syncTimestamp) {
+                    console.log(`⏱️ Timer sync correction: local=${timeLeft}ms, expected=${expectedTimeLeft}ms, diff=${timeDiff}ms`);
+                    setTimeLeft(Math.max(0, expectedTimeLeft));
+                    lastSyncedTime.current = data.syncTimestamp;
+                }
+            }
+        });
+
+        return () => unsubscribe();
+    }, [currentInviteId, hasJoined, status, timeLeft]);
     
     useEffect(() => {
         const subscription = AppState.addEventListener('change', async (nextAppState) => {
@@ -474,6 +572,43 @@ export default function Pomodoro(){
         } catch (e) {
             console.log("Error closing session doc:", e);
         }
+    }
+};
+
+// Synchronized pause handler for shared sessions
+const handleSyncedPause = async () => {
+    const activeSessionId = pendingInviteId || (typeof currentInviteId === 'string' ? currentInviteId : null);
+    
+    // If in a shared session, sync the pause state to Firestore
+    if (activeSessionId && (isFriendReady || hasJoined)) {
+        try {
+            const inviteRef = doc(db, 'invitations', activeSessionId);
+            const newPausedState = !isPaused;
+            
+            // When resuming, also sync the current timeLeft to ensure both users are aligned
+            const updateData: any = {
+                isPaused: newPausedState,
+                pausedBy: newPausedState ? user?.email : null,
+                pausedAt: newPausedState ? Date.now() : null
+            };
+            
+            // If resuming (unpausing), sync the time as well
+            if (!newPausedState && timeLeft !== null) {
+                updateData.syncedTimeLeft = timeLeft;
+                updateData.syncTimestamp = Date.now();
+            }
+            
+            await updateDoc(inviteRef, updateData);
+            
+            // Local toggle will happen via the Firestore listener
+        } catch (e) {
+            console.error("Error syncing pause state:", e);
+            // Fallback to local toggle if sync fails
+            togglePause();
+        }
+    } else {
+        // Solo session - just toggle locally
+        togglePause();
     }
 };
 
@@ -617,7 +752,7 @@ export default function Pomodoro(){
                             style={{ width: 410, height: 450 }}
                             />
                             )}
-                            <TouchableOpacity onPress={togglePause}>
+                            <TouchableOpacity onPress={handleSyncedPause}>
                             <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
                             
                             <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
@@ -668,7 +803,7 @@ export default function Pomodoro(){
                         resizeMode="contain"
                         />
                             )}
-                        <TouchableOpacity onPress={togglePause}>
+                        <TouchableOpacity onPress={handleSyncedPause}>
                         <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', marginTop: 10, backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
                             
                             <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
