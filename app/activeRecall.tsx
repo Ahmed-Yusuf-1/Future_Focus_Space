@@ -134,11 +134,10 @@ useEffect(() => {
     
     // 3. Save to your state
     setAudioBase64String(base64);
-    console.log("Audio prepared for Gemini!");
     return base64;
   }
   } catch (error){
-    console.log("Error stopping recording:", error);
+    // Error stopping recording
   }
 }
 
@@ -234,7 +233,6 @@ useEffect(() => {
                     weaknesses: weaknessList,
                     timestamp: Timestamp.now()
                 });
-                console.log("Weaknesses updated!");
             } else {
 
             await addDoc(collection(db, 'study_history'), {
@@ -243,7 +241,6 @@ useEffect(() => {
                 weaknesses: weaknessList,
                 timestamp: Timestamp.now()
             });
-            console.log("Weaknesses saved to database!");
         }
         } catch (e){
             console.error("Error saving weaknesses: ", e)

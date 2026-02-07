@@ -28,7 +28,7 @@ export function usePushNotifications(user: User | null) {
 
       // 🛑 THE BOUNCER: If we just handled this ID, stop immediately.
       if (lastHandledResponseId.current === notificationId) {
-        console.log("🚫 Duplicate notification event blocked:", notificationId);
+        
         return;
       }
 
@@ -38,7 +38,7 @@ export function usePushNotifications(user: User | null) {
       const data = response.notification.request.content.data;
       const inviteId = data.inviteId as string | undefined;
 
-      console.log("User tapped notification for invite:", inviteId);
+      
 
       if (inviteId) {
           // Use 'replace' instead of 'push' to avoid stacking if user taps multiple times rapidly
@@ -85,7 +85,7 @@ export function usePushNotifications(user: User | null) {
       }
 
       if (finalStatus !== 'granted') {
-        console.log('Permission not granted for push notifications!');
+       
         return;
       }
 
@@ -94,7 +94,7 @@ export function usePushNotifications(user: User | null) {
         await Notifications.getExpoPushTokenAsync({ projectId })
       ).data;
 
-      console.log("My Push Token:", pushTokenString);
+     
 
       const currentUser = user || auth.currentUser;
       if (currentUser) {
@@ -104,8 +104,6 @@ export function usePushNotifications(user: User | null) {
             lastActive: Date.now(),
         }, { merge: true });
       }
-    } else {
-      console.log('Must use physical device for Push Notifications');
-    }
+    } 
   }
 }

@@ -157,7 +157,6 @@ export default function Pomodoro(){
                     if (timeLeft !== null) {
                         const timeDiff = Math.abs(timeLeft - expectedTimeLeft);
                         if (timeDiff > SYNC_THRESHOLD) {
-                            console.log(`⏱️ Force sync: local=${timeLeft}ms, expected=${expectedTimeLeft}ms`);
                             setTimeLeft(Math.max(0, expectedTimeLeft));
                         }
                     }
@@ -171,7 +170,6 @@ export default function Pomodoro(){
                     if (timeLeft !== null) {
                         const timeDiff = Math.abs(timeLeft - expectedTimeLeft);
                         if (timeDiff > SYNC_THRESHOLD) {
-                            console.log(`⏱️ Force sync (from startTime): local=${timeLeft}ms, expected=${expectedTimeLeft}ms`);
                             setTimeLeft(expectedTimeLeft);
                         }
                     }
@@ -190,7 +188,6 @@ export default function Pomodoro(){
                 // Skip restoration if app was freshly started (killed and reopened)
                 // The usePomodoro hook clears session data on fresh start
                 if (!isAppSessionActive()) {
-                    console.log("🚫 Fresh app start - skipping session restoration");
                     return;
                 }
                 
@@ -207,8 +204,6 @@ export default function Pomodoro(){
                         
                         // Only restore if session is in an active state
                         if (data.status === 'accepted' || data.status === 'started' || data.status === 'paused') {
-                            console.log(`🔄 Restoring session connection as ${userRole}`);
-                            
                             if (userRole === 'host') {
                                 setPendingInviteId(activeSessionId);
                                 setFriendName(data.receiverName || null);
@@ -240,12 +235,10 @@ export default function Pomodoro(){
                             }
                         } else {
                             // Session ended or invalid - clean up
-                            console.log("🧹 Session no longer active, cleaning up.");
                             await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
                         }
                     } else {
                         // Session doesn't exist - clean up
-                        console.log("🧹 Session not found, cleaning up.");
                         await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
                     }
                 }
@@ -269,7 +262,6 @@ export default function Pomodoro(){
             if (!pendingInviteId && !currentInviteId) {
                 const stalePauseTimestamp = await AsyncStorage.getItem('pauseTimeStamp');
                 if (stalePauseTimestamp) {
-                    console.log("Cleaning up stale session data on mount.");
                     await AsyncStorage.multiRemove(['pauseTimeStamp', 'activeSessionId', 'userRole']);
                 }
             }
@@ -299,7 +291,6 @@ export default function Pomodoro(){
             });
             setOpen(false)
             setReceiver('')
-            console.log("Invite sent with ID:", docRef.id);
             setPendingInviteId(docRef.id);
             // Save session info immediately so it can be restored if user navigates away
             await AsyncStorage.setItem('activeSessionId', docRef.id);
@@ -341,7 +332,6 @@ export default function Pomodoro(){
         const data = await getInvitationDetails(currentInviteId as string);
         
         if (data?.receiverEmail === user?.email) {
-          console.log("Invitation loaded:", data);
           sethostName(data?.senderName)
           
           // Only show invitation popup if status is 'pending' (not yet accepted)
@@ -389,8 +379,6 @@ export default function Pomodoro(){
         // 3. Clear Storage (Crucial for the "Grace Time" scenario)
         // If we don't do this, the app might try to resurrect this session again next time.
         await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
-        
-        console.log("Invitation denied and storage cleared.");
 
     } catch (error) {
         console.error("Error denying invitation:", error);
@@ -441,7 +429,6 @@ export default function Pomodoro(){
 
             const handleStatusChange = async () => {
                 if (data && data.status === 'accepted') {
-                    console.log("Friend accepted! 🎉");
                     setIsFriendReady(true);
                     setFriendName(data.receiverName);
                 }
@@ -742,7 +729,6 @@ export default function Pomodoro(){
                 const timeDiff = Math.abs(timeLeft - expectedTimeLeft);
                 
                 if (timeDiff > SYNC_THRESHOLD && lastSyncedTime.current !== data.syncTimestamp) {
-                    console.log(`⏱️ Timer sync correction: local=${timeLeft}ms, expected=${expectedTimeLeft}ms, diff=${timeDiff}ms`);
                     setTimeLeft(Math.max(0, expectedTimeLeft));
                     lastSyncedTime.current = data.syncTimestamp;
                 }
@@ -767,7 +753,6 @@ export default function Pomodoro(){
                 const InviteId = pendingInviteId || (typeof currentInviteId === 'string' ? currentInviteId : null);
                 
                 if (InviteId && (isFriendReady || hasJoined)) {
-                    console.log("User paused the app during active session.");
                     await AsyncStorage.setItem('pauseTimeStamp', Date.now().toString());
 
                     // UI Cleanup
@@ -787,8 +772,6 @@ export default function Pomodoro(){
             // 🟢 CASE 2: Coming Back (Resume)
             // Only trigger if we're actually coming from background to active
             else if (previousState.match(/inactive|background/) && nextAppState === 'active') {
-                console.log("User is back!");
-
                 const savedStr = await AsyncStorage.getItem('pauseTimeStamp');
                 const InviteId = pendingInviteId || (typeof currentInviteId === 'string' ? currentInviteId : null);
                 
@@ -799,7 +782,6 @@ export default function Pomodoro(){
 
                     // If gone > 2 minutes (120000ms)
                     if (diff > 120000) {
-                        console.log("Session expired - away for too long.");
                         try {
                             const inviteRef = doc(db, 'invitations', InviteId);
                             await updateDoc(inviteRef, { status: 'left' });
@@ -811,7 +793,6 @@ export default function Pomodoro(){
                         setInvitationData(null);
                         
                     } else {
-                        console.log("Resuming session.");
                         try {
                             const inviteRef = doc(db, 'invitations', InviteId);
                             // Set status back to 'started' so friend knows we are back
@@ -831,7 +812,6 @@ export default function Pomodoro(){
                     await AsyncStorage.removeItem('pauseTimeStamp');
                 } else if (savedStr && !InviteId) {
                     // Clean up stale pause timestamp from previous session
-                    console.log("Cleaning up stale pause timestamp.");
                     await AsyncStorage.removeItem('pauseTimeStamp');
                 }
             }
@@ -861,7 +841,7 @@ export default function Pomodoro(){
         try {
             await updateDoc(doc(db, 'invitations', activeId), { status: 'finished' });
         } catch (e) {
-            console.log("Error closing session doc:", e);
+            // Error closing session doc
         }
     }
 };

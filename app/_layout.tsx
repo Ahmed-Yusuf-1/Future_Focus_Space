@@ -40,7 +40,7 @@ export default function Layout(){
   // Listen to auth state changes
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      console.log('Auth state changed:', currentUser?.email || 'No user');
+    
       setUser(currentUser);
       setAuthInitialized(true);
     });
@@ -64,7 +64,7 @@ export default function Layout(){
     const currentSegment = segments[0] as string | undefined;
     const isIndexPage = (segments as string[]).length === 0 || currentSegment === 'index' || currentSegment === undefined;
 
-    console.log('Navigation check - User:', !!user, 'Segments:', segments, 'InAuth:', inAuthGroup, 'IsIndex:', isIndexPage);
+    
 
     if (user && inAuthGroup) {
       // User is signed in but on auth page, redirect to main
