@@ -5,6 +5,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { View, Text, StyleSheet, Image, Pressable, StyleProp, ViewStyle, FlexStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {useRouter} from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {auth} from '../../firebase/firebaseConfig';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import * as SplashScreen from 'expo-splash-screen';
@@ -87,7 +88,7 @@ export const ThreeDButton = ({ children, title, subtitle, onPress, style, border
  * Main screen component displaying study method options
  */
 export default function Main() {
-
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   
   // Get current user info from Firebase auth

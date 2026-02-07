@@ -1,4 +1,4 @@
-import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput, AppState, TouchableOpacity} from 'react-native'
+import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput, AppState, TouchableOpacity, Animated, Pressable} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
 import { ThreeDButton } from './(tabs)/main';
 import Entypo from '@expo/vector-icons/Entypo';
@@ -91,6 +91,45 @@ export default function Pomodoro(){
     ];
 
     const [currentAnimation, setCurrentAnimation] = useState<any>(undefined);
+
+    // Long-press-to-end animation
+    const holdProgress = useRef(new Animated.Value(0)).current;
+    const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const holdAnim = useRef<Animated.CompositeAnimation | null>(null);
+    const [isHolding, setIsHolding] = useState(false);
+
+    const onPressIn = () => {
+        setIsHolding(true);
+        holdProgress.setValue(0);
+        holdAnim.current = Animated.timing(holdProgress, {
+            toValue: 1,
+            duration: 2000,
+            useNativeDriver: false,
+        });
+        holdAnim.current.start(({ finished }) => {
+            if (finished) {
+                endSession();
+                setIsHolding(false);
+            }
+        });
+    };
+
+    const onPressOut = () => {
+        // Cancel the fill animation
+        if (holdAnim.current) holdAnim.current.stop();
+        holdProgress.setValue(0);
+        setIsHolding(false);
+    };
+
+    const onTap = () => {
+        // Only fire tap if we weren't holding long enough to visually matter
+        handleSyncedPause();
+    };
+
+    const holdFillWidth = holdProgress.interpolate({
+        inputRange: [0, 1],
+        outputRange: ['0%', '100%'],
+    });
     
     // Helper function to sync timer with Firestore data
     const syncTimerWithFirestore = async (sessionId: string) => {
@@ -937,7 +976,7 @@ const handleSyncedPause = async () => {
                         <View style={{alignItems: 'center', justifyContent: 'center', width: '100%'}}>
                             <LinearGradient 
                                 colors={['#aae6e991', '#93e5f38c', '#45cce488',]}
-                                style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 10}}>
+                                style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center'}}>
                                     <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff9c', borderRadius: 20, width: '50%', height: '20%', justifyContent: 'center'}}>
                                         <MaterialCommunityIcons name="coffee" size={24} color="black" />
                                         <Text style={{fontWeight: '700', fontSize: 16}}>Break Time {isPaused && '(Paused)'}</Text>
@@ -963,14 +1002,15 @@ const handleSyncedPause = async () => {
                             style={{ width: 410, height: 450 }}
                             />
                             )}
-                            <TouchableOpacity onPress={handleSyncedPause}>
-                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
+                            <Pressable onPress={onTap} onPressIn={onPressIn} onPressOut={onPressOut}>
+                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', backgroundColor: '#45cce488', padding: 15, borderRadius: 15, overflow: 'hidden', position: 'relative'}}>
+                                <Animated.View style={{position: 'absolute', left: 0, top: 0, bottom: 0, width: holdFillWidth, backgroundColor: '#1897adcc', borderRadius: 15}} />
                             
-                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
+                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', zIndex: 1}}>
                                 <MaterialIcons name="check-circle" size={24} color="black" />
                                 <Text>Session {chosenLength} min  |</Text>
                             </View>
-                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
+                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', zIndex: 1}}>
                                 {chosenLength === 25? (
                                     <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
                                         <MaterialCommunityIcons name="coffee" size={24} color="black" />
@@ -984,15 +1024,15 @@ const handleSyncedPause = async () => {
                                     </View>
                                 )}
                             </View>
-                            
+                            {isHolding && <Text style={{fontSize: 10, color: '#8b0000', fontWeight: 'bold', zIndex: 1}}>Hold to end session...</Text>}
                         </View>
-                        </TouchableOpacity>
+                        </Pressable>
                             </View>
                     ) : (
                         <View style={{alignItems: 'center', justifyContent: 'center', width: '100%'}}>
                             <LinearGradient 
                                 colors={['#aae6e991', '#93e5f38c', '#45cce488',]}
-                                style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 10}}>
+                                style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center'}}>
                                     <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff9c', borderRadius: 20, width: '85%', height: '20%', justifyContent: 'center'}}>
                                         <MaterialCommunityIcons name="clock-check" size={20} color="black" />
                                         <Text style={{fontWeight: '700', fontSize: 16}}>Session Until 30 Min Break: {chosenLength === 25 ? (
@@ -1014,14 +1054,15 @@ const handleSyncedPause = async () => {
                         resizeMode="contain"
                         />
                             )}
-                        <TouchableOpacity onPress={handleSyncedPause}>
-                        <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', marginTop: 10, backgroundColor: '#45cce488', padding: 15, borderRadius: 15}}>
+                        <Pressable onPress={onTap} onPressIn={onPressIn} onPressOut={onPressOut}>
+                        <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', backgroundColor: '#45cce488', padding: 15, borderRadius: 15, overflow: 'hidden', position: 'relative'}}>
+                            <Animated.View style={{position: 'absolute', left: 0, top: 0, bottom: 0, width: holdFillWidth, backgroundColor: '#1897adcc', borderRadius: 15}} />
                             
-                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
+                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', zIndex: 1}}>
                                 <FontAwesome name={isPaused? "play-circle" : "pause-circle" }size={24} color="black" />
                                 <Text>Session {chosenLength} min  |</Text>
                             </View>
-                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
+                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', zIndex: 1}}>
                                 {chosenLength === 25? (
                                     <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
                                         <MaterialCommunityIcons name="coffee" size={24} color="black" />
@@ -1035,9 +1076,9 @@ const handleSyncedPause = async () => {
                                     </View>
                                 )}
                             </View>
-                            
+                            {isHolding && <Text style={{fontSize: 10, color: '#8b0000', fontWeight: 'bold', zIndex: 1}}>Hold to end session...</Text>}
                         </View>
-                        </TouchableOpacity>
+                        </Pressable>
                         </View>
                         
                     )}
