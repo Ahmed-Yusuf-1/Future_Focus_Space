@@ -17,6 +17,7 @@ import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { barColor } from './(tabs)/main';
 
 interface Invitation {
   senderEmail: string;  
@@ -909,7 +910,7 @@ const handleSyncedPause = async () => {
             <Image source={require("../assets/images/pomodoro.jpg")} style={styles.focuslogo} />
 
             <LinearGradient
-                                colors={[ '#b4e2e4ad', '#aae6e9', '#93e5f3d0', '#74ddf0ea', '#40a7b9b4',]}
+                                colors={barColor.whiteColor as unknown as readonly [string, string, ...string[]]}
                                 style={styles.headerCard}>
                                     <Entypo name="stopwatch" size={55} color="#353535" style={{marginTop: 30}}/>
 

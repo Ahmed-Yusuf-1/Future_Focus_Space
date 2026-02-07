@@ -11,6 +11,16 @@ import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import * as SplashScreen from 'expo-splash-screen';
 import { usePushNotifications } from '../../components/usePushNotifications';
 
+interface BarColor {
+  cyanColor: string[];
+  whiteColor: string[];
+}
+
+export const barColor: BarColor = {
+  cyanColor: [ '#b4e2e4ad', '#aae6e9', '#93e5f3d0', '#5ccfe4b4', '#40a7b9b4',],
+  whiteColor: ['#ffffff', '#f1f1f1e8', ]
+};
+
 // Props interface for the 3D button component
 interface ThreeDButtonProps {
   title: string;
@@ -133,7 +143,7 @@ export default function Main() {
             
             {/* Header card with gradient and welcome message */}
             <LinearGradient
-                colors={[ '#b4e2e4ad', '#aae6e9', '#93e5f3d0', '#74ddf0ea', '#40a7b9b4', ]}
+                colors={barColor.whiteColor as unknown as readonly [string, string, ...string[]]}
                 style={[styles.headerCard, {justifyContent: 'flex-start'}]}>
             <View style={{justifyContent: 'flex-start', alignItems: 'center', marginTop: 20, gap: 20}}>
                 <FontAwesome6 name="graduation-cap" size={40} color="#3f3f3f" />

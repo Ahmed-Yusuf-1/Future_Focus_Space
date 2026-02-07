@@ -17,6 +17,7 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { barColor } from './(tabs)/main';
 
 
 export default function ActiveRecall(){
@@ -558,7 +559,7 @@ const renderLegendComponent = () => {
                     <>
                 <Image source={require("../assets/images/background2.jpg")} style={styles.focuslogo} />
                 <LinearGradient
-                                colors={[ '#b4e2e4ad', '#aae6e9', '#93e5f3d0', '#74ddf0ea', '#40a7b9b4',]}
+                                colors={barColor.whiteColor as unknown as readonly [string, string, ...string[]]}
                                 style={styles.headerCard}>
                                     <MaterialCommunityIcons name="head-cog" size={60} color="#353535" style={{ marginTop: 30,}} />
 
