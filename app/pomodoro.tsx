@@ -920,7 +920,7 @@ const handleSyncedPause = async () => {
             {status === 'setup' && (
                 <View style={styles.contentContainer}>
                     <LinearGradient 
-                                colors={['#aae6e991', '#93e5f38c', '#74ddf088',]}
+                                colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
                                 style={{height: '15%', width: '100%', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 10}}>
                         
                         <View style={{ justifyContent: 'center', alignItems: 'center', flexDirection: 'row' }}>
@@ -936,7 +936,7 @@ const handleSyncedPause = async () => {
                     </LinearGradient>
                      
                     <LinearGradient 
-                        colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea',]}
+                        colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
                         style={[styles.infoCard, {height: '40%'}]}>
     
                             <ScrollView showsVerticalScrollIndicator>
@@ -997,7 +997,7 @@ const handleSyncedPause = async () => {
                     {status === 'break' ? (
                         <View style={{alignItems: 'center', justifyContent: 'center', width: '100%'}}>
                             <LinearGradient 
-                                colors={['#aae6e991', '#93e5f38c', '#45cce488',]}
+                                colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
                                 style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center'}}>
                                     <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff9c', borderRadius: 20, width: '50%', height: '20%', justifyContent: 'center'}}>
                                         <MaterialCommunityIcons name="coffee" size={24} color="black" />
@@ -1053,7 +1053,7 @@ const handleSyncedPause = async () => {
                     ) : (
                         <View style={{alignItems: 'center', justifyContent: 'center', width: '100%'}}>
                             <LinearGradient 
-                                colors={['#aae6e991', '#93e5f38c', '#45cce488',]}
+                                colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
                                 style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center'}}>
                                     <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff9c', borderRadius: 20, width: '85%', height: '20%', justifyContent: 'center'}}>
                                         <MaterialCommunityIcons name="clock-check" size={20} color="black" />

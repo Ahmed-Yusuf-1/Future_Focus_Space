@@ -581,7 +581,7 @@ const renderLegendComponent = () => {
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
             <View style={styles.contentContainer}>
                 <LinearGradient 
-                    colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea',]}
+                    colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
                     style={[styles.infoCard, {height: '40%'}]}>
 
                         <ScrollView showsVerticalScrollIndicator>
@@ -658,7 +658,7 @@ const renderLegendComponent = () => {
             <View style={styles.contentContainer} >
                 <Text style={styles.pageTitle}>Topic Summary</Text>
                 <LinearGradient
-                    colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea',]}
+                    colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
                     style={[styles.infoCard, { height: '45%',}]}
                 >
                     <ScrollView contentContainerStyle={{paddingBottom: 20}}>
@@ -698,7 +698,7 @@ const renderLegendComponent = () => {
             </View>
 
             <LinearGradient
-                    colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea',]}
+                    colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
                     style={[styles.infoCard, { minHeight: 200, justifyContent: 'center', }]}
                 >
             <Text style={{ fontSize: 16, }}> {questions[currentQuestionIndex]}</Text> 
@@ -732,7 +732,7 @@ const renderLegendComponent = () => {
         <View style={[styles.contentContainer, {justifyContent: 'flex-start', }]}>
             <Text style={[styles.pageTitle, {fontSize: 22}]}>Explanation Exam</Text>
                 <LinearGradient 
-                    colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea']}
+                    colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
                     style={[styles.infoCard, {height: '60%', gap: 20,}]}>
 
                     <ScrollView>
@@ -773,7 +773,7 @@ const renderLegendComponent = () => {
     {step === 4 && (
         <View style={[styles.contentContainer, {justifyContent: 'flex-start'}]}>
             <LinearGradient 
-                    colors={['#aae6e9', '#93e5f3d0', '#74ddf0ea']}
+                    colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
                     style={[styles.infoCard, {height: '55%', gap: 20,}]}>
                 <View style={styles.timerContainer}>
                     <FontAwesome name="microphone" size={50} color="#00999e" style={{backgroundColor: '#ffffff8a', borderRadius: 50, paddingRight: 30, paddingLeft: 30, paddingTop: 20, paddingBottom: 20}}/>
@@ -826,7 +826,7 @@ const renderLegendComponent = () => {
         
 
             <LinearGradient 
-                    colors={['#aae6e9cb', '#93e5f3b6', '#74ddf0b2']}
+                    colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
                     style={{ alignItems: 'center',minHeight: '43%', width: "95%", borderRadius: 15}}>
                         <PieChart
     data={pieData}
@@ -856,7 +856,7 @@ const renderLegendComponent = () => {
 
 
         <LinearGradient 
-                    colors={['rgb(230, 248, 250)', 'rgb(221, 251, 253)']}
+                    colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
                     style={[styles.infoCard, {height: '35%'}]}>
             <ScrollView>
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10}}>

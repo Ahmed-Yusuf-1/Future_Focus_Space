@@ -14,11 +14,15 @@ import { usePushNotifications } from '../../components/usePushNotifications';
 interface BarColor {
   cyanColor: string[];
   whiteColor: string[];
+  testColor: string[];
+  infoColor: string[];
 }
 
 export const barColor: BarColor = {
   cyanColor: [ '#b4e2e4ad', '#aae6e9', '#93e5f3d0', '#5ccfe4b4', '#40a7b9b4',],
-  whiteColor: ['#ffffff', '#f1f1f1e8', ]
+  whiteColor: ['#EBF4F5', '#DEE9F0', '#D0DDEB', '#C3D2E5', '#B5C6E0'],
+  testColor: ['#ADFDA2', '#86F3B6', '#5FE8CB', '#38DEDF', '#11D3F3'],
+  infoColor: ['#DEE9F0', '#D0DDEB',  '#C3D2E5']
 };
 
 // Props interface for the 3D button component
@@ -60,7 +64,7 @@ export const ThreeDButton = ({ children, title, subtitle, onPress, style, border
           height: '100%', 
           borderRadius: borderRadius,
           borderWidth: 0.5,
-          backgroundColor: 'rgb(204, 208, 209)', 
+          backgroundColor: '#B5C6E0', 
           transform: [{ translateY: 4}, {translateX: 3}] 
        }} />
        
@@ -70,7 +74,7 @@ export const ThreeDButton = ({ children, title, subtitle, onPress, style, border
           width: '100%', 
           height: '100%', 
           borderRadius: borderRadius,
-          backgroundColor: 'rgb(255, 255, 255)',
+          backgroundColor: '#D0DDEB',
           borderWidth: 0.5,
           justifyContent: justify ? justify : 'center',
           alignItems: 'center',
