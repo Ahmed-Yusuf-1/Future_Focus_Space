@@ -81,7 +81,7 @@ export default function Signin(){
    
   }
     return(
-      <View style={{ flex: 1 }}>
+      <SafeAreaView style={{ flex: 1 }}>
         <Image source={require("../assets/images/background.jpg")} style={styles.focuslogo} />
         <KeyboardAvoidingView 
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -145,7 +145,7 @@ export default function Signin(){
           </ScrollView>
           </TouchableWithoutFeedback>
         </KeyboardAvoidingView>
-      </View>
+      </SafeAreaView>
     );
 }
 

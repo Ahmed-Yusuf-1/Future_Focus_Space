@@ -2,6 +2,7 @@ import {router} from 'expo-router';
 import {useState} from 'react';
 import { FontAwesome } from '@expo/vector-icons';
 import {View, Text, StyleSheet, Image, TextInput, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, ScrollView, ActivityIndicator} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {auth, db} from '../firebase/firebaseConfig';
 import { createUserWithEmailAndPassword, updateProfile, UserCredential } from 'firebase/auth';
 import { emailregex, passwordregex } from '@/components/regex';
@@ -56,15 +57,15 @@ export default function SignUp(){
       }
     }
     return(
-      <View style={{ flex: 1 }}>
+      <SafeAreaView style={{ flex: 1 }}>
         <Image source={require("../assets/images/background.jpg")} style={styles.focuslogo} />
-        <KeyboardAvoidingView 
+        <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={{ flex: 1 }}
         >
           <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
             <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps='handled'>
-              
+
               <Image source={require("../assets/images/focus.png")} style={styles.focusspace} />
               <Text style={styles.signtext}>Sign up for a new account</Text>
             <View style={styles.textinputcontainer}>
@@ -112,13 +113,13 @@ export default function SignUp(){
                 <ThreeDButton title="Sign Up" onPress={handleSignUp} style={{width: 180, height: 40}} borderRadius={25}>
             </ThreeDButton>
               )}
-            
+
             </View>
             </View>
           </ScrollView>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
-      </View>
+      </SafeAreaView>
     );
 }
 
