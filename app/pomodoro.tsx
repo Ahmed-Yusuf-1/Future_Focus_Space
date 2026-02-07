@@ -130,6 +130,14 @@ export default function Pomodoro(){
         inputRange: [0, 1],
         outputRange: ['0%', '100%'],
     });
+
+    // Reset hold progress when returning to setup (new session)
+    useEffect(() => {
+        if (status === 'setup') {
+            holdProgress.setValue(0);
+            setIsHolding(false);
+        }
+    }, [status]);
     
     // Helper function to sync timer with Firestore data
     const syncTimerWithFirestore = async (sessionId: string) => {
