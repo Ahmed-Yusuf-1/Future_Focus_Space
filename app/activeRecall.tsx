@@ -11,6 +11,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 import { collection, addDoc, Timestamp, query, where, getDocs, updateDoc, doc } from 'firebase/firestore';
 import {auth } from '../firebase/firebaseConfig';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Octicons from '@expo/vector-icons/Octicons';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -19,6 +20,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
 
 export default function ActiveRecall(){
+    const insets = useSafeAreaInsets();
     const questionOptions = ["10", "15", "20", "25", "30"];
     const difficultyOptions = ["Easy", "Medium", "Hard", "Expert"]
     const [recording, setRecording] = useState<Audio.Recording | null>(null);
@@ -551,7 +553,7 @@ const renderLegendComponent = () => {
 };
     
     return(
-            <View style={{ flex: 1, backgroundColor: 'white' }}>
+            <View style={{ flex: 1, backgroundColor: 'white', paddingBottom: insets.bottom }}>
                 {!isKeyboardVisible && (
                     <>
                 <Image source={require("../assets/images/background2.jpg")} style={styles.focuslogo} />

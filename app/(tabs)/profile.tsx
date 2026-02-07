@@ -20,7 +20,7 @@ export default function Profile() {
         : 'N/A';
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.container} edges={['left', 'right']}>
             <ScrollView 
                 style={styles.scrollView}
                 showsVerticalScrollIndicator={false}
