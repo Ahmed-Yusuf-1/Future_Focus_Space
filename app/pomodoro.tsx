@@ -513,6 +513,22 @@ export default function Pomodoro(){
                     // Clean up storage when friend leaves
                     await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
                 }
+
+                // 🛑 Handle session ended by friend (hold-to-end)
+                if (data && data.status === 'finished') {
+                    await Notifications.scheduleNotificationAsync({
+                        content: {
+                            title: "Session Ended",
+                            body: `${data.receiverName || 'Friend'} ended the session.`,
+                        },
+                        trigger: null,
+                    });
+                    // Clean up local state
+                    setIsFriendReady(false);
+                    setPendingInviteId(null);
+                    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                    await resetTimer();
+                }
             }
             handleStatusChange();
         });
@@ -564,7 +580,8 @@ export default function Pomodoro(){
                 data.status !== 'accepted' && 
                 data.status !== 'started' && 
                 data.status !== 'paused' && 
-                data.status !== 'left'
+                data.status !== 'left' &&
+                data.status !== 'finished'
             ) {
                  return;
             }
@@ -640,6 +657,22 @@ export default function Pomodoro(){
                     setCurrentInviteId(null);
                     // Clean up storage when host leaves
                     await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                }
+
+                // 🛑 Handle session ended by host (hold-to-end)
+                if (data && data.status === 'finished') {
+                    await Notifications.scheduleNotificationAsync({
+                        content: {
+                            title: "Session Ended",
+                            body: `${data.senderName || 'Host'} ended the session.`,
+                        },
+                        trigger: null,
+                    });
+                    // Clean up local state
+                    setHasJoined(false);
+                    setCurrentInviteId(null);
+                    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                    await resetTimer();
                 }
             };
 
