@@ -1,93 +1,162 @@
+/**
+ * Root Layout Component
+ * 
+ * This is the main entry point for the app's navigation structure.
+ * It handles:
+ * - Custom font loading
+ * - Firebase authentication state management
+ * - Automatic navigation based on auth status
+ * - Splash screen and loading animation display
+ * - Push notification initialization
+ */
+
+// Navigation and routing imports from Expo Router
 import { Stack, useRouter, useSegments, useRootNavigationState } from 'expo-router';
+// Status bar styling
 import { StatusBar } from 'expo-status-bar';
+// Safe area context for handling notches and system UI
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+// Custom font loading hook
 import { useFonts } from 'expo-font';
+// Splash screen control for smooth app loading
 import * as SplashScreen from 'expo-splash-screen';
+// React hooks
 import { useEffect, useState, useCallback } from 'react';
+// Firebase authentication instance
 import {auth} from '@/firebase/firebaseConfig';
+// Firebase auth types and listener
 import { User, onAuthStateChanged } from 'firebase/auth';
+// Lottie animation library for loading animations
 import LottieView from 'lottie-react-native';
 import {View} from 'react-native';
+// Custom hook for handling push notifications
 import { usePushNotifications } from '@/components/usePushNotifications';
 
+// Prevent the splash screen from auto-hiding until we're ready
 SplashScreen.preventAutoHideAsync();
 
 export default function Layout(){
+  // Load custom fonts used throughout the app
+  // Returns [loaded, error] - loaded is true when fonts are ready
   const [loaded, error] = useFonts({
     'SanMarinoBeach-2OOLW': require('../assets/fonts/SanMarinoBeach-2OOLW.ttf'),
     'KGBrokenVesselsSketch': require('../assets/fonts/KGBrokenVesselsSketch.ttf'),
     'ArchivoBlack-Regular': require('../assets/fonts/ArchivoBlack-Regular.ttf'),
     'digital-7.regular': require('../assets/fonts/digital-7.regular.ttf')
   });
-  const [user, setUser] = useState<User | null>(null);
-  const [authInitialized, setAuthInitialized] = useState(false);
-  const [minLoadingComplete, setMinLoadingComplete] = useState(false);
-  const router = useRouter();
-  const segments = useSegments();
-  const navigationState = useRootNavigationState();
 
-  // Minimum loading time to show animation (1.5 seconds)
+  // State for tracking the current authenticated user (null if not logged in)
+  const [user, setUser] = useState<User | null>(null);
+  // Tracks whether Firebase auth has finished initializing
+  const [authInitialized, setAuthInitialized] = useState(false);
+  // Ensures minimum loading animation display time for better UX
+  const [minLoadingComplete, setMinLoadingComplete] = useState(false);
+  
+  // Navigation hooks from Expo Router
+  const router = useRouter();           // For programmatic navigation
+  const segments = useSegments();        // Current route segments (e.g., ['(tabs)', 'main'])
+  const navigationState = useRootNavigationState(); // Root navigation state
+
+  /**
+   * Minimum Loading Timer Effect
+   * Ensures the loading animation displays for at least 2 seconds
+   * This provides a smoother UX rather than a jarring quick flash
+   */
   useEffect(() => {
     const timer = setTimeout(() => {
       setMinLoadingComplete(true);
     }, 2000);
 
+    // Cleanup: clear timer if component unmounts
     return () => clearTimeout(timer);
   }, []);
 
+  // Initialize push notifications for the current user
+  // This hook handles token registration and notification listeners
   usePushNotifications(user);
 
-  // Listen to auth state changes
+  /**
+   * Authentication State Listener Effect
+   * Subscribes to Firebase auth state changes and updates local state
+   * Runs once on mount and cleans up subscription on unmount
+   */
   useEffect(() => {
+    // onAuthStateChanged returns an unsubscribe function
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-    
+      // Update user state with current auth user (or null if signed out)
       setUser(currentUser);
+      // Mark auth as initialized so navigation logic can proceed
       setAuthInitialized(true);
     });
 
+    // Cleanup: unsubscribe from auth listener when component unmounts
     return unsubscribe;
   }, []);
  
-  // Hide splash screen when fonts are loaded
+  /**
+   * Splash Screen Visibility Effect
+   * Hides the native splash screen once fonts are loaded (or if there's an error)
+   * This prevents showing unstyled text before custom fonts are ready
+   */
   useEffect(() => {
     if (loaded || error){
       SplashScreen.hideAsync();
     }
   }, [loaded, error]);
 
-  // Handle navigation based on auth state
+  /**
+   * Navigation Guard Effect
+   * Handles automatic routing based on authentication state:
+   * - Redirects authenticated users away from sign-in/sign-up pages
+   * - Redirects unauthenticated users to sign-in when accessing protected routes
+   * - Handles initial routing from the index page
+   */
   useEffect(() => {
-    // Wait for fonts, auth initialization, minimum loading time, and navigation to be ready
+    // Wait for all prerequisites before making navigation decisions:
+    // - Fonts must be loaded for proper UI rendering
+    // - Auth must be initialized to know user state
+    // - Minimum loading time must pass for smooth UX
+    // - Navigation must be ready to accept route changes
     if (!loaded || !authInitialized || !minLoadingComplete || !navigationState?.key) return;
 
+    // Check if user is currently on an authentication page (signin or signup)
     const inAuthGroup = segments[0] === 'signin' || segments[0] === 'signup';
     const currentSegment = segments[0] as string | undefined;
+    // Check if user is on the root index page
     const isIndexPage = (segments as string[]).length === 0 || currentSegment === 'index' || currentSegment === undefined;
 
-    
-
     if (user && inAuthGroup) {
-      // User is signed in but on auth page, redirect to main
+      // Scenario 1: User is signed in but viewing auth pages
+      // Redirect them to the main app since they're already authenticated
       router.replace('/(tabs)/main');
     } else if (!user && !inAuthGroup && !isIndexPage) {
-      // User is not signed in and not on auth page, redirect to signin
+      // Scenario 2: User is NOT signed in and trying to access protected routes
+      // Redirect them to sign-in page
       router.replace('/signin');
     } else if (isIndexPage) {
-      // On index page, redirect based on auth state
+      // Scenario 3: User is on the index/landing page
+      // Route them based on their authentication status
       if (user) {
-        router.replace('/(tabs)/main');
+        router.replace('/(tabs)/main');  // Authenticated -> go to main app
       } else {
-        router.replace('/signin');
+        router.replace('/signin');        // Not authenticated -> go to sign in
       }
     }
   }, [user, authInitialized, loaded, segments, navigationState?.key, minLoadingComplete]);
 
-  // Show loading animation while fonts loading, checking auth, or minimum time not met
+  // Determine if the app is still in a loading state
+  // True if: fonts not loaded OR auth not initialized OR minimum display time not met
   const isLoading = !loaded || !authInitialized || !minLoadingComplete;
 
+  /**
+   * Loading State UI
+   * Displays an hourglass animation while the app is initializing
+   * This covers: font loading, auth state checking, and minimum display duration
+   */
   if (isLoading) {
     return (
       <View style={{flex: 1, justifyContent:'center', alignItems:'center', backgroundColor: '#ffffff'}}>
+        {/* Lottie hourglass animation for visual feedback during loading */}
         <LottieView
           source={require('../assets/animations/hour glass.json')}
           autoPlay
@@ -99,16 +168,34 @@ export default function Layout(){
     );
   }
 
+  /**
+   * Main App Navigation Structure
+   * Uses Stack navigator with all headers hidden for custom UI
+   * 
+   * Screen hierarchy:
+   * - index: Landing/redirect page
+   * - signin: Sign in authentication screen
+   * - signup: Sign up authentication screen
+   * - (tabs): Tab navigator containing main app screens
+   * - activeRecall: Active recall study feature screen
+   * - pomodoro: Pomodoro timer feature screen
+   */
   return (
   <SafeAreaProvider>
+    {/* Stack Navigator - manages screen transitions and navigation history */}
     <Stack>
+      {/* Index/Landing page - typically redirects based on auth state */}
       <Stack.Screen name='index' options={{headerShown: false}}/>
+      {/* Authentication screens */}
       <Stack.Screen name='signin' options={{headerShown: false}}/>
       <Stack.Screen name='signup'options={{headerShown: false}}/>
+      {/* Main tabbed interface (home, calendar, profile, settings) */}
       <Stack.Screen name='(tabs)'options={{headerShown: false}}/>
+      {/* Feature screens accessible from main app */}
       <Stack.Screen name='activeRecall'options={{headerShown: false}}/>
       <Stack.Screen name='pomodoro'options={{headerShown: false}}/>
     </Stack>
+    {/* Status bar with dark text for light backgrounds */}
     <StatusBar style="dark" />
   </SafeAreaProvider>
   );
