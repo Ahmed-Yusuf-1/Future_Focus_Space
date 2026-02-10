@@ -98,6 +98,7 @@ export default function TabLayout(){
       tabBarInactiveTintColor: 'black',      // Black color for inactive tabs
       tabBarShowLabel: false,                // Hide default labels (using custom TabIcon)
       tabBarStyle: {
+        display: 'none',                     // Hidden for now
         height: 60 + insets.bottom,          // Base height + safe area for home indicator
         paddingTop: 8,
         paddingBottom: insets.bottom         // Padding for home indicator area
