@@ -63,48 +63,81 @@ SplashScreen.preventAutoHideAsync();
  */
 
 
+// Utility to darken a hex color for the 3D shadow layer
+const darkenColor = (hex: string, amount: number = 0.15): string => {
+  const num = parseInt(hex.replace('#', ''), 16);
+  const r = Math.max(0, (num >> 16) - Math.round(255 * amount));
+  const g = Math.max(0, ((num >> 8) & 0x00FF) - Math.round(255 * amount));
+  const b = Math.max(0, (num & 0x0000FF) - Math.round(255 * amount));
+  return `#${(r << 16 | g << 8 | b).toString(16).padStart(6, '0')}`;
+};
+
+const DEPTH = 3.5;
+
 export const OrganicCard = ({ title, subtitle, icon, color, textColor = organicTheme.dark, onPress, height, width, paddingVertical, paddingHorizontal, borderRadius, fontSize, showArrow = true }: OrganicCardProps) => {
+  const resolvedRadius = borderRadius ?? 40;
+  const shadowColor = darkenColor(color, 0.15);
+
   return (
-    <Pressable 
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.cardContainer, 
-        { 
-          backgroundColor: color, 
-          height: height,
-          width: (width ?? '100%') as DimensionValue,
-          ...(paddingVertical !== undefined && { paddingVertical }),
-          ...(paddingHorizontal !== undefined && { paddingHorizontal }),
-          ...(borderRadius !== undefined && { borderRadius }),
-          transform: [{ scale: pressed ? 0.95 : 1 }] // Subtle press effect
-        }
-      ]}
-    >
-      <View style={[styles.cardContent, !icon && !showArrow && { justifyContent: 'center', alignItems: 'center' }]}>
-        {/* Top Row: Icon and Arrow (only if icon or arrow is present) */}
-        {(icon || showArrow) && (
-          <View style={styles.cardHeader}>
-            {icon ? (
-              <View style={styles.iconContainer}>
-                {icon}
-              </View>
-            ) : <View />}
-            {showArrow && <Feather name="arrow-up-right" size={20} color={textColor} style={{ opacity: 0.6 }} />}
+    <View style={{
+      width: (width ?? '100%') as DimensionValue,
+      height: height ? height + DEPTH : undefined,
+      borderRadius: resolvedRadius,
+    }}>
+      {/* Shadow layer pinned to bottom-right */}
+      <View style={{
+        position: 'absolute',
+        bottom: 0,
+        right: 0,
+        left: DEPTH,
+        top: DEPTH,
+        backgroundColor: shadowColor,
+        borderRadius: resolvedRadius,
+      }} />
+      <Pressable 
+        onPress={onPress}
+        style={({ pressed }) => [
+          styles.cardContainer, 
+          { 
+            backgroundColor: color, 
+            height: height,
+            width: '100%',
+            borderRadius: resolvedRadius,
+            ...(paddingVertical !== undefined && { paddingVertical }),
+            ...(paddingHorizontal !== undefined && { paddingHorizontal }),
+            transform: [
+              { translateY: pressed ? DEPTH : 0 },
+              { translateX: pressed ? DEPTH : -2.5 },
+            ],
+          }
+        ]}
+      >
+        <View style={[styles.cardContent, !icon && !showArrow && { justifyContent: 'center', alignItems: 'center' }]}>
+          {/* Top Row: Icon and Arrow (only if icon or arrow is present) */}
+          {(icon || showArrow) && (
+            <View style={styles.cardHeader}>
+              {icon ? (
+                <View style={styles.iconContainer}>
+                  {icon}
+                </View>
+              ) : <View />}
+              {showArrow && <Feather name="arrow-up-right" size={20} color={textColor} style={{ opacity: 0.6 }} />}
+            </View>
+          )}
+
+          {/* Bottom Row: Text */}
+          <View>
+            <Text style={[styles.cardTitle, { color: textColor, ...(fontSize !== undefined && { fontSize }) }]}>{title}</Text>
+            {subtitle ? <Text style={[styles.cardSubtitle, { color: textColor }]}>{subtitle}</Text> : null}
           </View>
-        )}
-
-        {/* Bottom Row: Text */}
-        <View>
-          <Text style={[styles.cardTitle, { color: textColor, ...(fontSize !== undefined && { fontSize }) }]}>{title}</Text>
-          {subtitle ? <Text style={[styles.cardSubtitle, { color: textColor }]}>{subtitle}</Text> : null}
         </View>
-      </View>
 
-      {/* Decorative Background Icon (Optional subtle watermark effect) */}
-      <View style={styles.watermarkContainer}>
-         {/* We can clone the icon here with a larger size and lower opacity if desired */}
-      </View>
-    </Pressable>
+        {/* Decorative Background Icon (Optional subtle watermark effect) */}
+        <View style={styles.watermarkContainer}>
+           {/* We can clone the icon here with a larger size and lower opacity if desired */}
+        </View>
+      </Pressable>
+    </View>
   );
 };
 
@@ -259,7 +292,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   tagText: {
-    fontSize: 10,
+    fontSize: 12,
     fontFamily: 'Lato_400Regular',
     textTransform: 'uppercase',
     letterSpacing: 1.5,
