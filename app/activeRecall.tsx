@@ -1,6 +1,6 @@
 import React, {useState, useRef, useEffect} from 'react';
 import {Text, View, Image, StyleSheet, TextInput, ScrollView, Animated, ActivityIndicator, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard} from 'react-native';
-import { ThreeDButton } from './(tabs)/main';
+import { OrganicCard, organicTheme } from './(tabs)/main';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PieChart } from "react-native-gifted-charts";
 import { Audio } from 'expo-av';
@@ -17,7 +17,8 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { barColor } from './(tabs)/main';
+import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
+import { Lato_400Regular } from '@expo-google-fonts/lato';
 
 
 export default function ActiveRecall(){
@@ -52,13 +53,19 @@ export default function ActiveRecall(){
     const [audioBase64String, setAudioBase64String] = useState('');
 
     const [pieData, setPieData] = useState([
-    {value: finalScores.quizscore, color: 'rgba(41, 154, 173, 1)', text: 'Quiz Score'},
-    {value: finalScores.clarity, color: '#3BE9DE', text: 'Clarity'},
-    {value: finalScores.keywords, color: '#8F80F3', text: 'Keywords'},
-    {value: finalScores.detail, color: '#FF7F97', text: 'Detail'},
+    {value: finalScores.quizscore, color: organicTheme.green, text: 'Quiz Score'},
+    {value: finalScores.clarity, color: organicTheme.blue, text: 'Clarity'},
+    {value: finalScores.keywords, color: organicTheme.beige, text: 'Keywords'},
+    {value: finalScores.detail, color: '#C8B6A6', text: 'Detail'},
 ]);
 
 const [isKeyboardVisible, setKeyboardVisible] = useState(false);
+
+const [fontsLoaded] = useFonts({
+    PlayfairDisplay_400Regular,
+    PlayfairDisplay_400Regular_Italic,
+    Lato_400Regular,
+});
 
 useEffect(() => {
     const keyboardDidShowListener = Keyboard.addListener(
@@ -80,10 +87,10 @@ useEffect(() => {
 
 useEffect(() => {
         setPieData([
-            {value: finalScores.quizscore *10, color: 'rgba(41, 154, 173, 1)', text: 'Quiz Score'},
-    {value: finalScores.clarity *10, color: '#3BE9DE', text: 'Clarity'},
-    {value: finalScores.keywords *10, color: '#8F80F3', text: 'Keywords'},
-    {value: finalScores.detail *10, color: '#FF7F97', text: 'Detail'},
+            {value: finalScores.quizscore *10, color: organicTheme.green, text: 'Quiz Score'},
+    {value: finalScores.clarity *10, color: organicTheme.blue, text: 'Clarity'},
+    {value: finalScores.keywords *10, color: organicTheme.beige, text: 'Keywords'},
+    {value: finalScores.detail *10, color: '#C8B6A6', text: 'Detail'},
         ])
 
         setOverallScore(((finalScores.clarity + finalScores.detail + finalScores.keywords + finalScores.quizscore) * 10) / 4)
@@ -529,7 +536,7 @@ useEffect(() => {
                 width: 10,
                 borderRadius: 5,
                 backgroundColor: color,
-                marginRight: 10,
+                marginRight: 8,
             }}
         />
     );
@@ -541,7 +548,7 @@ const renderLegendComponent = () => {
             {pieData.map((item, index) => (
                 <View key={index} style={{ flexDirection: 'row', alignItems: 'center'}}>
                     {renderDot(item.color)}
-                    <Text style={{ color: 'black' }}>
+                    <Text style={{ color: organicTheme.dark, fontFamily: 'Lato_400Regular', fontSize: 13 }}>
                         {item.text}: {item.value}%
                     </Text>
                 </View>
@@ -549,100 +556,127 @@ const renderLegendComponent = () => {
         </View>
     );
 };
+
+    if (!fontsLoaded) {
+        return null;
+    }
     
     return(
-            <View style={{ flex: 1, backgroundColor: 'white', paddingBottom: insets.bottom }}>
-                {!isKeyboardVisible && (
-                    <>
-                <Image source={require("../assets/images/background2.jpg")} style={styles.focuslogo} />
-                <LinearGradient
-                                colors={barColor.whiteColor as unknown as readonly [string, string, ...string[]]}
-                                style={styles.headerCard}>
-                                    <MaterialCommunityIcons name="head-cog" size={60} color="#353535" style={{ marginTop: 30,}} />
-
-                                    <Text style={{fontSize: 30, fontWeight: 'bold'}}>Active Recall</Text>
-                                    <Text style={{fontSize: 17}}>Test Yourself, Remember Better</Text>
-                                </LinearGradient>
-                    </>
-                    )}
+        <LinearGradient
+            colors={[organicTheme.bone, '#EAE6DA']}
+            style={{ flex: 1, paddingBottom: insets.bottom }}
+        >
+            {/* Header */}
+            {!isKeyboardVisible && (
+                <View style={styles.headerSection}>
+                    <View style={styles.tagContainer}>
+                        <Text style={styles.tagText}>Study Method</Text>
+                    </View>
+                    <Text style={styles.heroTitle}>
+                        Active
+                        <Text style={styles.heroTitleItalic}> recall.</Text>
+                    </Text>
+                    <Text style={styles.heroSubtitle}>
+                        Test yourself, remember better.
+                    </Text>
+                </View>
+            )}
 
         <KeyboardAvoidingView 
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{flex: 1}}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 50 : 50}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
+            style={{flex: 1}}
+            keyboardVerticalOffset={Platform.OS === 'ios' ? 50 : 20}
         >
-            
 
-            
     <View style={styles.container}>
         
         
         {step === 0 && (
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
             <View style={styles.contentContainer}>
-                <LinearGradient 
-                    colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
-                    style={[styles.infoCard, {height: '40%'}]}>
-
-                        <ScrollView showsVerticalScrollIndicator>
-                            <View style={{flexDirection: 'row', gap: 10, alignItems: 'center'}}>
-                                <Ionicons name="information-circle" size={24} color="black" />
-                            <Text style={styles.cardTitle}>What is Active Recall</Text>
+                <View style={[styles.infoCard, { flex: 0, height: '60%' }]}>
+                    <ScrollView showsVerticalScrollIndicator={false}>
+                        <View style={{flexDirection: 'row',  alignItems: 'center', marginBottom: 12}}>
+                            <View style={styles.iconBadge}>
+                                <Ionicons name="information-circle" size={20} color={organicTheme.dark} />
                             </View>
-                            
-                            <Text style={styles.cardBody}>
+                            <Text style={styles.cardTitle}>What is Active Recall</Text>
+                        </View>
+                        <Text style={styles.cardBody}>
                             Active recall is a powerful study technique that involves deliberately retrieving information from a memory rather than passively re-reading or reviewing notes.
                             {'\n\n'}
-                            It actively strengthens neurl pathways, making information easier to recall in the future.
+                            It actively strengthens neural pathways, making information easier to recall in the future.
                         </Text>
-                        </ScrollView>
-                </LinearGradient>
+                    </ScrollView>
+                </View>
+
                 <View style={styles.settingsRow}>
-                    <ThreeDButton 
-                        title={"Questions: " + numberofquestions} 
-                        style={{width: "50%", height: 50}} 
+                    <OrganicCard
+                        title={"Questions: " + numberofquestions}
                         onPress={cyclethroughquiz}
-                        borderRadius={15}
-                    ><MaterialIcons name="quiz" size={20} color="#333" /></ThreeDButton>
-                    <ThreeDButton 
-                        title={"Diff: " + difficulty} 
-                        style={{width: "50%", height: 50}} 
+                        color={organicTheme.green}
+                        height={50}
+                        width="48%"
+                        borderRadius={16}
+                        fontSize={14}
+                        showArrow={false}
+                        icon={<MaterialIcons name="quiz" size={18} color={organicTheme.dark} />}
+                    />
+                    <OrganicCard
+                        title={"Diff: " + difficulty}
                         onPress={cyclethroughdifficulty}
-                        borderRadius={15}
-                    >
-                        {difficulty == "Easy" ? (
-                            <MaterialCommunityIcons name="speedometer-slow" size={24} color="black" />
-                        ) : difficulty == "Medium" ? (
-                            <MaterialCommunityIcons name="speedometer-medium" size={24} color="black" />
-                        ) : difficulty == "Hard" ? (
-                            <MaterialCommunityIcons name="speedometer" size={24} color="black" />
+                        color={organicTheme.beige}
+                        height={50}
+                        width="48%"
+                        borderRadius={16}
+                        fontSize={14}
+                        showArrow={false}
+                        icon={difficulty === "Easy" ? (
+                            <MaterialCommunityIcons name="speedometer-slow" size={18} color={organicTheme.dark} />
+                        ) : difficulty === "Medium" ? (
+                            <MaterialCommunityIcons name="speedometer-medium" size={18} color={organicTheme.dark} />
+                        ) : difficulty === "Hard" ? (
+                            <MaterialCommunityIcons name="speedometer" size={18} color={organicTheme.dark} />
                         ) : (
-                            <MaterialCommunityIcons name="brain" size={24} color="black" />
+                            <MaterialCommunityIcons name="brain" size={18} color={organicTheme.dark} />
                         )}
-                        
-                    </ThreeDButton>
+                    />
                 </View>
 
                 <View style={styles.inputSection}>
-                    {error ? <Text style={{color: 'darkred'}}>{error}</Text> : null}
-                    <View style={{flexDirection: 'row', alignItems: 'center', width: '90%', backgroundColor: '#fff', borderRadius: 15, paddingHorizontal: 15, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3}}>
-                    <Octicons name="pencil" size={20} color="#353535" />
-                    <TextInput
-                        style={{flex: 1, padding: 15, fontSize: 18, color: '#000000ff'}}
-                        placeholder='Enter topic (e.g. Photosynthesis)'
-                        placeholderTextColor={"#000000ff"}
-                        value={prompt}
-                        onChangeText={setPrompt}
-                        editable={!loading}
-                    />
+                    {error ? (
+                        <View style={styles.errorContainer}>
+                            <Text style={styles.errorText}>{error}</Text>
+                        </View>
+                    ) : null}
+                    <View style={styles.inputContainer}>
+                        <Octicons name="pencil" size={16} color={organicTheme.dark} style={{opacity: 0.5, marginRight: 12}} />
+                        <TextInput
+                            style={styles.input}
+                            placeholder='Enter topic (e.g. Photosynthesis)'
+                            placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                            value={prompt}
+                            onChangeText={setPrompt}
+                            editable={!loading}
+                        />
                     </View>
 
                     {loading ? (
-                        <ActivityIndicator size='large' color="#000000ff"/>
+                        <ActivityIndicator size='large' color={organicTheme.dark}/>
                     ) : (
-                        <ThreeDButton title='Generate Topic' style={{width: "90%", height: 55}} onPress={handleGenerate} borderRadius={15}>
-                            <Ionicons name="sparkles" size={20} color="#333" />
-                        </ThreeDButton>
+                        <View style={{width: '90%'}}>
+                            <OrganicCard
+                                title="Generate Topic"
+                                onPress={handleGenerate}
+                                color={organicTheme.charcoal}
+                                textColor={organicTheme.bone}
+                                height={50}
+                                borderRadius={20}
+                                fontSize={17}
+                                showArrow={false}
+                                icon={<Ionicons name="sparkles" size={18} color={organicTheme.bone} />}
+                            />
+                        </View>
                     )}
                 </View>
 
@@ -655,29 +689,44 @@ const renderLegendComponent = () => {
 
 
         {step === 1 && (
-            <View style={styles.contentContainer} >
+            <View style={styles.contentContainer}>
                 <Text style={styles.pageTitle}>Topic Summary</Text>
-                <LinearGradient
-                    colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
-                    style={[styles.infoCard, { height: '45%',}]}
-                >
-                    <ScrollView contentContainerStyle={{paddingBottom: 20}}>
-                        <View style={{flexDirection: 'row', gap: 10, marginBottom: 10}}>
-                                <MaterialCommunityIcons name="file-document" size={24} color="#383838" />
-                            <Text style={[styles.cardTitle, {textDecorationLine:'none'}]}>Study This Topic Summary</Text>
+                <View style={[styles.infoCard, { flex: 0, height: '45%'}]}>
+                    <ScrollView contentContainerStyle={{paddingBottom: 20}} showsVerticalScrollIndicator={false}>
+                        <View style={{flexDirection: 'row', gap: 10, marginBottom: 12, alignItems: 'center'}}>
+                            <View style={styles.iconBadge}>
+                                <MaterialCommunityIcons name="file-document" size={18} color={organicTheme.dark} />
                             </View>
-                        <Text style={[styles.cardBody, {fontSize: 20, lineHeight: 25}]}>
+                            <Text style={styles.cardTitle}>Study This Topic Summary</Text>
+                        </View>
+                        <Text style={[styles.cardBody, {fontSize: 17, lineHeight: 26}]}>
                             {summaryText}
                         </Text>
                     </ScrollView>
-                </LinearGradient>
+                </View>
                 <View style={styles.settingsRow}>
-                    <ThreeDButton title='Restart (Topic)' style={{width: "50%", height: 55}} onPress={handlerestart} borderRadius={15}>
-                        <FontAwesome name="repeat" size={20} color="#474747" />
-                        </ThreeDButton>
-                    <ThreeDButton title='Take Quiz' style={{width: "50%", height: 55}} onPress={handlenext} borderRadius={15}>
-                        <MaterialIcons name="quiz" size={22} color="#333" />
-                    </ThreeDButton>
+                    <OrganicCard
+                        title="Restart"
+                        onPress={handlerestart}
+                        color={organicTheme.beige}
+                        height={50}
+                        width="48%"
+                        borderRadius={16}
+                        fontSize={15}
+                        showArrow={false}
+                        icon={<FontAwesome name="repeat" size={16} color={organicTheme.dark} />}
+                    />
+                    <OrganicCard
+                        title="Take Quiz"
+                        onPress={handlenext}
+                        color={organicTheme.green}
+                        height={50}
+                        width="48%"
+                        borderRadius={16}
+                        fontSize={15}
+                        showArrow={false}
+                        icon={<MaterialIcons name="quiz" size={18} color={organicTheme.dark} />}
+                    />
                 </View>
 
             </View>
@@ -686,9 +735,9 @@ const renderLegendComponent = () => {
         )}
 
         {step === 2 && (
-    <View style={{ flex: 1, width: '100%', alignItems: 'center', }}>
-        <View style={{ flex: 1, alignItems: 'center', width: '100%', justifyContent: 'flex-start', gap: 20, marginTop: 35 }}>
-            <View style={{ width: '100%', alignItems: 'center', gap: 10 }}>
+    <View style={{ flex: 1, width: '100%', alignItems: 'center' }}>
+        <View style={{ flex: 1, alignItems: 'center', width: '100%', justifyContent: 'flex-start', gap: 18, marginTop: 20 }}>
+            <View style={{ width: '85%', alignItems: 'center', gap: 10 }}>
                 <View style={styles.progressContainer}>
                     <View style={[styles.progressBar, { width: `${((currentQuestionIndex + 1) / questions.length) * 100}%` }]} />
                 </View>
@@ -697,31 +746,40 @@ const renderLegendComponent = () => {
                 </Text>
             </View>
 
-            <LinearGradient
-                    colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
-                    style={[styles.infoCard, { minHeight: 200, justifyContent: 'center', }]}
-                >
-            <Text style={{ fontSize: 16, }}> {questions[currentQuestionIndex]}</Text> 
-        </LinearGradient>
-        {error? <Text style={{color: 'darkred'}}>{error}</Text> : null }
+            <View style={[styles.infoCard, { flex: 0, minHeight: 180, justifyContent: 'center' }]}>
+                <Text style={{ fontSize: 16, fontFamily: 'Lato_400Regular', color: organicTheme.dark, lineHeight: 24 }}>
+                    {questions[currentQuestionIndex]}
+                </Text> 
+            </View>
+            {error ? (
+                <View style={[styles.errorContainer, {width: '90%'}]}>
+                    <Text style={styles.errorText}>{error}</Text>
+                </View>
+            ) : null}
 
-        <View style={[styles.inputSection, {flexDirection: 'row', gap: 0, alignItems: 'center', width: '90%', backgroundColor: '#fff', borderRadius: 15, paddingHorizontal: 15, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3}]}>
-            
-            
-            <SimpleLineIcons name="pencil" size={16} color="black" />
-            <TextInput 
-            value={answer} 
-            onChangeText={setAnswer} 
-            style={styles.modernInput} 
-            placeholder='Type your answer here...' 
-            placeholderTextColor={"#000000ff"}/>
-            
+            <View style={styles.inputContainer}>
+                <SimpleLineIcons name="pencil" size={14} color={organicTheme.dark} style={{opacity: 0.5, marginRight: 12}} />
+                <TextInput 
+                    value={answer} 
+                    onChangeText={setAnswer} 
+                    style={styles.input} 
+                    placeholder='Type your answer here...' 
+                    placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                />
             </View>
         </View>
-        <View style={{width: "90%"}}>
-        <ThreeDButton title='Submit Answer' onPress={handlequestion} style={{width: "100%", height: 50, alignItems: 'center', }} borderRadius={15}>
-        <Ionicons name="checkmark-circle-outline" size={24} color="#333" />
-        </ThreeDButton>
+        <View style={{width: "90%", marginBottom: 10}}>
+            <OrganicCard
+                title="Submit Answer"
+                onPress={handlequestion}
+                color={organicTheme.charcoal}
+                textColor={organicTheme.bone}
+                height={50}
+                borderRadius={20}
+                fontSize={17}
+                showArrow={false}
+                icon={<Ionicons name="checkmark-circle-outline" size={20} color={organicTheme.bone} />}
+            />
         </View>
     </View>
 )}
@@ -729,87 +787,96 @@ const renderLegendComponent = () => {
 
 
 {step === 3 && (
-        <View style={[styles.contentContainer, {justifyContent: 'flex-start', }]}>
-            <Text style={[styles.pageTitle, {fontSize: 22}]}>Explanation Exam</Text>
-                <LinearGradient 
-                    colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
-                    style={[styles.infoCard, {height: '60%', gap: 20,}]}>
-
-                    <ScrollView>
-                        <View style={{gap: 15,}}>
+        <View style={[styles.contentContainer, {justifyContent: 'flex-start'}]}>
+            <Text style={styles.pageTitle}>Explanation Exam</Text>
+            <View style={[styles.infoCard, {flex: 0, height: '55%'}]}>
+                <ScrollView showsVerticalScrollIndicator={false}>
+                    <View style={{gap: 15}}>
                         <View style={{flexDirection: 'row', gap: 10, alignItems: 'center'}}>
-                            <MaterialCommunityIcons name="account-voice" size={30} color="black" />
-                            <Text style={{fontWeight: 'bold', fontSize: 17}}>Speak Your Mind </Text>
+                            <View style={styles.iconBadge}>
+                                <MaterialCommunityIcons name="account-voice" size={20} color={organicTheme.dark} />
+                            </View>
+                            <Text style={styles.cardTitle}>Speak Your Mind</Text>
                         </View>
                         <Text style={styles.cardBody}>
-                            Explain <Text style={{textDecorationLine: 'underline', fontWeight: 'bold', textDecorationColor: 'red' }}>{prompt}</Text> out loud in your own words.
+                            Explain <Text style={{textDecorationLine: 'underline', fontFamily: 'PlayfairDisplay_400Regular_Italic'}}>{prompt}</Text> out loud in your own words.
                         </Text>
                         
                         {weaknessesToUseForExplaining.length > 0 && (
-                            <View style={{flexDirection: 'row', alignItems: 'flex-start', gap: 10 , backgroundColor: 'rgba(255, 255, 255, 0.57)', padding: 15, borderRadius: 12}}>
-                                <FontAwesome6 name="circle-exclamation" size={20} color="black" />
-                                <Text style={[styles.cardBody, {fontSize: 16}]}>
-                                    Focus specifically on: {'\n\n'} {weaknessesToUseForExplaining.join(' & ')}
+                            <View style={styles.focusCard}>
+                                <FontAwesome6 name="circle-exclamation" size={18} color={organicTheme.dark} />
+                                <Text style={[styles.cardBody, {fontSize: 15, flex: 1}]}>
+                                    Focus specifically on: {'\n\n'}{weaknessesToUseForExplaining.join(' & ')}
                                 </Text>
                             </View>
                         )}
-                        <View style={{flexDirection: 'row', alignItems: 'flex-start', backgroundColor: '#ffffff54', borderRadius: 12, padding: 15, justifyContent: 'center', gap: 10, paddingHorizontal: 25}}>
-                            <Ionicons name="information-circle-outline" size={24} color="black" />
-                                <Text style={[styles.cardBody, {fontSize: 15, fontStyle: 'italic'}]}>
-                            An AI will analyze your explanation for clarity and accuracy. Try to speak for at least 1 minute.
-                        </Text>
+                        <View style={styles.focusCard}>
+                            <Ionicons name="information-circle-outline" size={20} color={organicTheme.dark} />
+                            <Text style={[styles.cardBody, {fontSize: 14, fontStyle: 'italic', flex: 1, opacity: 0.7}]}>
+                                An AI will analyze your explanation for clarity and accuracy. Try to speak for at least 1 minute.
+                            </Text>
                         </View>
-                        </View>
-                    </ScrollView>
-                </LinearGradient>
+                    </View>
+                </ScrollView>
+            </View>
             <View style={{width: '90%'}}>
-                <ThreeDButton title='Start Recording' style={{width: '100%', height: 55, alignItems: 'center'}} onPress={startrecordingstep} borderRadius={15}>
-                <FontAwesome name="microphone" size={20} color="#c00202" />
-                 </ThreeDButton>
+                <OrganicCard
+                    title="Start Recording"
+                    onPress={startrecordingstep}
+                    color={organicTheme.charcoal}
+                    textColor={organicTheme.bone}
+                    height={50}
+                    borderRadius={20}
+                    fontSize={17}
+                    showArrow={false}
+                    icon={<FontAwesome name="microphone" size={18} color="#E74C3C" />}
+                />
             </View>
         </View>
     )}
 
     {step === 4 && (
         <View style={[styles.contentContainer, {justifyContent: 'flex-start'}]}>
-            <LinearGradient 
-                    colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
-                    style={[styles.infoCard, {height: '55%', gap: 20,}]}>
+            <View style={[styles.infoCard, {flex: 0, height: '50%', alignItems: 'center', justifyContent: 'center'}]}>
                 <View style={styles.timerContainer}>
-                    <FontAwesome name="microphone" size={50} color="#00999e" style={{backgroundColor: '#ffffff8a', borderRadius: 50, paddingRight: 30, paddingLeft: 30, paddingTop: 20, paddingBottom: 20}}/>
-                        <Text style={styles.timerLabel}>Recording...</Text>
-                        <Text style={styles.timerText}>{secondsLeft}</Text>
-                        <Text style={{fontSize: 20}}>Seconds left</Text>
+                    <View style={{backgroundColor: 'rgba(255,255,255,0.5)', borderRadius: 50, padding: 20}}>
+                        <FontAwesome name="microphone" size={45} color="#E74C3C" />
+                    </View>
+                    <Text style={styles.timerLabel}>Recording...</Text>
+                    <Text style={styles.timerText}>{secondsLeft}</Text>
+                    <Text style={{fontSize: 16, fontFamily: 'Lato_400Regular', color: organicTheme.dark, opacity: 0.6}}>Seconds left</Text>
                 </View>
-
-                    </LinearGradient>
+            </View>
             
 
-            <View style={{ marginTop: 50 }}>
-                    {pressed ? (
-                        <View style={{alignItems: 'center', gap: 10}}>
-                            <ActivityIndicator size="large" color="#000000ff" />
-                            <Text style={[styles.progressText, {fontSize: 20}]}>Evaluating Your Score.</Text>
-                        </View>
-                    ) : (
-                        <View style={{ flexDirection: 'row', gap: 15 }}>
-                            <Animated.Text style={[styles.pulsingDot, { transform: [{ translateY: dot1 }] }]}>•</Animated.Text>
-                            <Animated.Text style={[styles.pulsingDot, { transform: [{ translateY: dot2 }] }]}>•</Animated.Text>
-                            <Animated.Text style={[styles.pulsingDot, { transform: [{ translateY: dot3 }] }]}>•</Animated.Text>
-                        </View>
-                    )}
-                </View>
+            <View style={{ marginTop: 30 }}>
+                {pressed ? (
+                    <View style={{alignItems: 'center', gap: 10}}>
+                        <ActivityIndicator size="large" color={organicTheme.dark} />
+                        <Text style={[styles.progressText, {fontSize: 18, fontFamily: 'PlayfairDisplay_400Regular_Italic'}]}>Evaluating Your Score</Text>
+                    </View>
+                ) : (
+                    <View style={{ flexDirection: 'row', gap: 15 }}>
+                        <Animated.Text style={[styles.pulsingDot, { transform: [{ translateY: dot1 }] }]}>•</Animated.Text>
+                        <Animated.Text style={[styles.pulsingDot, { transform: [{ translateY: dot2 }] }]}>•</Animated.Text>
+                        <Animated.Text style={[styles.pulsingDot, { transform: [{ translateY: dot3 }] }]}>•</Animated.Text>
+                    </View>
+                )}
+            </View>
 
-            <View style={{width: '90%'}} >
-                            <ThreeDButton title='Stop & Evaluate' style={{width: '100%', height: 55, alignItems: 'center'}} onPress={stopRecordingstep} borderRadius={15}>
-                                {pressed ? (
-                                    <></>
-                                ) : 
-                                (
-                                <Ionicons name="stop-circle-outline" size={24} color="#c00202" />
-                            )}
-                            </ThreeDButton>
-                </View>
+            <View style={{width: '90%', marginTop: 20}}>
+                <OrganicCard
+                    title="Stop & Evaluate"
+                    onPress={stopRecordingstep}
+                    color={organicTheme.charcoal}
+                    textColor={organicTheme.bone}
+                    height={50}
+                    borderRadius={20}
+                    fontSize={17}
+                    showArrow={false}
+                    icon={pressed ? undefined : <Ionicons name="stop-circle-outline" size={20} color="#E74C3C" />}
+                />
+            </View>
 
         </View>
         
@@ -817,103 +884,130 @@ const renderLegendComponent = () => {
 )}
 
     {step === 5 && (
-    <View style={{ alignItems:'center',
-        justifyContent: 'center',
-        gap:15,
-        marginTop: 25}}>
+    <ScrollView contentContainerStyle={{alignItems:'center', paddingBottom: 30, gap: 16, paddingTop: 10}} showsVerticalScrollIndicator={false}>
 
-        <Text style={{fontWeight: 'bold', fontSize: 25}}>Your Results</Text>
+        <Text style={styles.pageTitle}>Your Results</Text>
         
 
-            <LinearGradient 
-                    colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
-                    style={{ alignItems: 'center',minHeight: '43%', width: "95%", borderRadius: 15}}>
-                        <PieChart
-    data={pieData}
-    donut
-    showGradient
-    sectionAutoFocus
-    radius={100}
-    innerRadius={65}
-    innerCircleColor={'white'}
-    innerCircleBorderColor={'black'}
-    innerCircleBorderWidth={.5}
-    
-    centerLabelComponent={() => {
-        return (
-            <View style={{justifyContent: 'center', alignItems: 'center'}}>
-                <Text style={{fontSize: 35, fontWeight: 'bold',}}>
-                    {Math.round(overallScore)}%
-                </Text>
-                <Text style={{fontSize: 14, color: 'black',  fontWeight: 'bold'}}>Overall Score</Text>
-            </View>
-        );
-    }}
-/>
-{renderLegendComponent()}
-                    </LinearGradient>
+        <View style={[styles.infoCard, { flex: 0, alignItems: 'center', paddingVertical: 20 }]}>
+            <PieChart
+                data={pieData}
+                donut
+                showGradient
+                sectionAutoFocus
+                radius={100}
+                innerRadius={65}
+                innerCircleColor={organicTheme.bone}
+                innerCircleBorderColor={organicTheme.dark}
+                innerCircleBorderWidth={0.5}
+                centerLabelComponent={() => {
+                    return (
+                        <View style={{justifyContent: 'center', alignItems: 'center'}}>
+                            <Text style={{fontSize: 32, fontFamily: 'PlayfairDisplay_400Regular', color: organicTheme.dark}}>
+                                {Math.round(overallScore)}%
+                            </Text>
+                            <Text style={{fontSize: 12, color: organicTheme.dark, fontFamily: 'Lato_400Regular'}}>Overall</Text>
+                        </View>
+                    );
+                }}
+            />
+            {renderLegendComponent()}
+        </View>
             
 
 
-        <LinearGradient 
-                    colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
-                    style={[styles.infoCard, {height: '35%'}]}>
-            <ScrollView>
-            <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10}}>
-                        <Ionicons name="bulb" size={24} color="rgb(0, 0, 0)" />
-                        <Text style={styles.coachTitle}>Areas to Improve</Text>
+        <View style={[styles.infoCard, { flex: 0, minHeight: 180 }]}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+                <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12}}>
+                    <View style={styles.iconBadge}>
+                        <Ionicons name="bulb" size={18} color={organicTheme.dark} />
                     </View>
-                    <Text style={styles.coachText}>
-                        {finalScores.toImprove || "Great job! No specific areas to improve detected."}
-                    </Text>
+                    <Text style={styles.cardTitle}>Areas to Improve</Text>
+                </View>
+                <Text style={styles.coachText}>
+                    {finalScores.toImprove || "Great job! No specific areas to improve detected."}
+                </Text>
 
-                    {finalScores.weaknesses && finalScores.weaknesses.length > 0 && (
-                        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 15}}>
-                            {finalScores.weaknesses.map((weakness, index) => (
-                                <View key={index} style={styles.weaknessTag}>
-                                    <Text style={styles.weaknessText}>{weakness}</Text>
-                                </View>
-                            ))}
-                        </View>
-                    )}
+                {finalScores.weaknesses && finalScores.weaknesses.length > 0 && (
+                    <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 15}}>
+                        {finalScores.weaknesses.map((weakness, index) => (
+                            <View key={index} style={styles.weaknessTag}>
+                                <Text style={styles.weaknessText}>{weakness}</Text>
+                            </View>
+                        ))}
+                    </View>
+                )}
             </ScrollView>
 
-
-            {/* We will map the weaknesses state here once we start the logic step */}
             {answerlist.length === 0 && (
-                <Text>No data yet</Text>
+                <Text style={{fontFamily: 'Lato_400Regular', color: organicTheme.dark, opacity: 0.5}}>No data yet</Text>
             )}
-
-            </LinearGradient>
+        </View>
 
         <View style={{width: "90%"}}>
-            <ThreeDButton title='Finish Session' style={{width: "100%", height: 55, alignItems: 'center'}} onPress={handlerestart} borderRadius={15}>
-            <Ionicons name="home" size={20} color="#333" />
-                    </ThreeDButton>
+            <OrganicCard
+                title="Finish Session"
+                onPress={handlerestart}
+                color={organicTheme.charcoal}
+                textColor={organicTheme.bone}
+                height={50}
+                borderRadius={20}
+                fontSize={17}
+                showArrow={false}
+                icon={<Ionicons name="home" size={18} color={organicTheme.bone} />}
+            />
         </View>
-    </View>
+    </ScrollView>
 )}
     </View>
     </KeyboardAvoidingView>
-    </View>
+    </LinearGradient>
     );
 }
 
 const styles = StyleSheet.create({
     container:{
         flex: 1,
-        justifyContent: 'center'
     },
-    focuslogo: {
-    position: 'absolute',
-    opacity: .01,
-    width: '100%',
-    
-},
-
-    quizContainer:{
-        alignItems: 'center',
-        gap: 20,
+    // Header styles matching main.tsx
+    headerSection: {
+        paddingHorizontal: 24,
+        paddingTop: 50,
+        paddingBottom: 10,
+    },
+    tagContainer: {
+        borderWidth: 1,
+        borderColor: 'rgba(44, 62, 80, 0.1)',
+        alignSelf: 'flex-start',
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 50,
+        marginBottom: 12,
+    },
+    tagText: {
+        fontSize: 10,
+        fontFamily: 'Lato_400Regular',
+        textTransform: 'uppercase',
+        letterSpacing: 1.5,
+        color: organicTheme.dark,
+    },
+    heroTitle: {
+        fontSize: 38,
+        fontFamily: 'PlayfairDisplay_400Regular',
+        color: organicTheme.dark,
+        lineHeight: 44,
+    },
+    heroTitleItalic: {
+        fontFamily: 'PlayfairDisplay_400Regular_Italic',
+        fontSize: 46,
+    },
+    heroSubtitle: {
+        fontSize: 15,
+        fontFamily: 'Lato_400Regular',
+        color: organicTheme.dark,
+        opacity: 0.6,
+        marginTop: 8,
+        lineHeight: 22,
     },
     contentContainer: {
         flex: 1,
@@ -921,128 +1015,146 @@ const styles = StyleSheet.create({
         justifyContent: 'flex-start',
         width: '100%',
         gap: 15,
-        marginTop: 35
+        paddingTop: 15,
     },
+    // Info card — organic style (no LinearGradient, uses transparent white)
     infoCard: {
-        width: '95%',
-        height: '25%', 
-        borderRadius: 25,
-        padding: 25,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 5 },
-        shadowOpacity: 0.3,
-        shadowRadius: 6,
+        width: '92%',
+        flex: 1,
+        backgroundColor: 'rgba(255, 255, 255, 0.55)',
+        borderWidth: 1,
+        borderColor: 'rgba(44, 62, 80, 0.08)',
+        borderRadius: 24,
+        padding: 22,
+    },
+    iconBadge: {
+        backgroundColor: 'rgba(255,255,255,0.6)',
+        padding: 8,
+        borderRadius: 12,
     },
     cardTitle: {
-        fontSize: 24,
-        color: 'black',
-        textDecorationLine: 'underline',
-        fontWeight: 'bold'
+        fontSize: 18,
+        color: organicTheme.dark,
+        fontFamily: 'PlayfairDisplay_400Regular_Italic',
     },
     cardBody: {
-        fontSize: 16,
-        color: 'rgb(0, 0, 0)',
-        lineHeight: 20,
+        fontSize: 15,
+        color: organicTheme.dark,
+        lineHeight: 22,
+        fontFamily: 'Lato_400Regular',
     },
     settingsRow: {
         flexDirection: 'row',
         justifyContent: 'center',
-        width: '90%',
+        width: '92%',
         alignItems: 'center',
-        gap: 15
+        gap: 12,
     },
     inputSection: {
         width: '100%',
         alignItems: 'center',
-        gap: 20,
-        marginTop: 15,
+        gap: 16,
+        marginTop: 10,
     },
-    modernInput: {
-        backgroundColor: '#fff',
-        borderRadius: 15,
-        padding: 18,
+    inputContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: 'rgba(255, 255, 255, 0.7)',
+        borderWidth: 1,
+        borderColor: 'rgba(44, 62, 80, 0.12)',
+        borderRadius: 16,
+        paddingHorizontal: 16,
+        height: 52,
+        width: '90%',
+    },
+    input: {
+        flex: 1,
+        fontFamily: 'Lato_400Regular',
         fontSize: 15,
-        color: '#000000ff',
-        width: "90%"
+        color: organicTheme.dark,
     },
-
+    errorContainer: {
+        backgroundColor: 'rgba(192, 57, 43, 0.08)',
+        borderWidth: 1,
+        borderColor: 'rgba(192, 57, 43, 0.2)',
+        borderRadius: 12,
+        paddingHorizontal: 16,
+        paddingVertical: 10,
+    },
+    errorText: {
+        color: '#922B21',
+        fontFamily: 'Lato_400Regular',
+        fontSize: 13,
+    },
     pageTitle: {
-        fontSize: 32,
-        color: '#000000ff',
-        marginBottom: 10,
-        fontWeight: 'bold'
+        fontSize: 28,
+        color: organicTheme.dark,
+        fontFamily: 'PlayfairDisplay_400Regular_Italic',
+        marginBottom: 5,
     },
     progressContainer: {
-        width: '80%',
-        height: 8,
-        backgroundColor: '#E0E0E0',
+        width: '100%',
+        height: 6,
+        backgroundColor: 'rgba(44, 62, 80, 0.1)',
         borderRadius: 10,
         overflow: 'hidden',
     },
     progressBar: {
         height: '100%',
-        backgroundColor: 'rgba(41, 154, 173, 1)',
+        backgroundColor: organicTheme.charcoal,
         borderRadius: 10,
     },
     progressText: {
-        color: '#000000ff',
-        fontWeight: 'bold',
-        fontSize: 14,
+        color: organicTheme.dark,
+        fontFamily: 'Lato_400Regular',
+        fontSize: 13,
+        opacity: 0.7,
     },
     timerContainer: {
         alignItems: 'center',
-        marginBottom: 30,
-        gap: 15
+        gap: 12,
     },
     timerText: {
-        fontSize: 80,
-        fontWeight: 'bold', 
-        color: '#000000ff',
+        fontSize: 72,
+        fontFamily: 'PlayfairDisplay_400Regular',
+        color: organicTheme.dark,
     },
     timerLabel: {
-        fontSize: 25,
-        color: '#000000ff',
-        fontWeight: 'bold'
+        fontSize: 22,
+        color: organicTheme.dark,
+        fontFamily: 'PlayfairDisplay_400Regular_Italic',
     },
     pulsingDot: {
         fontSize: 50,
-        color: '#01b8be',
+        color: organicTheme.charcoal,
     },
-    coachTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: 'rgb(0, 0, 0)',
-        fontFamily: 'KGBrokenVesselsSketch',
+    focusCard: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 10,
+        backgroundColor: 'rgba(255, 255, 255, 0.5)',
+        padding: 14,
+        borderRadius: 14,
     },
     coachText: {
-        fontSize: 16,
-        color: '#555',
+        fontSize: 15,
+        color: organicTheme.dark,
         lineHeight: 24,
+        fontFamily: 'Lato_400Regular',
+        opacity: 0.7,
     },
     weaknessTag: {
-        backgroundColor: '#ebfcffff',
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 8,
+        backgroundColor: 'rgba(212, 226, 212, 0.5)',
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 10,
         borderWidth: 0.5,
-        borderColor: '#cdf5ffff',
+        borderColor: 'rgba(44, 62, 80, 0.1)',
     },
     weaknessText: {
         fontSize: 12,
-        color: '#238394ff',
+        color: organicTheme.dark,
+        fontFamily: 'Lato_400Regular',
         fontWeight: '600',
-    },
-    headerCard: {
-      width: '100%',
-      height: '22%',
-      borderWidth: .2,
-      padding: 10,
-      justifyContent: 'flex-start',
-      borderBottomLeftRadius: 30,
-      borderBottomRightRadius: 30,
-      borderTopLeftRadius: 0,
-      borderTopRightRadius: 0,
-      alignItems: 'center',
-      gap: 7
     },
 })
