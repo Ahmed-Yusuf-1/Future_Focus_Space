@@ -1,223 +1,284 @@
-import {router} from 'expo-router';
-import {useState} from 'react';
-import { FontAwesome } from '@expo/vector-icons';
-import {View, Text, StyleSheet, Image, TextInput, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, ScrollView, ActivityIndicator} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import {auth, db} from '../firebase/firebaseConfig';
-import { createUserWithEmailAndPassword, updateProfile, UserCredential } from 'firebase/auth';
+import { View, Text, TextInput, Image, StyleSheet, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, Pressable } from 'react-native';
+import { useState } from 'react';
+import { router } from 'expo-router';
+import { FontAwesome, Feather } from '@expo/vector-icons';
+import { auth, db } from '../firebase/firebaseConfig';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { emailregex, passwordregex } from '@/components/regex';
-import { ThreeDButton } from './(tabs)/main';
 import { doc, setDoc } from 'firebase/firestore';
+import { LinearGradient } from 'expo-linear-gradient';
+import { OrganicCard, organicTheme } from './(tabs)/main';
+import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
+import { Lato_400Regular } from '@expo-google-fonts/lato';
 
+export default function SignUp() {
+  const [password, setPassword] = useState<string>("");
+  const [email, setEmail] = useState<string>("");
+  const [name, setName] = useState<string>("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-export default function SignUp(){
+  const [fontsLoaded] = useFonts({
+    PlayfairDisplay_400Regular,
+    PlayfairDisplay_400Regular_Italic,
+    Lato_400Regular,
+  });
 
-    const [password, setPassword] = useState<string>("");
-    const [email, setEmail] = useState<string>("");
-    const [name, setName] = useState<string>("");
-    const [error, setError] = useState("");
-    const [loading, setLoading] = useState(false);
-
-    const handleSignUp = async () => {
-      Keyboard.dismiss();
-        if (!email || !emailregex.test(email)){
-          setError("Email is Incorrect, Check Your Credentials.");
-          return;
-        }
-        if(!password){
-          setError("Password is Incorrect, Check Your Credentials.")
-          return;
-        }
-        else if(password.length < 8){
-          setError("Password must be of at least length 8")
-          return;
-        }
-        else if(!passwordregex.test(password)){
-          setError("Password must contain Special Character, a Number and a Capital")
-          return;
-        }
-      try{
-        setLoading(true);
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        const user = userCredential.user;
-
-          await updateProfile(user, {displayName: name})
-
-          await setDoc(doc(db, "users", user.uid), {
-            uid: user.uid,
-            email: email,
-            displayName: name, 
-            createdAt: new Date(),
-            pushToken: null, 
-        });
-        router.replace("/(tabs)/main")
-      } catch(err){
-        setLoading(false);
-        setError("Failed to sign up, perhaps you're email exist already?")
-      }
+  const handleSignUp = async () => {
+    Keyboard.dismiss();
+    if (!name.trim()) {
+      setError("Please enter your full name.");
+      return;
     }
-    return(
-      <SafeAreaView style={{ flex: 1 }}>
-        <Image source={require("../assets/images/background.jpg")} style={styles.focuslogo} />
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={{ flex: 1 }}
-        >
-          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-            <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps='handled'>
+    if (!email || !emailregex.test(email)) {
+      setError("Email is Incorrect, Check Your Credentials.");
+      return;
+    }
+    if (!password) {
+      setError("Password is Incorrect, Check Your Credentials.");
+      return;
+    } else if (password.length < 8) {
+      setError("Password must be of at least length 8");
+      return;
+    } else if (!passwordregex.test(password)) {
+      setError("Password must contain Special Character, a Number and a Capital");
+      return;
+    }
+    try {
+      setLoading(true);
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
 
-              <Image source={require("../assets/images/focus.png")} style={styles.focusspace} />
-              <Text style={styles.signtext}>Sign up for a new account</Text>
-            <View style={styles.textinputcontainer}>
+      await updateProfile(user, { displayName: name });
 
-              {error ? <Text style={{color: 'darkred'}}>{error}</Text> : null}
-              <View style={styles.username}>
-                <FontAwesome name='user' size={17}  style={styles.icons} />
+      await setDoc(doc(db, "users", user.uid), {
+        uid: user.uid,
+        email: email,
+        displayName: name,
+        createdAt: new Date(),
+        pushToken: null,
+      });
+      router.replace("/(tabs)/main");
+    } catch (err) {
+      setLoading(false);
+      setError("Failed to sign up, perhaps your email exists already?");
+    }
+  };
+
+  const handlesignin = () => {
+    router.push('/signin');
+  };
+
+  if (!fontsLoaded) {
+    return null;
+  }
+
+  return (
+    <LinearGradient
+      colors={[organicTheme.bone, '#EAE6DA']}
+      style={styles.container}
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
+      >
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Logo */}
+            <Image source={require("../assets/images/focus.png")} style={styles.focusspace} />
+
+            {/* Header */}
+            <View style={styles.headerSection}>
+              <Text style={styles.heroTitle}>
+                Begin your {'\n'}
+                <Text style={styles.heroTitleItalic}>journey.</Text>
+              </Text>
+              <Text style={styles.heroSubtitle}>
+                Create an account and start cultivating your learning habits.
+              </Text>
+            </View>
+
+            {/* Error message */}
+            {error ? (
+              <View style={styles.errorContainer}>
+                <Text style={styles.errorText}>{error}</Text>
+              </View>
+            ) : null}
+
+            {/* Input fields */}
+            <View style={styles.inputSection}>
+              <View style={styles.inputContainer}>
+                <FontAwesome name="user" size={17} color={organicTheme.dark} style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
                   placeholder="Full Name"
-                  placeholderTextColor={'gray'}
+                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
                   value={name}
                   onChangeText={setName}
                 />
               </View>
 
+              <View style={styles.inputContainer}>
+                <FontAwesome name="envelope" size={14} color={organicTheme.dark} style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Email"
+                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
+              </View>
 
-          <View style={styles.firstinputcontainer}>
-              <FontAwesome name='envelope' size={13}   style={styles.icons}/>
-            <TextInput
-              style={styles.input}
-              placeholder="Email"
-              placeholderTextColor={'gray'}
-              value={email}
-              onChangeText={setEmail}
-            />
+              <View style={styles.inputContainer}>
+                <FontAwesome name="lock" size={17} color={organicTheme.dark} style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Password"
+                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={true}
+                />
+              </View>
             </View>
-            <View style={styles.secondinputcontainer}>
-              <FontAwesome name='lock' size={17}  style={styles.icons} />
-            <TextInput
-              style={styles.input}
-              placeholder="Password"
-              placeholderTextColor={'gray'}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={true}
-            />
-            </View>
-            </View>
-            <View style={styles.signcontainer}>
-            <View style={styles.buttoncontainer}>
+
+            {/* Sign Up Button */}
+            <View style={styles.buttonSection}>
               {loading ? (
-                <ActivityIndicator size={'large'} color={'black'}/>
+                <ActivityIndicator size="large" color={organicTheme.dark} />
               ) : (
-                <ThreeDButton title="Sign Up" onPress={handleSignUp} style={{width: 180, height: 40}} borderRadius={25}>
-            </ThreeDButton>
+                <OrganicCard
+                  title="Sign Up"
+                  onPress={handleSignUp}
+                  color={organicTheme.green}
+                  textColor={organicTheme.dark}
+                  icon={<Feather name="user-plus" size={20} color={organicTheme.dark} />}
+                  height={70}
+                  borderRadius={25}
+                  fontSize={18}
+                />
               )}
+            </View>
 
+            {/* Sign In Link */}
+            <View style={styles.footerSection}>
+              <Text style={styles.footerText}>
+                Already have an account?
+              </Text>
+              <Pressable onPress={handlesignin}>
+                <Text style={styles.footerLink}> Sign In</Text>
+              </Pressable>
             </View>
-            </View>
+
           </ScrollView>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
-      </SafeAreaView>
-    );
+    </LinearGradient>
+  );
 }
 
 const styles = StyleSheet.create({
-    container:{
-        flexGrow: 1,
-        alignItems: "center",
-        justifyContent: 'flex-start',
-        gap: 25
-    },
-     signtext: {
-    fontSize: 30,
-    fontWeight: "bold",
-    fontFamily: "arial",
-    textAlign: "center",
-     },
-     textinputcontainer:{
-        width: '70%',
-        gap: 10,
-     },
-     input: {
-    backgroundColor: "white",
-    borderRadius: 9,
-    width: "90%",
-    color: 'black'
+  container: {
+    flex: 1,
   },
-  firstinputcontainer:{
-        flexDirection: 'row',
-        borderWidth: 0.7,
-        borderColor: "black",
-        alignItems: 'center',
-        borderRadius: 10,
-        backgroundColor: 'white',
-        gap: 2,
-  },
-  secondinputcontainer:{
-        flexDirection: 'row',
-        borderWidth: 0.7,
-        borderColor: "black",
-        alignItems: 'center',
-        borderRadius: 10,
-        backgroundColor: 'white'
-  },
-  icons:{
-    marginLeft: 8
-  },
-  button: {
-    backgroundColor: "#007582ff",
-    borderRadius: 14,
-    width: '100%',
-    alignItems: "center",
-    borderColor: "#363636ff",
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 28,
+    paddingBottom: 40,
     justifyContent: 'center',
-    height: "100%",
   },
-  signin: {
-    color: "white",
-    fontWeight: "bold",
-    fontSize: 20,
+  focusspace: {
+    width: '70%',
+    height: 180,
+    resizeMode: 'contain',
+    opacity: 0.85,
+    alignSelf: 'center',
+    marginTop: 40,
   },
-  buttoncontainer:{
-    flexDirection: 'row',
-    gap: 59
+  headerSection: {
+    marginBottom: 30,
   },
-
-  signcontainer:{
-    gap: 25,
-    justifyContent: 'center',
-    alignItems: 'center',
-    width: "40%",
-    height: "5%"
+  heroTitle: {
+    fontSize: 42,
+    fontFamily: 'PlayfairDisplay_400Regular',
+    color: organicTheme.dark,
+    lineHeight: 48,
   },
-  nameinput:{
-    flexDirection: 'row',
-    gap: 10,
+  heroTitleItalic: {
+    fontFamily: 'PlayfairDisplay_400Regular_Italic',
+    fontSize: 50,
   },
-  username:{
+  heroSubtitle: {
+    fontSize: 16,
+    fontFamily: 'Lato_400Regular',
+    color: organicTheme.dark,
+    opacity: 0.6,
+    marginTop: 12,
+    lineHeight: 24,
+  },
+  errorContainer: {
+    backgroundColor: 'rgba(192, 57, 43, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(192, 57, 43, 0.2)',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    marginBottom: 16,
+  },
+  errorText: {
+    color: '#922B21',
+    fontFamily: 'Lato_400Regular',
+    fontSize: 13,
+  },
+  inputSection: {
+    gap: 14,
+    marginBottom: 28,
+  },
+  inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 0.7,
-    borderColor: "black",
-    borderRadius: 10,
-    backgroundColor: 'white',
-    width: '100%',
-    resizeMode: 'contain',
-
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    borderWidth: 1,
+    borderColor: 'rgba(44, 62, 80, 0.12)',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    height: 52,
   },
-  focuslogo: {
-    position: 'absolute',
-    width: "100%",
-    height: "100%",
-    opacity: 0.05,
-    },
-    focusspace: {
-    width: '80%',
-    height: '40%',
-    resizeMode: 'contain',
-    opacity: .85,
-  }
-
-})
+  inputIcon: {
+    marginRight: 12,
+    opacity: 0.5,
+  },
+  input: {
+    flex: 1,
+    fontFamily: 'Lato_400Regular',
+    fontSize: 15,
+    color: organicTheme.dark,
+  },
+  buttonSection: {
+    marginBottom: 30,
+  },
+  footerSection: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  footerText: {
+    fontFamily: 'Lato_400Regular',
+    fontSize: 15,
+    color: organicTheme.dark,
+    opacity: 0.6,
+  },
+  footerLink: {
+    fontFamily: 'PlayfairDisplay_400Regular_Italic',
+    fontSize: 16,
+    color: organicTheme.dark,
+    textDecorationLine: 'underline',
+  },
+});
