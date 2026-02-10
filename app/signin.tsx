@@ -96,17 +96,24 @@ export default function Signin() {
       style={styles.container}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
         style={{ flex: 1 }}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <ScrollView
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
+            bounces={false}
           >
             {/* Logo */}
-            <Image source={require("../assets/images/focus.png")} style={styles.focusspace} />
+            {/* <Image source={require("../assets/images/focus.png")} style={styles.focusspace}> */}
+            <View style={{ alignItems: 'center', justifyContent: 'flex-start'}}>
+                <Text style={{fontSize: 80, color: organicTheme.charcoal, fontFamily: 'PlayfairDisplay_400Regular_Italic', marginBottom: 50 }}>Focus Space</Text>
+            </View>
+          
+            
 
             {/* Header */}
             <View style={styles.headerSection}>
@@ -189,13 +196,14 @@ export default function Signin() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    justifyContent:'center',
   },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 28,
-    paddingBottom: 50,
+    paddingBottom: 30,
+    paddingTop: 60,
     justifyContent: 'center',
-    gap: 10,
   },
   focusspace: {
     width: '70%',
@@ -277,7 +285,7 @@ const styles = StyleSheet.create({
   footerText: {
     fontFamily: 'Lato_400Regular',
     fontSize: 15,
-    color: organicTheme.dark,
+    color: 'black',
     opacity: 0.6,
   },
   footerLink: {
