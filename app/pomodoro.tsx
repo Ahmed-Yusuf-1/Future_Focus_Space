@@ -1,10 +1,10 @@
-import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput, AppState, TouchableOpacity, Animated, Pressable} from 'react-native'
+import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput, AppState, TouchableOpacity, Animated, Pressable, StatusBar} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
-import { ThreeDButton } from './(tabs)/main';
+import { OrganicCard, organicTheme } from './(tabs)/main';
 import Entypo from '@expo/vector-icons/Entypo';
 import LottieView from 'lottie-react-native'
 import { usePomodoro, isAppSessionActive } from '@/components/usePomodoro';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, AntDesign } from '@expo/vector-icons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { auth } from '@/firebase/firebaseConfig';
@@ -17,7 +17,8 @@ import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
-import { barColor } from './(tabs)/main';
+import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
+import { Lato_400Regular } from '@expo-google-fonts/lato';
 
 interface Invitation {
   senderEmail: string;  
@@ -92,6 +93,13 @@ export default function Pomodoro(){
     ];
 
     const [currentAnimation, setCurrentAnimation] = useState<any>(undefined);
+
+    // Load Fonts
+    const [fontsLoaded] = useFonts({
+        PlayfairDisplay_400Regular,
+        PlayfairDisplay_400Regular_Italic,
+        Lato_400Regular,
+    });
 
     // Long-press-to-end animation
     const holdProgress = useRef(new Animated.Value(0)).current;
@@ -884,410 +892,575 @@ const handleSyncedPause = async () => {
     }
 };
 
+    // Return null while fonts are loading
+    if (!fontsLoaded) {
+        return null;
+    }
 
     return(
-        <View style={{ flex: 1, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center',  paddingBottom: insets.bottom }}>
-            <Image source={require("../assets/images/pomodoro.jpg")} style={styles.focuslogo} />
-
-            <LinearGradient
-                                colors={barColor.whiteColor as unknown as readonly [string, string, ...string[]]}
-                                style={styles.headerCard}>
-                                    <Entypo name="stopwatch" size={55} color="#353535" style={{marginTop: 30}}/>
-
-                        <Text style={{fontSize: 30, fontWeight: 'bold'}}>Pomodoro Timer</Text>
-                        {hasJoined || isFriendReady ? (
-                            hasJoined ? (
-                                <View style={{flexDirection: 'row', gap: 5}}>
-                                    <MaterialIcons name="join-right" size={20} color="#006875" />
-                                    <Text>You've joined the session with {hostName}</Text>
-                                </View>
-                            ) : (
-                                <View style={{flexDirection: 'row', gap: 5}}>
-                                    <MaterialIcons name="join-left" size={20} color="#006875" />
-                                    <Text>{friendName} has joined the session</Text>
-                                </View>
-                            )
-                        ) : (
-                            <Text style={{fontSize: 17}}>Stay focused, stay productive</Text>
-                        )}
-                                    
-                                    
-                        
-                                </LinearGradient>
-               
+        <LinearGradient
+            colors={[organicTheme.bone, '#EAE6DA']}
+            style={{ flex: 1, paddingBottom: insets.bottom }}
+        >
+            <StatusBar barStyle="dark-content" />
+            
+            {/* Header Section */}
+            <View style={styles.headerSection}>
+                <View style={styles.tagContainer}>
+                    <Text style={styles.tagText}>Focus Method</Text>
+                </View>
+                <Text style={styles.heroTitle}>
+                    Pomodoro 
+                    <Text style={styles.heroTitleItalic}> flow.</Text>
+                </Text>
+                {hasJoined || isFriendReady ? (
+                    hasJoined ? (
+                        <View style={styles.sessionStatusContainer}>
+                            <MaterialIcons name="join-right" size={18} color={organicTheme.dark} />
+                            <Text style={styles.heroSubtitle}>You've joined the session with {hostName}</Text>
+                        </View>
+                    ) : (
+                        <View style={styles.sessionStatusContainer}>
+                            <MaterialIcons name="join-left" size={18} color={organicTheme.dark} />
+                            <Text style={styles.heroSubtitle}>{friendName} has joined the session</Text>
+                        </View>
+                    )
+                ) : (
+                    <Text style={styles.heroSubtitle}>Stay focused, stay productive. Work in rhythms.</Text>
+                )}
+            </View>
 
             <View style={styles.container}>
             {status === 'setup' && (
                 <View style={styles.contentContainer}>
-                    <LinearGradient 
-                                colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
-                                style={{height: '15%', width: '100%', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 10}}>
-                        
+                    {/* Timer Display Card */}
+                    <View style={styles.timerDisplayCard}>
                         <View style={{ justifyContent: 'center', alignItems: 'center', flexDirection: 'row' }}>
-                            <Text style={{fontSize: 70, fontWeight: '500'}}>{chosenLength}:00</Text>
+                            <Text style={styles.timerText}>{chosenLength}:00</Text>
                             <LottieView
-                        source={require('../assets/animations/Loading sand clock.json')}
-                        autoPlay
-                        style={{width: 55, height: 55}}
-                        />
+                                source={require('../assets/animations/Loading sand clock.json')}
+                                autoPlay
+                                style={{width: 55, height: 55}}
+                            />
                         </View>
-                        
-                        
-                    </LinearGradient>
+                    </View>
                      
-                    <LinearGradient 
-                        colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
-                        style={[styles.infoCard, {height: '40%'}]}>
-    
-                            <ScrollView showsVerticalScrollIndicator>
-                                <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10}}>
-                                    <Ionicons name="information-circle" size={24} color="black" />
-                                    <Text style={styles.cardTitle}>What is Pomodoro?</Text>
+                    {/* Info Card */}
+                    <View style={[styles.infoCard, {height: '40%'}]}>
+                        <ScrollView showsVerticalScrollIndicator={false}>
+                            <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12}}>
+                                <View style={styles.iconBadge}>
+                                    <Ionicons name="information-circle" size={20} color={organicTheme.dark} />
                                 </View>
-                                <Text style={{fontWeight: 'bold', fontSize: 20, marginBottom: 5}}>Make it simple:
-                                    </Text>
-                                <Text style={styles.cardBody}>
-                                 The Pomodoro Technique is a productivity method that breaks your day into 25-minute focus sessions called
-                                 "Pomodoros" separated by 5-minute breaks or 50-minute with 10-minute breaks. {'\n\n'}To succeed, you must deconstruct large, intimidating projects into small, specific
-                                  steps that fit into a single session, or bundle several minor tasks together into one block to avoid wasting time.
-                                   This cycle of intense focus followed by mandatory rest prevents mental fatigue, stops procrastination, and turns a
-                                    mountain of work into a series of easily achievable goals.
+                                <Text style={styles.cardTitle}>What is Pomodoro?</Text>
+                            </View>
+                            <Text style={styles.cardBodyBold}>Make it simple:</Text>
+                            <Text style={styles.cardBody}>
+                                The Pomodoro Technique is a productivity method that breaks your day into 25-minute focus sessions called
+                                "Pomodoros" separated by 5-minute breaks or 50-minute with 10-minute breaks. {'\n\n'}To succeed, you must deconstruct large, intimidating projects into small, specific
+                                steps that fit into a single session, or bundle several minor tasks together into one block to avoid wasting time.
+                                This cycle of intense focus followed by mandatory rest prevents mental fatigue, stops procrastination, and turns a
+                                mountain of work into a series of easily achievable goals.
                             </Text>
-                            </ScrollView>
-                    </LinearGradient>
+                        </ScrollView>
+                    </View>
+
+                    {/* Duration Selection Row */}
                     <View style={styles.settingsRow}>
-                                        <ThreeDButton 
-                                            title="25 Minutes"
-                                            onPress={() => setChosenLength(25)}
-                                            style={{width: "100%", height: 55}} 
-                                            borderRadius={15}
-                                            subtitle='5 min break'
-                                        >
-                                            <Ionicons name="time" size={24} color="black" />
-                                            </ThreeDButton>
-                                        <ThreeDButton 
-                                            title="50 Minutes"
-                                            onPress={() => setChosenLength(50)}
-                                            style={{width: "100%", height: 55, justifyContent:'center', alignItems: 'center'}} 
-                                            borderRadius={15}
-                                            subtitle='10 min break'
-                                        >
-                                            <Ionicons name="time" size={24} color="black" />
-                                            </ThreeDButton>
+                        <OrganicCard 
+                            title="25 min"
+                            subtitle="5 min break"
+                            onPress={() => setChosenLength(25)}
+                            color={chosenLength === 25 ? organicTheme.green : organicTheme.beige}
+                            height={55}
+                            width="48%"
+                            borderRadius={16}
+                            fontSize={14}
+                            showArrow={false}
+                            icon={<Ionicons name="time" size={18} color={organicTheme.dark} />}
+                        />
+                        <OrganicCard 
+                            title="50 min"
+                            subtitle="10 min break"
+                            onPress={() => setChosenLength(50)}
+                            color={chosenLength === 50 ? organicTheme.green : organicTheme.beige}
+                            height={55}
+                            width="48%"
+                            borderRadius={16}
+                            fontSize={14}
+                            showArrow={false}
+                            icon={<Ionicons name="time" size={18} color={organicTheme.dark} />}
+                        />
                     </View>
-                    <View>
-                        <View style={{flexDirection: 'row',alignItems: 'center'}}>
-                        <ThreeDButton title="Invite" onPress={() => setOpen(true)} borderRadius={15} style={{width: '95%', height:55}}>
-                            <MaterialCommunityIcons name="account-multiple-plus" size={24} color="black" />
-                        </ThreeDButton>
+
+                    {/* Action Buttons */}
+                    <View style={styles.actionButtonsContainer}>
+                        <OrganicCard 
+                            title="Invite Friend"
+                            onPress={() => setOpen(true)}
+                            color={organicTheme.blue}
+                            height={55}
+                            borderRadius={20}
+                            fontSize={16}
+                            showArrow={false}
+                            icon={<MaterialCommunityIcons name="account-multiple-plus" size={20} color={organicTheme.dark} />}
+                        />
+                        <OrganicCard 
+                            title="Start Timer"
+                            onPress={handleStartSession}
+                            color={organicTheme.charcoal}
+                            textColor={organicTheme.bone}
+                            height={55}
+                            borderRadius={20}
+                            fontSize={16}
+                            showArrow={false}
+                            icon={<AntDesign name="hourglass" size={18} color={organicTheme.bone} />}
+                        />
                     </View>
-                    <View style={{flexDirection: 'row',alignItems: 'center'}}>
-                        <ThreeDButton title="Start Timer" onPress={handleStartSession} borderRadius={15} style={{width: '95%', height:55}}>
-                            <MaterialIcons name="timer" size={24} color="black" />
-                        </ThreeDButton>
-                    </View>
-                    </View>
-                    
                 </View>
             )}
 
             {(status === 'session' || status === 'break') && (
                 
-                <View style={[styles.contentContainer, {gap: 10,}]}>
+                <View style={[styles.contentContainer, {gap: 10}]}>
                     {status === 'break' ? (
                         <View style={{alignItems: 'center', justifyContent: 'center', width: '100%'}}>
-                            <LinearGradient 
-                                colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
-                                style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center'}}>
-                                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff9c', borderRadius: 20, width: '50%', height: '20%', justifyContent: 'center'}}>
-                                        <MaterialCommunityIcons name="coffee" size={24} color="black" />
-                                        <Text style={{fontWeight: '700', fontSize: 16}}>Break Time {isPaused && '(Paused)'}</Text>
-                                    </View>
-                            <Text style={{fontSize: 70, fontWeight: '500'}}>{formattedMinutes}:{formattedSeconds}</Text>
-                           
-                            </LinearGradient>
+                            {/* Break Timer Card */}
+                            <View style={styles.sessionTimerCard}>
+                                <View style={styles.statusBadge}>
+                                    <MaterialCommunityIcons name="coffee" size={20} color={organicTheme.dark} />
+                                    <Text style={styles.statusBadgeText}>Break Time {isPaused && '(Paused)'}</Text>
+                                </View>
+                                <Text style={styles.timerText}>{formattedMinutes}:{formattedSeconds}</Text>
+                            </View>
+                            
                             {status === 'break' && points === 0 ? (
                                 <LottieView
-                        source={require('../assets/animations/Tree.json')}
-                            key={status}
-                            progress={progress}
-                            autoPlay={false} 
-                            loop={false}
-                            style={{ width: 400, height: 450 }}
-                            />
-                            ) :
-                            (
+                                    source={require('../assets/animations/Tree.json')}
+                                    key={status}
+                                    progress={progress}
+                                    autoPlay={false} 
+                                    loop={false}
+                                    style={{ width: 400, height: 400 }}
+                                />
+                            ) : (
                                 <LottieView
-                        source={require('../assets/animations/break chair.json')}
-                            autoPlay
-                            loop
-                            style={{ width: 410, height: 450 }}
-                            />
+                                    source={require('../assets/animations/break chair.json')}
+                                    autoPlay
+                                    loop
+                                    style={{ width: 400, height: 400 }}
+                                />
                             )}
-                            <Pressable onPress={onTap} onPressIn={onPressIn} onPressOut={onPressOut}>
-                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', backgroundColor: '#45cce488', padding: 15, borderRadius: 15, overflow: 'hidden', position: 'relative'}}>
-                                <Animated.View style={{position: 'absolute', left: 0, top: 0, bottom: 0, width: holdFillWidth, backgroundColor: '#1897adcc', borderRadius: 15}} />
                             
-                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', zIndex: 1}}>
-                                <MaterialIcons name="check-circle" size={24} color="black" />
-                                <Text>Session {chosenLength} min  |</Text>
-                            </View>
-                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', zIndex: 1}}>
-                                {chosenLength === 25? (
-                                    <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
-                                        <MaterialCommunityIcons name="coffee" size={24} color="black" />
-                                    <Text>Break 5 min</Text>
+                            {/* Session Control Button */}
+                            <Pressable onPress={onTap} onPressIn={onPressIn} onPressOut={onPressOut} style={{width: '100%'}}>
+                                <View style={styles.sessionControlButton}>
+                                    <Animated.View style={[styles.holdFillBar, {width: holdFillWidth}]} />
+                                    
+                                    <View style={styles.sessionControlContent}>
+                                        <MaterialIcons name="check-circle" size={25} color={organicTheme.white} />
+                                        <Text style={styles.sessionControlText}>Session     {chosenLength} min      |</Text>
                                     </View>
-                                ) : 
-                                (
-                                    <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
-                                        <MaterialCommunityIcons name="coffee" size={24} color="black" />
-                                    <Text>Break 10 min</Text>
+                                    <View style={styles.sessionControlContent}>
+                                        <MaterialCommunityIcons name="coffee" size={25} color={organicTheme.white} />
+                                        <Text style={styles.sessionControlText}>Break {chosenLength === 25 ? '5' : '10'} min</Text>
                                     </View>
-                                )}
-                            </View>
-                            {isHolding && <Text style={{fontSize: 10, color: '#8b0000', fontWeight: 'bold', zIndex: 1}}>Hold to end session...</Text>}
+                                    {isHolding && <Text style={styles.holdToEndText}>Hold to end session...</Text>}
+                                </View>
+                            </Pressable>
                         </View>
-                        </Pressable>
-                            </View>
                     ) : (
                         <View style={{alignItems: 'center', justifyContent: 'center', width: '100%'}}>
-                            <LinearGradient 
-                                colors={barColor.infoColor as unknown as readonly [string, string, ...string[]]}
-                                style={{height: '22%', width: '100%', flexDirection: 'column', borderRadius: 20, justifyContent: 'center', alignItems: 'center'}}>
-                                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#ffffff9c', borderRadius: 20, width: '85%', height: '20%', justifyContent: 'center'}}>
-                                        <MaterialCommunityIcons name="clock-check" size={20} color="black" />
-                                        <Text style={{fontWeight: '700', fontSize: 16}}>Session Until 30 Min Break: {chosenLength === 25 ? (
-                                            <Text>{points}/4</Text>) :
-                                            (
-                                                <Text>{points/2}/2</Text>
-                                            )}
-                                            {isPaused && ' (Paused)'}</Text>
-                                    </View>
-                                
-                        <Text style={{fontSize: 70, fontWeight: '500'}}>{formattedMinutes}:{formattedSeconds}</Text>
-                        
-                    </LinearGradient>
-                            {currentAnimation && (
-                            <LottieView
-                        source={currentAnimation}
-                        autoPlay
-                        style={{ width: "100%", height: 450, maxWidth: 400, maxHeight: 450 }}
-                        resizeMode="contain"
-                        />
-                            )}
-                        <Pressable onPress={onTap} onPressIn={onPressIn} onPressOut={onPressOut}>
-                        <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', backgroundColor: '#45cce488', padding: 15, borderRadius: 15, overflow: 'hidden', position: 'relative'}}>
-                            <Animated.View style={{position: 'absolute', left: 0, top: 0, bottom: 0, width: holdFillWidth, backgroundColor: '#1897adcc', borderRadius: 15}} />
+                            {/* Session Timer Card */}
+                            <View style={styles.sessionTimerCard}>
+                                <View style={styles.statusBadgeWide}>
+                                    <MaterialCommunityIcons name="clock-check" size={18} color={organicTheme.dark} />
+                                    <Text style={styles.statusBadgeText}>
+                                        Session Until 30 Min Break: {chosenLength === 25 ? (
+                                            <Text>{points}/4</Text>
+                                        ) : (
+                                            <Text>{points/2}/2</Text>
+                                        )}
+                                        {isPaused && ' (Paused)'}
+                                    </Text>
+                                </View>
+                                <Text style={styles.timerText}>{formattedMinutes}:{formattedSeconds}</Text>
+                            </View>
                             
-                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', zIndex: 1}}>
-                                <FontAwesome name={isPaused? "play-circle" : "pause-circle" }size={24} color="black" />
-                                <Text>Session {chosenLength} min  |</Text>
-                            </View>
-                            <View style={{flexDirection: 'row', gap: 7, alignItems: 'center', zIndex: 1}}>
-                                {chosenLength === 25? (
-                                    <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
-                                        <MaterialCommunityIcons name="coffee" size={24} color="black" />
-                                    <Text>Break 5 min</Text>
+                            {currentAnimation && (
+                                <LottieView
+                                    source={currentAnimation}
+                                    autoPlay
+                                    style={{ width: "100%", height: 400, maxWidth: 400, maxHeight: 400 }}
+                                    resizeMode="contain"
+                                />
+                            )}
+                            
+                            {/* Session Control Button */}
+                            <Pressable onPress={onTap} onPressIn={onPressIn} onPressOut={onPressOut} style={{width: '100%'}}>
+                                <View style={styles.sessionControlButton}>
+                                    <Animated.View style={[styles.holdFillBar, {width: holdFillWidth}]} />
+                                    
+                                    <View style={styles.sessionControlContent}>
+                                        <FontAwesome name={isPaused ? "play-circle" : "pause-circle"} size={25} color={organicTheme.white} />
+                                        <Text style={styles.sessionControlText}>Session {chosenLength} min      |</Text>
                                     </View>
-                                ) : 
-                                (
-                                    <View style={{flexDirection: 'row', gap: 7, alignItems: 'center'}}>
-                                        <MaterialCommunityIcons name="coffee" size={24} color="black" />
-                                    <Text>Break 10 min</Text>
+                                    <View style={styles.sessionControlContent}>
+                                        <MaterialCommunityIcons name="coffee" size={25} color={organicTheme.white} />
+                                        <Text style={styles.sessionControlText}>Break {chosenLength === 25 ? '5' : '10'} min</Text>
                                     </View>
-                                )}
-                            </View>
-                            {isHolding && <Text style={{fontSize: 10, color: '#8b0000', fontWeight: 'bold', zIndex: 1}}>Hold to end session...</Text>}
+                                    {isHolding && <Text style={styles.holdToEndText}>Hold to end session...</Text>}
+                                </View>
+                            </Pressable>
                         </View>
-                        </Pressable>
-                        </View>
-                        
                     )}
-                    
                 </View>
             )}
             </View>
+            {/* Invite Friend Modal */}
             <Modal 
-            animationType='none'
-            transparent={true}
-            visible={open}
-            onRequestClose={() => {
-                setOpen(!open)
-            }}>
+                animationType='fade'
+                transparent={true}
+                visible={open}
+                onRequestClose={() => {
+                    setOpen(!open)
+                }}
+            >
                 <View style={styles.centeredView}>
-            <View style={styles.modalView}>
-                <Text style={{fontSize: 25, fontWeight: 'bold'}}>Invite a Friend</Text>
-                <View style={{width: '90%', backgroundColor: '#fff', borderRadius: 5, paddingHorizontal: 15, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 4}}>
-                    <TextInput
-                    value={receiver}
-                    onChangeText={setReceiver}
-                    placeholder='Enter Email of the Invitee'
-                    placeholderTextColor={'black'}
-                    />
+                    <View style={styles.modalView}>
+                        <Text style={styles.modalTitle}>Invite a Friend</Text>
+                        <View style={styles.inputContainer}>
+                            <TextInput
+                                value={receiver}
+                                onChangeText={setReceiver}
+                                placeholder='Enter Email of the Invitee'
+                                placeholderTextColor={'rgba(44, 62, 80, 0.4)'}
+                                style={styles.modalInput}
+                            />
+                        </View>
+                        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+                        
+                        <View style={styles.buttonContainer}>
+                            <OrganicCard 
+                                title='Cancel' 
+                                onPress={() => setOpen(false)} 
+                                color={organicTheme.beige}
+                                textColor={organicTheme.dark}
+                                height={40}
+                                width={110}
+                                borderRadius={14}
+                                fontSize={14}
+                                showArrow={false}
+                            />
+                            <OrganicCard 
+                                title='Invite' 
+                                onPress={handleInvite} 
+                                color={organicTheme.charcoal}
+                                textColor={organicTheme.bone}
+                                height={40}
+                                width={110}
+                                borderRadius={14}
+                                fontSize={14}
+                                showArrow={false}
+                                icon={<MaterialCommunityIcons name="account-multiple-plus" size={18} color={organicTheme.bone} />}
+                            />
+                        </View>
+                    </View>
                 </View>
-                {error? <Text>{error}</Text> : null}
-              
-              <View style={{flexDirection: 'row', gap: 20}}>
-                <ThreeDButton title='Cancel' onPress={() => setOpen(false)} borderRadius={10}
-              style={{width: 100, height: 35}}/>
-                    <ThreeDButton title='Invite' onPress={handleInvite} borderRadius={10}
-              style={{width: 100, height: 35}}>
-                <MaterialCommunityIcons name="account-multiple-plus" size={24} color="black" />
-              </ThreeDButton>
-              </View>
-              
+            </Modal>
 
-            </View>
-          </View>
-        </Modal>
-
-       <Modal
-  animationType="fade" // 'fade' usually looks smoother for popups
-  transparent={true}
-  visible={!!invitationData} // Converts object to boolean (true if data exists)
-  onRequestClose={() => {
-    // Required for Android back button
-    setInvitationData(null);
-  }}
->
-  <View style={styles.centeredView}>
-    <View style={styles.modalView}>
-      <Text style={[styles.modalText, {fontSize: 22, fontWeight: 'bold'}]}>
-        Start a session with {hostName}?
-      </Text>
-      
-      <View style={styles.buttonContainer}>
-        <ThreeDButton 
-          title="Deny" 
-          borderRadius={15}
-          onPress={denyInvitation} 
-          style={{ width: 120, height: 35 }}
-        />
-        <ThreeDButton 
-          title="Accept" 
-          borderRadius={15} 
-          onPress={acceptInvitation}
-          style={{ width: 120, height: 35 }}
-        />
-      </View>
-    </View>
-  </View>
-</Modal>
-        </View>
+            {/* Invitation Received Modal */}
+            <Modal
+                animationType="fade"
+                transparent={true}
+                visible={!!invitationData}
+                onRequestClose={() => {
+                    setInvitationData(null);
+                }}
+            >
+                <View style={styles.centeredView}>
+                    <View style={styles.modalView}>
+                        <Text style={styles.modalTitle}>
+                            Start a session with {hostName}?
+                        </Text>
+                        
+                        <View style={styles.buttonContainer}>
+                            <OrganicCard 
+                                title="Deny" 
+                                onPress={denyInvitation}
+                                color={organicTheme.beige}
+                                height={40}
+                                width={120}
+                                borderRadius={14}
+                                fontSize={14}
+                                showArrow={false}
+                            />
+                            <OrganicCard 
+                                title="Accept" 
+                                onPress={acceptInvitation}
+                                color={organicTheme.green}
+                                height={40}
+                                width={120}
+                                borderRadius={14}
+                                fontSize={14}
+                                showArrow={false}
+                            />
+                        </View>
+                    </View>
+                </View>
+            </Modal>
+        </LinearGradient>
     )
 };
 
 const styles = StyleSheet.create({
     container:{
         flex: 1,
-        justifyContent: 'center',
+        justifyContent: 'flex-start',
         alignItems: 'center',
-        width: '95%'
+        paddingHorizontal: 24,
     },
-
-    focuslogo: {
-    position: 'absolute',
-    width: "100%",
-    height: "100%",
-    opacity: .02,
+    // Header Section - matching main.tsx organic design
+    headerSection: {
+        paddingHorizontal: 24,
+        paddingTop: 50,
+        paddingBottom: 10,
     },
-
-    headerCard: {
-      width: '100%',
-      height: '22%',
-      borderWidth: .2,
-      padding: 10,
-      justifyContent: 'flex-start',
-      borderBottomLeftRadius: 30,
-      borderBottomRightRadius: 30,
-      borderTopLeftRadius: 0,
-      borderTopRightRadius: 0,
-      alignItems: 'center',
-      gap: 7
+    tagContainer: {
+        borderWidth: 1,
+        borderColor: 'rgba(44, 62, 80, 0.1)',
+        alignSelf: 'flex-start',
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 50,
+        marginBottom: 12,
     },
+    tagText: {
+        fontSize: 10,
+        fontFamily: 'Lato_400Regular',
+        textTransform: 'uppercase',
+        letterSpacing: 1.5,
+        color: organicTheme.dark,
+    },
+    heroTitle: {
+        fontSize: 38,
+        fontFamily: 'PlayfairDisplay_400Regular',
+        color: organicTheme.dark,
+        lineHeight: 44,
+    },
+    heroTitleItalic: {
+        fontFamily: 'PlayfairDisplay_400Regular_Italic',
+        fontSize: 46,
+    },
+    heroSubtitle: {
+        fontSize: 15,
+        fontFamily: 'Lato_400Regular',
+        color: organicTheme.dark,
+        opacity: 0.6,
+        marginTop: 8,
+        lineHeight: 22,
+    },
+    sessionStatusContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        marginTop: 8,
+    },
+    // Content
     contentContainer: {
         flex: 1,
         justifyContent: 'flex-start',
         alignItems: 'center',
         width: '100%',
-        gap: 10
+        gap: 12,
     },
+    // Timer Display Card (Setup)
+    timerDisplayCard: {
+        width: '100%',
+        borderRadius: 24,
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingVertical: 16,
+        backgroundColor: 'rgba(255, 255, 255, 0.55)',
+        borderWidth: 1,
+        borderColor: 'rgba(44, 62, 80, 0.08)',
+    },
+    timerText: {
+        fontSize: 72,
+        fontFamily: 'PlayfairDisplay_400Regular',
+        color: organicTheme.dark,
+    },
+    // Info Card - organic style
     infoCard: {
         width: '100%',
-        height: '25%', 
-        borderRadius: 25,
-        padding: 20,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 5 },
-        shadowOpacity: 0.3,
-        shadowRadius: 6,
-        elevation: 8,
+        backgroundColor: 'rgba(255, 255, 255, 0.55)',
+        borderWidth: 1,
+        borderColor: 'rgba(44, 62, 80, 0.08)',
+        borderRadius: 24,
+        padding: 22,
+    },
+    iconBadge: {
+        backgroundColor: 'rgba(255,255,255,0.6)',
+        padding: 8,
+        borderRadius: 12,
+        marginRight: 8,
     },
     cardTitle: {
-        fontSize: 24,
-        textDecorationLine: 'underline',
-        fontWeight: 'bold'
+        fontSize: 18,
+        color: organicTheme.dark,
+        fontFamily: 'PlayfairDisplay_400Regular_Italic',
+    },
+    cardBodyBold: {
+        fontSize: 16,
+        fontWeight: 'bold',
+        fontFamily: 'Lato_400Regular',
+        color: organicTheme.dark,
+        marginBottom: 5,
     },
     cardBody: {
-        fontSize: 16,
-        color: 'rgb(8, 8, 8)',
-        lineHeight: 25,
+        fontSize: 15,
+        color: organicTheme.dark,
+        lineHeight: 22,
+        fontFamily: 'Lato_400Regular',
     },
+    // Settings / Duration Row
     settingsRow: {
         flexDirection: 'row',
         justifyContent: 'center',
-        width: '45%',
+        width: '100%',
         alignItems: 'center',
-        gap: 30
+        gap: 12,
     },
+    // Action Buttons
+    actionButtonsContainer: {
+        width: '100%',
+        gap: 12,
+    },
+    // Session Timer Card (Active/Break)
+    sessionTimerCard: {
+        width: '100%',
+        borderRadius: 24,
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingVertical: 14,
+        backgroundColor: 'rgba(255, 255, 255, 0.55)',
+        borderWidth: 1,
+        borderColor: 'rgba(44, 62, 80, 0.08)',
+        gap: 4,
+    },
+    statusBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        backgroundColor: 'rgba(255,255,255,0.6)',
+        borderRadius: 20,
+        paddingHorizontal: 16,
+        paddingVertical: 6,
+    },
+    statusBadgeWide: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        backgroundColor: organicTheme.beige,
+        borderRadius: 20,
+        paddingHorizontal: 16,
+        paddingVertical: 6,
+    },
+    statusBadgeText: {
+        fontWeight: '700',
+        fontSize: 14,
+        fontFamily: 'Lato_400Regular',
+        color: organicTheme.dark,
+    },
+    // Session Control Pressable Button
+    sessionControlButton: {
+        flexDirection: 'row',
+        gap: 15,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: organicTheme.dark,
+        height: 60,
+        paddingHorizontal: 18,
+        borderRadius: 20,
+        overflow: 'hidden',
+        position: 'relative',
+    },
+    holdFillBar: {
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        bottom: 0,
+        backgroundColor: 'black',
+        borderRadius: 20,
+    },
+    sessionControlContent: {
+        flexDirection: 'row',
+        gap: 7,
+        alignItems: 'center',
+        zIndex: 1,
+    },
+    sessionControlText: {
+        fontFamily: 'Lato_400Regular',
+        fontSize: 15,
+        color: organicTheme.bone,
+    },
+    holdToEndText: {
+        fontSize: 10,
+        color: organicTheme.white,
+        fontWeight: 'bold',
+        zIndex: 1,
+        fontFamily: 'Lato_400Regular',
+    },
+    // Modals
     centeredView: {
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
-        backgroundColor: 'rgba(0,0,0,0.5)'
+        backgroundColor: 'rgba(0,0,0,0.4)',
     },
     modalView: {
         margin: 20,
-        backgroundColor: "#e4fcfc",
-        borderRadius: 15,
-        padding: 35,
-        gap: 15,
+        backgroundColor: organicTheme.bone,
+        borderRadius: 24,
+        padding: 30,
+        gap: 18,
         alignItems: "center",
         shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.25,
-        shadowRadius: 4,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.15,
+        shadowRadius: 8,
         elevation: 5,
-        width: '90%'
+        width: '90%',
     },
-    input: {
-        height: 50,
-        margin: 12,
-        borderWidth: 1,
-        padding: 10,
+    modalTitle: {
+        fontSize: 22,
+        fontFamily: 'PlayfairDisplay_400Regular_Italic',
+        color: organicTheme.dark,
+        textAlign: 'center',
+    },
+    inputContainer: {
         width: '100%',
-        borderRadius: 15,
-        borderColor: '#ccc',
-        backgroundColor: '#f9f9f9'
+        backgroundColor: 'rgba(255, 255, 255, 0.7)',
+        borderWidth: 1,
+        borderColor: 'rgba(44, 62, 80, 0.12)',
+        borderRadius: 16,
+        paddingHorizontal: 16,
     },
-  textStyle: {
-    color: 'white',
-    fontWeight: 'bold',
-    textAlign: 'center',
-  },
-  modalText: {
-    marginBottom: 15,
-    textAlign: 'center',
-  },
-  textinput:{
-    width: '100%',
-    paddingHorizontal: 15,
-  },
-  buttonContainer: {
-    flexDirection: 'row',
-    gap: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  }
+    modalInput: {
+        fontFamily: 'Lato_400Regular',
+        fontSize: 15,
+        color: organicTheme.dark,
+        paddingVertical: 12,
+    },
+    errorText: {
+        color: '#922B21',
+        fontFamily: 'Lato_400Regular',
+        fontSize: 13,
+    },
+    buttonContainer: {
+        flexDirection: 'row',
+        gap: 16,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
 });
