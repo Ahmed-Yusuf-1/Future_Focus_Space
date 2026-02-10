@@ -79,24 +79,25 @@ export default function SignUp() {
       style={styles.container}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
         style={{ flex: 1 }}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <ScrollView
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
+            bounces={false}
           >
             {/* Logo */}
-            <Image source={require("../assets/images/focus.png")} style={styles.focusspace} />
+            {/* <Image source={require("../assets/images/focus.png")} style={styles.focusspace}> */}
+            <View style={{ alignItems: 'center'}}>
+                <Text style={{fontSize: 60, color: organicTheme.charcoal, fontFamily: 'PlayfairDisplay_400Regular_Italic', marginBottom: 16 }}>Focus Space</Text>
+            </View>
 
             {/* Header */}
             <View style={styles.headerSection}>
-              <Text style={styles.heroTitle}>
-                Begin your {'\n'}
-                <Text style={styles.heroTitleItalic}>journey.</Text>
-              </Text>
               <Text style={styles.heroSubtitle}>
                 Create an account and start cultivating your learning habits.
               </Text>
@@ -156,24 +157,15 @@ export default function SignUp() {
                 <OrganicCard
                   title="Sign Up"
                   onPress={handleSignUp}
-                  color={organicTheme.green}
-                  textColor={organicTheme.dark}
-                  icon={<Feather name="user-plus" size={20} color={organicTheme.dark} />}
-                  height={70}
+                  color={organicTheme.charcoal}
+                  textColor={organicTheme.bone}
+                  height={50}
                   borderRadius={25}
-                  fontSize={18}
+                  fontSize={20}
+                  showArrow={false}
+                  paddingVertical={0}
                 />
               )}
-            </View>
-
-            {/* Sign In Link */}
-            <View style={styles.footerSection}>
-              <Text style={styles.footerText}>
-                Already have an account?
-              </Text>
-              <Pressable onPress={handlesignin}>
-                <Text style={styles.footerLink}> Sign In</Text>
-              </Pressable>
             </View>
 
           </ScrollView>
@@ -190,7 +182,8 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 28,
-    paddingBottom: 40,
+    paddingBottom: 20,
+    paddingTop: 40,
     justifyContent: 'center',
   },
   focusspace: {
@@ -202,7 +195,7 @@ const styles = StyleSheet.create({
     marginTop: 40,
   },
   headerSection: {
-    marginBottom: 30,
+    marginBottom: 18,
   },
   heroTitle: {
     fontSize: 42,
@@ -217,7 +210,7 @@ const styles = StyleSheet.create({
   heroSubtitle: {
     fontSize: 16,
     fontFamily: 'Lato_400Regular',
-    color: organicTheme.dark,
+    color: 'black',
     opacity: 0.6,
     marginTop: 12,
     lineHeight: 24,
@@ -237,8 +230,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   inputSection: {
-    gap: 14,
-    marginBottom: 28,
+    gap: 12,
+    marginBottom: 20,
   },
   inputContainer: {
     flexDirection: 'row',
@@ -261,7 +254,7 @@ const styles = StyleSheet.create({
     color: organicTheme.dark,
   },
   buttonSection: {
-    marginBottom: 30,
+    marginBottom: 16,
   },
   footerSection: {
     flexDirection: 'row',
