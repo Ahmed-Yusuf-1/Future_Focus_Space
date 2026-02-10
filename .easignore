@@ -1,0 +1,21 @@
+# Build artifacts
+android/.gradle/
+android/app/build/
+android/build/
+android/.cxx/
+android/app/.cxx/
+
+# iOS artifacts
+ios/build/
+ios/Pods/
+
+# Temporary files
+*.log
+*.tmp
+tmpclaude-*
+
+# Node modules are reinstalled on EAS
+# Don't ignore node_modules as EAS needs them
+
+# Local properties (different on build servers)
+android/local.properties
