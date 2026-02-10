@@ -105,6 +105,7 @@ export const OrganicCard = ({ title, subtitle, icon, color, textColor = organicT
             borderRadius: resolvedRadius,
             ...(paddingVertical !== undefined && { paddingVertical }),
             ...(paddingHorizontal !== undefined && { paddingHorizontal }),
+            ...(!showArrow && { padding: 10 }),
             transform: [
               { translateY: pressed ? DEPTH : 0 },
               { translateX: pressed ? DEPTH : -2.5 },
@@ -112,24 +113,37 @@ export const OrganicCard = ({ title, subtitle, icon, color, textColor = organicT
           }
         ]}
       >
-        <View style={[styles.cardContent, !icon && !showArrow && { justifyContent: 'center', alignItems: 'center' }]}>
-          {/* Top Row: Icon and Arrow (only if icon or arrow is present) */}
-          {(icon || showArrow) && (
-            <View style={styles.cardHeader}>
-              {icon ? (
-                <View style={styles.iconContainer}>
-                  {icon}
-                </View>
-              ) : <View />}
-              {showArrow && <Feather name="arrow-up-right" size={20} color={textColor} style={{ opacity: 0.6 }} />}
+        <View style={[
+          styles.cardContent, 
+          !icon && !showArrow ? { justifyContent: 'center', alignItems: 'center' } : undefined,
+          !showArrow && icon ? { justifyContent: 'center', alignItems: 'center', padding: 0 } : undefined,
+        ]}>
+          {/* Inline layout: icon + text side by side (for compact buttons) */}
+          {!showArrow && icon ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+              {icon}
+              <Text style={[styles.cardTitle, { color: textColor, ...(fontSize !== undefined && { fontSize }) }]}>{title}</Text>
+              {subtitle ? <Text style={[styles.cardSubtitle, { color: textColor }]}>{subtitle}</Text> : null}
             </View>
+          ) : (
+            <>
+              {/* Stacked layout: icon/arrow row on top, text below (for tall cards) */}
+              {(icon || showArrow) && (
+                <View style={styles.cardHeader}>
+                  {icon ? (
+                    <View style={styles.iconContainer}>
+                      {icon}
+                    </View>
+                  ) : <View />}
+                  {showArrow && <Feather name="arrow-up-right" size={20} color={textColor} style={{ opacity: 0.6 }} />}
+                </View>
+              )}
+              <View>
+                <Text style={[styles.cardTitle, { color: textColor, ...(fontSize !== undefined && { fontSize }) }]}>{title}</Text>
+                {subtitle ? <Text style={[styles.cardSubtitle, { color: textColor }]}>{subtitle}</Text> : null}
+              </View>
+            </>
           )}
-
-          {/* Bottom Row: Text */}
-          <View>
-            <Text style={[styles.cardTitle, { color: textColor, ...(fontSize !== undefined && { fontSize }) }]}>{title}</Text>
-            {subtitle ? <Text style={[styles.cardSubtitle, { color: textColor }]}>{subtitle}</Text> : null}
-          </View>
         </View>
 
         {/* Decorative Background Icon (Optional subtle watermark effect) */}
@@ -226,7 +240,7 @@ export default function Main() {
               
             <OrganicCard 
             title="Active Recall"
-            subtitle="Speak your mind."
+            subtitle="Strengthen neural pathways by speaking your mind."
             color={organicTheme.green}
             height={120}
             onPress={() => router.push('/activeRecall')}
@@ -236,7 +250,7 @@ export default function Main() {
           {/* Card 2: Pomodoro (Beige) */}
           <OrganicCard 
             title="Pomodoro Flow"
-            subtitle="25/5 rhythm sync."
+            subtitle="Sync focused sessions with friends. 25/5 rhythm."
             color={organicTheme.beige}
             height={120}
             onPress={() => router.push('/pomodoro')}
