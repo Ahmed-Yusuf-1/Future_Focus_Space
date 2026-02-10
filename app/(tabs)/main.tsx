@@ -1,25 +1,26 @@
-import React, {useState} from 'react';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import AntDesign from '@expo/vector-icons/AntDesign';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { View, Text, StyleSheet, Image, Pressable, StyleProp, ViewStyle, FlexStyle, StatusBar } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Text, StyleSheet, Pressable, StatusBar, ScrollView, DimensionValue } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {useRouter} from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {auth} from '../../firebase/firebaseConfig';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import * as SplashScreen from 'expo-splash-screen';
+import { MaterialCommunityIcons, AntDesign, MaterialIcons, Feather } from '@expo/vector-icons';
+import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
+import { Lato_400Regular } from '@expo-google-fonts/lato';
+
 
 // --- 1. NEW ORGANIC PALETTE ---
 // Extracted from your React "Organic Home" code
 export const organicTheme = {
-  dark: '#2C3E50',       // Charcoal (Text/Buttons)
-  lightGreen: '#D4E2D4', // Active Recall Card
+  dark: '#2C3E50',       // Charcoal (Text/Icons)
+  green: '#D4E2D4',      // Active Recall Card
   beige: '#E8DCC4',      // Pomodoro Card
+  blue: '#D0E1E8',       // Spaced Repetition Card (New Soft Blue)
+  charcoal: '#34495E',   // Deep Work Card (Darker)
   bone: '#F2F0E9',       // Background Light
   white: '#FFFFFF',
-  // The gradient requested: A subtle shift from Bone to Beige
-  backgroundGradient: ['#F2F0E9', '#E8DCC4'] as const, 
 };
 
 interface BarColor {
@@ -37,15 +38,20 @@ export const barColor: BarColor = {
 };
 
 // Props interface for the 3D button component
-interface ThreeDButtonProps {
+interface OrganicCardProps {
   title: string;
   subtitle?: string;
-  justify?: FlexStyle['justifyContent']
-  children?: React.ReactNode;
-  onPress?: () => void;
-  style?: StyleProp<ViewStyle>
-  borderRadius: number,
-  paddingLeft?: number
+  icon?: React.ReactNode;
+  color: string;
+  textColor?: string;
+  onPress: () => void;
+  height?: number;
+  width?: string | number;
+  paddingVertical?: number;
+  paddingHorizontal?: number;
+  borderRadius?: number;
+  fontSize?: number;
+  showArrow?: boolean;
 }
 
 // Prevent splash screen from auto-hiding
@@ -55,56 +61,49 @@ SplashScreen.preventAutoHideAsync();
  * A reusable 3D-styled button component with press animation
  * Creates a visual depth effect using shadow and face layers
  */
-export const ThreeDButton = ({ children, title, subtitle, onPress, style, borderRadius, justify, paddingLeft }: ThreeDButtonProps) => {
-  const [isPressed, setIsPressed] = useState(false);
 
+
+export const OrganicCard = ({ title, subtitle, icon, color, textColor = organicTheme.dark, onPress, height, width, paddingVertical, paddingHorizontal, borderRadius, fontSize, showArrow = true }: OrganicCardProps) => {
   return (
-    <Pressable
-      onPressIn={() => setIsPressed(true)}
-      onPressOut={() => setIsPressed(false)}
+    <Pressable 
       onPress={onPress}
-      style={[
-        style,
-    {  marginTop: 20}     
-  ]}
+      style={({ pressed }) => [
+        styles.cardContainer, 
+        { 
+          backgroundColor: color, 
+          height: height,
+          width: (width ?? '100%') as DimensionValue,
+          ...(paddingVertical !== undefined && { paddingVertical }),
+          ...(paddingHorizontal !== undefined && { paddingHorizontal }),
+          ...(borderRadius !== undefined && { borderRadius }),
+          transform: [{ scale: pressed ? 0.95 : 1 }] // Subtle press effect
+        }
+      ]}
     >
-       {/* Shadow layer - creates the 3D depth effect */}
-       <View style={{ 
-          position: 'absolute',
-          width: '100%', 
-          height: '100%', 
-          borderRadius: borderRadius,
-          borderWidth: 0.5,
-          backgroundColor: '#B5C6E0', 
-          transform: [{ translateY: 4}, {translateX: 3}] 
-       }} />
-       
-       {/* Face layer - the visible button surface that moves on press */}
-       <View style={{ 
-          position: 'absolute',
-          width: '100%', 
-          height: '100%', 
-          borderRadius: borderRadius,
-          backgroundColor: '#D0DDEB',
-          borderWidth: 0.5,
-          justifyContent: justify ? justify : 'center',
-          alignItems: 'center',
-          transform: [{ translateY: isPressed ? 4 : 0 }, {translateX: isPressed ? 3 : 0}],
-          flexDirection: 'row-reverse', 
-          gap: 7,
-          paddingLeft: paddingLeft ? paddingLeft : 0,
-       }}>
-        {/* Gradient shine effect on button */}
-        <LinearGradient
-          colors={['rgba(255, 255, 255, 0.36)', 'transparent']}
-          style={styles.shine}
-        />
-          <View style={{ alignItems: 'flex-start', gap: 2}}>
-            <Text style={{ fontSize: 19, color: '#313030ff'}}>{title}</Text>
-            {subtitle && <Text style={{ fontSize: 12, color: '#313030ff'}}>{subtitle}</Text>}
+      <View style={[styles.cardContent, !icon && !showArrow && { justifyContent: 'center', alignItems: 'center' }]}>
+        {/* Top Row: Icon and Arrow (only if icon or arrow is present) */}
+        {(icon || showArrow) && (
+          <View style={styles.cardHeader}>
+            {icon ? (
+              <View style={styles.iconContainer}>
+                {icon}
+              </View>
+            ) : <View />}
+            {showArrow && <Feather name="arrow-up-right" size={20} color={textColor} style={{ opacity: 0.6 }} />}
           </View>
-          {children}
-       </View>
+        )}
+
+        {/* Bottom Row: Text */}
+        <View>
+          <Text style={[styles.cardTitle, { color: textColor, ...(fontSize !== undefined && { fontSize }) }]}>{title}</Text>
+          {subtitle ? <Text style={[styles.cardSubtitle, { color: textColor }]}>{subtitle}</Text> : null}
+        </View>
+      </View>
+
+      {/* Decorative Background Icon (Optional subtle watermark effect) */}
+      <View style={styles.watermarkContainer}>
+         {/* We can clone the icon here with a larger size and lower opacity if desired */}
+      </View>
     </Pressable>
   );
 };
@@ -115,48 +114,39 @@ export const ThreeDButton = ({ children, title, subtitle, onPress, style, border
 export default function Main() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+
+  // Load Fonts
+  const [fontsLoaded] = useFonts({
+    PlayfairDisplay_400Regular,
+    PlayfairDisplay_400Regular_Italic,
+    Lato_400Regular,
+  });
   
   // Get current user info from Firebase auth
-  const user = auth.currentUser?.displayName?.split(" ")[0]
+  const user = auth.currentUser?.displayName?.split(" ")[0];
   const creationTime = auth.currentUser?.metadata?.creationTime;
   const lastSigninTime = auth.currentUser?.metadata?.lastSignInTime;
 
-  const [appIsReady, setAppIsReady] = useState(false);
-
-  // Preload fonts and resources before showing the app
-  React.useEffect(() => {
-    async function prepare() {
-      try {
-        // Pre-load fonts, make any API calls you need to do here
-        await Promise.all([
-          MaterialIcons.font,
-          AntDesign.font,
-          MaterialCommunityIcons.font,
-          FontAwesome6.font,
-        ].map(font => font));
-      } catch (e) {
-        console.warn(e);
-      } finally {
-        setAppIsReady(true);
-        // Hide splash screen once app is ready
-        await SplashScreen.hideAsync();
-      }
+  // Hide splash screen once fonts are loaded
+  useEffect(() => {
+    if (fontsLoaded) {
+      SplashScreen.hideAsync();
     }
+  }, [fontsLoaded]);
 
-    prepare();
-  }, []);
-
-  // Show nothing while loading resources
-  if (!appIsReady) {
-    return null;
+  if (!fontsLoaded) {
+    return null; 
   }
 
     return (
             <LinearGradient
-                colors={organicTheme.backgroundGradient}
+                colors={[organicTheme.bone, '#EAE6DA']}
                 style={styles.container}>
 
                   <StatusBar barStyle="dark-content" />
+
+                  <View style={styles.scrollContent}
+                  >
 
                   <View style={styles.headerSection}>
         
@@ -185,9 +175,10 @@ export default function Main() {
 
             </View>
 
-            <View style={{gap: 10}}>
-            <Text style={styles.heroTitleItalic}>
-                Let your <Text style={styles.heroTitleNormal}>mind bloom.</Text>
+            <View style={{justifyContent: 'center', }}>
+            <Text style={styles.heroTitle}>
+                Let your {'\n'}
+                 <Text style={styles.heroTitleItalic}>mind bloom.</Text>
             </Text>
             <Text style={styles.heroSubtitle}>
                 Cultivate knowledge through natural rhythms. Active recall, spaced repetition, and focused flow states harmonized with your brain's organic pace.
@@ -197,85 +188,70 @@ export default function Main() {
             
             
             {/* Study method buttons container */}
-            <View style={styles.buttoncontainer}>
+            <View style={styles.gridContainer}>
               <Text style={styles.sectionTitle}>Methods</Text>
               
-            {/* Active Recall button */}
-            <ThreeDButton title="Active Recall" 
-            style={{width: "100%", height: 100}} 
-            onPress={() => router.push('/activeRecall')} 
-            borderRadius={30} subtitle='Strengthen neural pathways by speaking your mind.' 
-            justify='space-between'
-            paddingLeft={25}
-            >
-                <View style={{backgroundColor: '#F2F0E9', padding: 10, borderRadius: 15}}>
-                <MaterialCommunityIcons name="brain" size={24} color={organicTheme.dark} />
-             </View>
-            </ThreeDButton>
-            
-            <ThreeDButton 
-            title="Pomodoro Flow" 
-            style={{width: "100%", height: 100}} 
-            borderRadius={30} 
-            onPress={() => router.push('/pomodoro')} 
-            subtitle='Sync focused sessions with friends. 25/5 rhythm.'
-            justify='space-between'
-            paddingLeft={25}
-        >
-             <View style={{backgroundColor: '#F2F0E9', padding: 10, borderRadius: 15}}>
-                <AntDesign name="clock-circle" size={24} color={organicTheme.dark} />
-             </View>
-        </ThreeDButton>
+            <OrganicCard 
+            title="Active Recall"
+            subtitle="Speak your mind."
+            color={organicTheme.green}
+            height={120}
+            onPress={() => router.push('/activeRecall')}
+            icon={<MaterialCommunityIcons name="brain" size={25} color={organicTheme.dark} />}
+          />
 
-            {/* Spaced Repetition button */}
-            <ThreeDButton title="Spaced Repetition" 
-            style={{width: "90%", height: "13%"}} 
-            borderRadius={20} 
-            subtitle="Review Materials at Optimal Intervals"
-            justify='flex-end'
-            paddingLeft={20}>
-                <MaterialIcons name="event-repeat" size={35} color="#313030ff" style={{backgroundColor: '#ffffff67', padding: 7, borderRadius: 10}}/>
-            </ThreeDButton>
+          {/* Card 2: Pomodoro (Beige) */}
+          <OrganicCard 
+            title="Pomodoro Flow"
+            subtitle="25/5 rhythm sync."
+            color={organicTheme.beige}
+            height={120}
+            onPress={() => router.push('/pomodoro')}
+            icon={<AntDesign name="hourglass" size={20} color={organicTheme.dark} />}
+          />
 
-            {/* Deep Work button */}
-            <ThreeDButton title="Deep Work" 
-            style={{width: "90%", height: "13%"}} 
-            borderRadius={20} subtitle='focus without distraction'
-            justify='flex-end'
-            paddingLeft={20}>
-                <MaterialIcons name="speaker-notes" size={35} color="#313030ff" style={{backgroundColor: '#ffffff67', padding: 7, borderRadius: 10}}/>
-            </ThreeDButton>
+          {/* Row for smaller cards if you want variety, or stack them all */}
+          {/* Card 3: Spaced Repetition (Soft Blue) */}
+          <OrganicCard 
+            title="Spaced Repetition"
+            subtitle="Optimal review intervals."
+            color={organicTheme.blue}
+            height={120}
+            onPress={() => {}} 
+            icon={<MaterialIcons name="repeat" size={20} color={organicTheme.dark} />}
+          />
+
+           {/* Card 4: Deep Work (Charcoal - Dark Mode Card) */}
+           <OrganicCard 
+            title="Deep Work"
+            subtitle="Focus without distraction."
+            color={organicTheme.charcoal}
+            height={120}
+            textColor={organicTheme.bone} // Light text for dark card
+            onPress={() => {}}
+            icon={<MaterialIcons name="waves" size={20} color={organicTheme.bone} />}
+          />
+            </View>
             </View>
             </LinearGradient>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1
-    },
-    text: {
-        fontSize: 35,
-        resizeMode: 'contain',
-        color: 'rgb(65, 65, 65)',
-        width: '100%',
-        textAlign: 'left',
-        fontFamily: 'ArchivoBlack-Regular'
-    },
-    buttoncontainer: {
-        gap: 15,
-        alignItems: 'flex-start',
-        width: '100%',
-        marginLeft: 40
-    },
-    headerSection: {
+  container: {
+    flex: 1,
+  },
+  scrollContent: {
     paddingHorizontal: 24,
-    marginTop: 20,
-    marginBottom: 30,
+    paddingBottom: 40,
+  },
+  headerSection: {
+    marginTop: 40,
+    marginBottom: 40,
   },
   tagContainer: {
     borderWidth: 1,
-    borderColor: 'rgba(44, 62, 80, 0.2)', // #2C3E50 with opacity
+    borderColor: 'rgba(44, 62, 80, 0.1)',
     alignSelf: 'flex-start',
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -283,56 +259,64 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   tagText: {
-    fontSize: 11,
+    fontSize: 10,
+    fontFamily: 'Lato_400Regular',
     textTransform: 'uppercase',
     letterSpacing: 1.5,
     color: organicTheme.dark,
-    fontWeight: '600',
   },
-
-  heroTitleItalic: {
-    fontSize: 48,
-    fontStyle: 'italic',
+  heroTitle: {
+    fontSize: 42,
+    fontFamily: 'PlayfairDisplay_400Regular', // Normal serif
     color: organicTheme.dark,
-    lineHeight: 52,
+    lineHeight: 48,
   },
-  heroTitleNormal: {
-    fontStyle: 'normal',
-    fontWeight: '400',
+  heroTitleItalic: {
+    fontFamily: 'PlayfairDisplay_400Regular_Italic', // Italic serif for "bloom"
+    fontSize: 50
   },
   heroSubtitle: {
-    fontSize: 17,
+    fontSize: 16,
+    fontFamily: 'Lato_400Regular',
     color: organicTheme.dark,
-    opacity: 0.7,
-    lineHeight: 22,
-    marginTop: 8,
+    opacity: 0.6,
+    marginTop: 12,
+    lineHeight: 24,
   },
   sectionTitle: {
-    fontSize: 20,
-    fontStyle: 'italic',
+    fontSize: 18,
+    fontFamily: 'PlayfairDisplay_400Regular_Italic',
     color: organicTheme.dark,
     opacity: 0.8,
-    marginLeft: 8,
-    marginBottom: 5,
+    marginBottom: 15,
+    marginLeft: 5,
   },
-
-    buttontext: {
-        fontSize: 20,
-
-    },
-    button: {
-        flexDirection: 'row',
-        backgroundColor: '#76dceeff',
-        borderWidth: 0.5,
-        borderRadius: 10,
-        borderColor: 'black',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 200,
-        height: 45,
-        gap: 10,
-    },
-    shine: {
+  gridContainer: {
+    gap: 16,
+  },
+  // --- Card Styles ---
+  cardContainer: {
+    width: '100%',
+    borderRadius: 40, // High border radius for that "organic" pebble shape
+    padding: 24,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  cardContent: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  iconContainer: {
+    backgroundColor: 'rgba(255,255,255,0.5)', // Semi-transparent white backing
+    padding: 12,
+    borderRadius: 20,
+  },
+  shine: {
     position: 'absolute',
     top: 0,
     left: 0,
@@ -340,21 +324,22 @@ const styles = StyleSheet.create({
     height: '60%',
     borderRadius: 50
   },
-  focuslogo: {
+  cardTitle: {
+    fontSize: 20,
+    fontFamily: 'PlayfairDisplay_400Regular_Italic',
+    marginBottom: 4,
+  },
+  cardSubtitle: {
+    fontSize: 14,
+    fontFamily: 'Lato_400Regular',
+    opacity: 0.7,
+  },
+  watermarkContainer: {
     position: 'absolute',
-    width: "100%",
-    height: "100%",
+    bottom: -20,
+    right: -20,
     opacity: 0.05,
-    },
-    headerCard: {
-      width: '100%',
-      height: '30%',
-      borderWidth: .2,
-      padding: 25,
-      justifyContent: 'flex-end',
-      borderBottomLeftRadius: 30,
-      borderBottomRightRadius: 30,
-      borderTopLeftRadius: 0,
-      borderTopRightRadius: 0,
-    },
+    transform: [{ rotate: '-15deg' }]
+  }
 });
+
