@@ -9,6 +9,7 @@ import { doc, setDoc } from 'firebase/firestore';
 import { LinearGradient } from 'expo-linear-gradient';
 import { OrganicCard, organicTheme } from './(tabs)/main';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
+import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 
 export default function SignUp() {
@@ -90,10 +91,9 @@ export default function SignUp() {
             showsVerticalScrollIndicator={false}
             bounces={false}
           >
-            {/* Logo */}
-            {/* <Image source={require("../assets/images/focus.png")} style={styles.focusspace}> */}
-            <View style={{ alignItems: 'center'}}>
-                <Text style={{fontSize: 60, color: organicTheme.charcoal, fontFamily: 'PlayfairDisplay_400Regular_Italic', marginBottom: 16 }}>Focus Space</Text>
+            {/* Logo with beat animation */}
+            <View style={{ alignItems: 'center', zIndex: 0 }}>
+              <FocusSpaceLogo animationScale={1.85} fontScale={0.24} />
             </View>
 
             {/* Header */}
@@ -178,6 +178,7 @@ export default function SignUp() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    justifyContent:'center',
   },
   scrollContent: {
     flexGrow: 1,
