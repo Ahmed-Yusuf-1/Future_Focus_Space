@@ -9,6 +9,7 @@ import { useAuthRequest } from 'expo-auth-session/providers/google';
 import { LinearGradient } from 'expo-linear-gradient';
 import { OrganicCard, organicTheme } from './(tabs)/main';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
+import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 
 export default function Signin() {
@@ -107,16 +108,15 @@ export default function Signin() {
             showsVerticalScrollIndicator={false}
             bounces={false}
           >
-            {/* Logo */}
-            {/* <Image source={require("../assets/images/focus.png")} style={styles.focusspace}> */}
-            <View style={{ alignItems: 'center', justifyContent: 'flex-start'}}>
-                <Text style={{fontSize: 80, color: organicTheme.charcoal, fontFamily: 'PlayfairDisplay_400Regular_Italic', marginBottom: 50 }}>Focus Space</Text>
+            {/* Logo with beat animation - zIndex 0 so animation stays behind */}
+            <View style={{ alignItems: 'center', justifyContent: 'flex-start', zIndex: 0 }}>
+              <FocusSpaceLogo animationScale={1.85} fontScale={0.24}/>
             </View>
           
             
 
-            {/* Header */}
-            <View style={styles.headerSection}>
+            {/* Header - zIndex 1 to stay above animation */}
+            <View style={[styles.headerSection, { zIndex: 1 }]}>
               <Text style={styles.heroSubtitle}>
                 Sign in to continue your learning journey.
               </Text>
@@ -124,13 +124,13 @@ export default function Signin() {
 
             {/* Error message */}
             {error ? (
-              <View style={styles.errorContainer}>
+              <View style={[styles.errorContainer, { zIndex: 1 }]}>
                 <Text style={styles.errorText}>{error}</Text>
               </View>
             ) : null}
 
             {/* Input fields */}
-            <View style={styles.inputSection}>
+            <View style={[styles.inputSection, { zIndex: 1 }]}>
               <View style={styles.inputContainer}>
                 <FontAwesome name="envelope" size={14} color={organicTheme.dark} style={styles.inputIcon} />
                 <TextInput
@@ -158,7 +158,7 @@ export default function Signin() {
             </View>
 
             {/* Sign In Button */}
-            <View style={styles.buttonSection}>
+            <View style={[styles.buttonSection, { zIndex: 1 }]}>
               {loading ? (
                 <ActivityIndicator size="large" color={organicTheme.dark} />
               ) : (
@@ -177,7 +177,7 @@ export default function Signin() {
             </View>
 
             {/* Sign Up Link */}
-            <View style={styles.footerSection}>
+            <View style={[styles.footerSection, { zIndex: 1 }]}>
               <Text style={styles.footerText}>
                 Don't have an account?
               </Text>
