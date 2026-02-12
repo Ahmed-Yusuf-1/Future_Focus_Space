@@ -1,14 +1,25 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { OrganicCard, organicTheme } from './main';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
+import { Lato_400Regular } from '@expo-google-fonts/lato';
 
 export default function Calendar() {
+    const insets = useSafeAreaInsets();
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [currentMonth, setCurrentMonth] = useState(new Date());
+
+    // Load Fonts
+    const [fontsLoaded] = useFonts({
+        PlayfairDisplay_400Regular,
+        PlayfairDisplay_400Regular_Italic,
+        Lato_400Regular,
+    });
 
     // Get calendar data
     const getDaysInMonth = (date: Date) => {
@@ -97,53 +108,63 @@ export default function Calendar() {
         { id: 3, title: 'Programming Practice', time: '05:30 PM', duration: '3h 00m', type: 'pomodoro' },
     ];
 
+    if (!fontsLoaded) {
+        return null;
+    }
+
     return (
-        <SafeAreaView style={styles.container} edges={['left', 'right']}>
+        <LinearGradient
+            colors={[organicTheme.bone, '#EAE6DA']}
+            style={styles.container}
+        >
+            <StatusBar barStyle="dark-content" />
             <ScrollView 
                 style={styles.scrollView}
                 showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ paddingBottom: 40 }}
             >
-                {/* Header */}
-                <LinearGradient
-                    colors={['#74ddf0ea', '#40a7b9b4', '#21c5e2ff']}
-                    style={styles.headerGradient}
-                >
-                    <Ionicons name="calendar" size={50} color="#313030ff" />
-                    <Text style={styles.headerTitle}>Study Calendar</Text>
-                    <Text style={styles.headerSubtitle}>Track your study sessions</Text>
-                </LinearGradient>
+                {/* Header Section */}
+                <View style={[styles.headerSection, { paddingTop: insets.top + 20 }]}>
+                    <View style={styles.tagContainer}>
+                        <Text style={styles.tagText}>Your Schedule</Text>
+                    </View>
+                    <Text style={styles.heroTitle}>
+                        Study{'\n'}
+                        <Text style={styles.heroTitleItalic}>Calendar</Text>
+                    </Text>
+                    <Text style={styles.heroSubtitle}>
+                        Track your study sessions and maintain consistent learning habits.
+                    </Text>
+                </View>
 
                 {/* Calendar Card */}
                 <View style={styles.calendarContainer}>
                     <View style={styles.calendarCard}>
-                        <View style={styles.calendarCardShadow} />
-                        <View style={styles.calendarCardFace}>
-                            {/* Month Navigation */}
-                            <View style={styles.monthHeader}>
-                                <TouchableOpacity onPress={previousMonth} style={styles.navButton}>
-                                    <AntDesign name="left" size={24} color="#313030ff" />
-                                </TouchableOpacity>
-                                <Text style={styles.monthText}>
-                                    {monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}
-                                </Text>
-                                <TouchableOpacity onPress={nextMonth} style={styles.navButton}>
-                                    <AntDesign name="right" size={24} color="#313030ff" />
-                                </TouchableOpacity>
-                            </View>
+                        {/* Month Navigation */}
+                        <View style={styles.monthHeader}>
+                            <TouchableOpacity onPress={previousMonth} style={styles.navButton}>
+                                <AntDesign name="left" size={20} color={organicTheme.dark} />
+                            </TouchableOpacity>
+                            <Text style={styles.monthText}>
+                                {monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}
+                            </Text>
+                            <TouchableOpacity onPress={nextMonth} style={styles.navButton}>
+                                <AntDesign name="right" size={20} color={organicTheme.dark} />
+                            </TouchableOpacity>
+                        </View>
 
-                            {/* Day Names */}
-                            <View style={styles.dayNamesRow}>
-                                {dayNames.map((name) => (
-                                    <View key={name} style={styles.dayNameCell}>
-                                        <Text style={styles.dayNameText}>{name}</Text>
-                                    </View>
-                                ))}
-                            </View>
+                        {/* Day Names */}
+                        <View style={styles.dayNamesRow}>
+                            {dayNames.map((name) => (
+                                <View key={name} style={styles.dayNameCell}>
+                                    <Text style={styles.dayNameText}>{name}</Text>
+                                </View>
+                            ))}
+                        </View>
 
-                            {/* Calendar Grid */}
-                            <View style={styles.calendarGrid}>
-                                {renderCalendarDays()}
-                            </View>
+                        {/* Calendar Grid */}
+                        <View style={styles.calendarGrid}>
+                            {renderCalendarDays()}
                         </View>
                     </View>
                 </View>
@@ -151,11 +172,11 @@ export default function Calendar() {
                 {/* Legend */}
                 <View style={styles.legendContainer}>
                     <View style={styles.legendItem}>
-                        <View style={[styles.legendDot, { backgroundColor: '#21c5e2ff' }]} />
+                        <View style={[styles.legendDot, { backgroundColor: organicTheme.charcoal }]} />
                         <Text style={styles.legendText}>Study Session</Text>
                     </View>
                     <View style={styles.legendItem}>
-                        <View style={[styles.legendDot, { backgroundColor: '#76dceeff', borderWidth: 2, borderColor: '#21c5e2ff' }]} />
+                        <View style={[styles.legendDot, { backgroundColor: organicTheme.green, borderWidth: 2, borderColor: organicTheme.charcoal }]} />
                         <Text style={styles.legendText}>Today</Text>
                     </View>
                 </View>
@@ -170,38 +191,32 @@ export default function Calendar() {
                         })}
                     </Text>
 
-                    {studySessions.map((session) => (
+                    {studySessions.map((session, index) => (
                         <View key={session.id} style={styles.sessionCard}>
-                            <View style={styles.sessionCardShadow} />
-                            <View style={styles.sessionCardFace}>
-                                <View style={styles.sessionIconContainer}>
-                                    {session.type === 'pomodoro' ? (
-                                        <Ionicons name="timer" size={28} color="#21c5e2ff" />
-                                    ) : (
-                                        <MaterialIcons name="psychology" size={28} color="#21c5e2ff" />
-                                    )}
-                                </View>
-                                <View style={styles.sessionDetails}>
-                                    <Text style={styles.sessionTitle}>{session.title}</Text>
-                                    <View style={styles.sessionMeta}>
-                                        <AntDesign name="clock-circle" size={14} color="#313030ff" />
-                                        <Text style={styles.sessionTime}>{session.time}</Text>
-                                        <Text style={styles.sessionDuration}>• {session.duration}</Text>
-                                    </View>
-                                </View>
-                                <MaterialIcons name="chevron-right" size={24} color="#313030ff" />
+                            <View style={styles.sessionIconContainer}>
+                                {session.type === 'pomodoro' ? (
+                                    <AntDesign name="hourglass" size={22} color={organicTheme.dark} />
+                                ) : (
+                                    <MaterialIcons name="psychology" size={22} color={organicTheme.dark} />
+                                )}
                             </View>
+                            <View style={styles.sessionDetails}>
+                                <Text style={styles.sessionTitle}>{session.title}</Text>
+                                <View style={styles.sessionMeta}>
+                                    <AntDesign name="clock-circle" size={12} color={organicTheme.dark} style={{ opacity: 0.6 }} />
+                                    <Text style={styles.sessionTime}>{session.time}</Text>
+                                    <Text style={styles.sessionDuration}>• {session.duration}</Text>
+                                </View>
+                            </View>
+                            <MaterialIcons name="chevron-right" size={24} color={organicTheme.dark} style={{ opacity: 0.4 }} />
                         </View>
                     ))}
 
                     {studySessions.length === 0 && (
                         <View style={styles.emptyStateCard}>
-                            <View style={styles.emptyStateCardShadow} />
-                            <View style={styles.emptyStateCardFace}>
-                                <MaterialIcons name="event-available" size={48} color="#ccc" />
-                                <Text style={styles.emptyStateText}>No study sessions scheduled</Text>
-                                <Text style={styles.emptyStateSubtext}>Start a study session to track your progress</Text>
-                            </View>
+                            <MaterialIcons name="event-available" size={48} color={organicTheme.dark} style={{ opacity: 0.3 }} />
+                            <Text style={styles.emptyStateText}>No study sessions scheduled</Text>
+                            <Text style={styles.emptyStateSubtext}>Start a study session to track your progress</Text>
                         </View>
                     )}
                 </View>
@@ -210,94 +225,93 @@ export default function Calendar() {
                 <View style={styles.statsContainer}>
                     <Text style={styles.sectionTitle}>This Month</Text>
                     <View style={styles.statsRow}>
-                        <View style={styles.miniStatCard}>
-                            <View style={styles.miniStatCardShadow} />
-                            <View style={styles.miniStatCardFace}>
-                                <MaterialIcons name="event-available" size={24} color="#21c5e2ff" />
-                                <Text style={styles.miniStatNumber}>12</Text>
-                                <Text style={styles.miniStatLabel}>Study Days</Text>
+                        <View style={[styles.miniStatCard, { backgroundColor: organicTheme.green }]}>
+                            <View style={styles.iconBadge}>
+                                <MaterialIcons name="event-available" size={20} color={organicTheme.dark} />
                             </View>
+                            <Text style={styles.miniStatNumber}>12</Text>
+                            <Text style={styles.miniStatLabel}>Study Days</Text>
                         </View>
 
-                        <View style={styles.miniStatCard}>
-                            <View style={styles.miniStatCardShadow} />
-                            <View style={styles.miniStatCardFace}>
-                                <AntDesign name="clock-circle" size={24} color="#21c5e2ff" />
-                                <Text style={styles.miniStatNumber}>48h</Text>
-                                <Text style={styles.miniStatLabel}>Total Time</Text>
+                        <View style={[styles.miniStatCard, { backgroundColor: organicTheme.beige }]}>
+                            <View style={styles.iconBadge}>
+                                <AntDesign name="clock-circle" size={20} color={organicTheme.dark} />
                             </View>
+                            <Text style={styles.miniStatNumber}>48h</Text>
+                            <Text style={styles.miniStatLabel}>Total Time</Text>
                         </View>
 
-                        <View style={styles.miniStatCard}>
-                            <View style={styles.miniStatCardShadow} />
-                            <View style={styles.miniStatCardFace}>
-                                <Ionicons name="trending-up" size={24} color="#21c5e2ff" />
-                                <Text style={styles.miniStatNumber}>4h</Text>
-                                <Text style={styles.miniStatLabel}>Daily Avg</Text>
+                        <View style={[styles.miniStatCard, { backgroundColor: organicTheme.blue }]}>
+                            <View style={styles.iconBadge}>
+                                <Ionicons name="trending-up" size={20} color={organicTheme.dark} />
                             </View>
+                            <Text style={styles.miniStatNumber}>4h</Text>
+                            <Text style={styles.miniStatLabel}>Daily Avg</Text>
                         </View>
                     </View>
                 </View>
-
-                {/* Padding at bottom */}
-                <View style={{ height: 30 }} />
             </ScrollView>
-        </SafeAreaView>
+        </LinearGradient>
     );
 }
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#fff',
     },
     scrollView: {
         flex: 1,
     },
-    headerGradient: {
-        paddingVertical: 30,
-        alignItems: 'center',
-        borderBottomLeftRadius: 30,
-        borderBottomRightRadius: 30,
+    // Header styles matching organic theme
+    headerSection: {
+        paddingHorizontal: 24,
+        paddingBottom: 20,
     },
-    headerTitle: {
-        fontSize: 28,
-        fontWeight: 'bold',
-        color: '#313030ff',
+    tagContainer: {
+        borderWidth: 1,
+        borderColor: 'rgba(44, 62, 80, 0.1)',
+        alignSelf: 'flex-start',
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 50,
+        marginBottom: 16,
+    },
+    tagText: {
+        fontSize: 12,
+        fontFamily: 'Lato_400Regular',
+        textTransform: 'uppercase',
+        letterSpacing: 1.5,
+        color: organicTheme.dark,
+    },
+    heroTitle: {
+        fontSize: 38,
+        fontFamily: 'PlayfairDisplay_400Regular',
+        color: organicTheme.dark,
+        lineHeight: 44,
+    },
+    heroTitleItalic: {
+        fontFamily: 'PlayfairDisplay_400Regular_Italic',
+        fontSize: 46,
+    },
+    heroSubtitle: {
+        fontSize: 15,
+        fontFamily: 'Lato_400Regular',
+        color: organicTheme.dark,
+        opacity: 0.6,
+        marginTop: 8,
+        lineHeight: 22,
+    },
+    // Calendar card with organic styling
+    calendarContainer: {
+        paddingHorizontal: 24,
         marginTop: 10,
     },
-    headerSubtitle: {
-        fontSize: 14,
-        color: '#313030ff',
-        marginTop: 5,
-        opacity: 0.8,
-    },
-    calendarContainer: {
-        paddingHorizontal: 15,
-        paddingTop: 20,
-    },
     calendarCard: {
-        width: '100%',
-        minHeight: 380,
-        position: 'relative',
-    },
-    calendarCardShadow: {
-        position: 'absolute',
-        width: '100%',
-        height: '100%',
-        borderRadius: 20,
-        backgroundColor: '#21c5e2ff',
-        transform: [{ translateY: 4 }, { translateX: 3 }],
-    },
-    calendarCardFace: {
-        position: 'absolute',
-        width: '100%',
-        height: '100%',
-        borderRadius: 20,
-        backgroundColor: '#76dceeff',
-        borderWidth: 0.5,
-        borderColor: '#ccc',
-        padding: 15,
+        backgroundColor: 'rgba(255, 255, 255, 0.55)',
+        borderWidth: 1,
+        borderColor: 'rgba(44, 62, 80, 0.08)',
+        borderRadius: 24,
+        padding: 18,
     },
     monthHeader: {
         flexDirection: 'row',
@@ -307,11 +321,13 @@ const styles = StyleSheet.create({
     },
     navButton: {
         padding: 10,
+        backgroundColor: 'rgba(255, 255, 255, 0.6)',
+        borderRadius: 12,
     },
     monthText: {
-        fontSize: 20,
-        fontWeight: 'bold',
-        color: '#313030ff',
+        fontSize: 18,
+        fontFamily: 'PlayfairDisplay_400Regular_Italic',
+        color: organicTheme.dark,
     },
     dayNamesRow: {
         flexDirection: 'row',
@@ -323,8 +339,10 @@ const styles = StyleSheet.create({
     },
     dayNameText: {
         fontSize: 12,
+        fontFamily: 'Lato_400Regular',
         fontWeight: '600',
-        color: '#313030ff',
+        color: organicTheme.dark,
+        opacity: 0.6,
     },
     calendarGrid: {
         flexDirection: 'row',
@@ -346,18 +364,19 @@ const styles = StyleSheet.create({
     },
     dayText: {
         fontSize: 14,
-        color: '#313030ff',
+        fontFamily: 'Lato_400Regular',
+        color: organicTheme.dark,
     },
     todayHighlight: {
-        backgroundColor: 'rgba(255, 255, 255, 0.5)',
+        backgroundColor: organicTheme.green,
         borderWidth: 2,
-        borderColor: '#21c5e2ff',
+        borderColor: organicTheme.charcoal,
     },
     selectedDay: {
-        backgroundColor: '#21c5e2ff',
+        backgroundColor: organicTheme.charcoal,
     },
     highlightedText: {
-        color: '#fff',
+        color: organicTheme.bone,
         fontWeight: 'bold',
     },
     activityDot: {
@@ -366,13 +385,13 @@ const styles = StyleSheet.create({
         width: 5,
         height: 5,
         borderRadius: 2.5,
-        backgroundColor: '#21c5e2ff',
+        backgroundColor: organicTheme.charcoal,
     },
     legendContainer: {
         flexDirection: 'row',
         justifyContent: 'center',
-        gap: 20,
-        paddingVertical: 15,
+        gap: 24,
+        paddingVertical: 18,
     },
     legendItem: {
         flexDirection: 'row',
@@ -386,60 +405,48 @@ const styles = StyleSheet.create({
     },
     legendText: {
         fontSize: 12,
-        color: '#313030ff',
+        fontFamily: 'Lato_400Regular',
+        color: organicTheme.dark,
+        opacity: 0.7,
     },
     sectionContainer: {
-        paddingHorizontal: 20,
+        paddingHorizontal: 24,
         paddingTop: 10,
     },
     sectionTitle: {
         fontSize: 18,
-        fontWeight: 'bold',
-        color: '#313030ff',
+        fontFamily: 'PlayfairDisplay_400Regular_Italic',
+        color: organicTheme.dark,
         marginBottom: 15,
     },
+    // Session cards with organic styling
     sessionCard: {
-        width: '100%',
-        height: 80,
-        marginBottom: 12,
-        position: 'relative',
-    },
-    sessionCardShadow: {
-        position: 'absolute',
-        width: '100%',
-        height: '100%',
-        borderRadius: 15,
-        backgroundColor: '#21c5e2ff',
-        transform: [{ translateY: 3 }, { translateX: 2 }],
-    },
-    sessionCardFace: {
-        position: 'absolute',
-        width: '100%',
-        height: '100%',
-        borderRadius: 15,
-        backgroundColor: '#76dceeff',
-        borderWidth: 0.5,
-        borderColor: '#ccc',
+        backgroundColor: 'rgba(255, 255, 255, 0.55)',
+        borderWidth: 1,
+        borderColor: 'rgba(44, 62, 80, 0.08)',
+        borderRadius: 18,
+        padding: 16,
         flexDirection: 'row',
         alignItems: 'center',
-        paddingHorizontal: 15,
+        marginBottom: 12,
     },
     sessionIconContainer: {
-        width: 50,
-        height: 50,
-        borderRadius: 25,
-        backgroundColor: 'rgba(255, 255, 255, 0.5)',
+        width: 46,
+        height: 46,
+        borderRadius: 14,
+        backgroundColor: 'rgba(255, 255, 255, 0.6)',
         alignItems: 'center',
         justifyContent: 'center',
-        marginRight: 15,
+        marginRight: 14,
     },
     sessionDetails: {
         flex: 1,
     },
     sessionTitle: {
         fontSize: 16,
+        fontFamily: 'Lato_400Regular',
         fontWeight: '600',
-        color: '#313030ff',
+        color: organicTheme.dark,
     },
     sessionMeta: {
         flexDirection: 'row',
@@ -449,95 +456,74 @@ const styles = StyleSheet.create({
     },
     sessionTime: {
         fontSize: 13,
-        color: '#313030ff',
-        opacity: 0.8,
+        fontFamily: 'Lato_400Regular',
+        color: organicTheme.dark,
+        opacity: 0.6,
     },
     sessionDuration: {
         fontSize: 13,
-        color: '#313030ff',
-        opacity: 0.8,
+        fontFamily: 'Lato_400Regular',
+        color: organicTheme.dark,
+        opacity: 0.6,
     },
     emptyStateCard: {
-        width: '100%',
-        height: 180,
-        position: 'relative',
-    },
-    emptyStateCardShadow: {
-        position: 'absolute',
-        width: '100%',
-        height: '100%',
-        borderRadius: 15,
-        backgroundColor: '#21c5e2ff',
-        transform: [{ translateY: 3 }, { translateX: 2 }],
-    },
-    emptyStateCardFace: {
-        position: 'absolute',
-        width: '100%',
-        height: '100%',
-        borderRadius: 15,
-        backgroundColor: '#76dceeff',
-        borderWidth: 0.5,
-        borderColor: '#ccc',
+        backgroundColor: 'rgba(255, 255, 255, 0.55)',
+        borderWidth: 1,
+        borderColor: 'rgba(44, 62, 80, 0.08)',
+        borderRadius: 18,
+        padding: 30,
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 20,
     },
     emptyStateText: {
         fontSize: 16,
+        fontFamily: 'Lato_400Regular',
         fontWeight: '600',
-        color: '#313030ff',
+        color: organicTheme.dark,
         marginTop: 15,
     },
     emptyStateSubtext: {
         fontSize: 13,
-        color: '#313030ff',
-        opacity: 0.7,
+        fontFamily: 'Lato_400Regular',
+        color: organicTheme.dark,
+        opacity: 0.6,
         marginTop: 5,
         textAlign: 'center',
     },
     statsContainer: {
-        paddingHorizontal: 20,
+        paddingHorizontal: 24,
         paddingTop: 20,
     },
     statsRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
+        gap: 12,
     },
     miniStatCard: {
-        width: '31%',
-        height: 110,
-        position: 'relative',
-    },
-    miniStatCardShadow: {
-        position: 'absolute',
-        width: '100%',
-        height: '100%',
-        borderRadius: 12,
-        backgroundColor: '#21c5e2ff',
-        transform: [{ translateY: 3 }, { translateX: 2 }],
-    },
-    miniStatCardFace: {
-        position: 'absolute',
-        width: '100%',
-        height: '100%',
-        borderRadius: 12,
-        backgroundColor: '#76dceeff',
-        borderWidth: 0.5,
-        borderColor: '#ccc',
+        flex: 1,
+        borderRadius: 20,
+        padding: 14,
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 10,
+    },
+    iconBadge: {
+        backgroundColor: 'rgba(255,255,255,0.6)',
+        padding: 8,
+        borderRadius: 12,
     },
     miniStatNumber: {
         fontSize: 20,
+        fontFamily: 'PlayfairDisplay_400Regular',
         fontWeight: 'bold',
-        color: '#313030ff',
+        color: organicTheme.dark,
         marginTop: 8,
     },
     miniStatLabel: {
         fontSize: 11,
-        color: '#313030ff',
+        fontFamily: 'Lato_400Regular',
+        color: organicTheme.dark,
         marginTop: 4,
         textAlign: 'center',
+        opacity: 0.7,
     },
 });
