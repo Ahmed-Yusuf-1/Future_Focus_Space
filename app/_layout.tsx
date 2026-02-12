@@ -31,6 +31,8 @@ import LottieView from 'lottie-react-native';
 import {View} from 'react-native';
 // Custom hook for handling push notifications
 import { usePushNotifications } from '@/components/usePushNotifications';
+// Global hamburger menu component
+import HamburgerMenu from '@/components/HamburgerMenu';
 
 // Prevent the splash screen from auto-hiding until we're ready
 SplashScreen.preventAutoHideAsync();
@@ -180,6 +182,14 @@ export default function Layout(){
    * - activeRecall: Active recall study feature screen
    * - pomodoro: Pomodoro timer feature screen
    */
+  // Determine if we're on an authenticated (non-auth) screen
+  const currentSegment = segments[0] as string | undefined;
+  const isAuthScreen =
+    !currentSegment ||
+    currentSegment === 'index' ||
+    currentSegment === 'signin' ||
+    currentSegment === 'signup';
+
   return (
   <SafeAreaProvider>
     {/* Stack Navigator - manages screen transitions and navigation history */}
@@ -195,6 +205,8 @@ export default function Layout(){
       <Stack.Screen name='activeRecall'options={{headerShown: false}}/>
       <Stack.Screen name='pomodoro'options={{headerShown: false}}/>
     </Stack>
+    {/* Hamburger menu overlay — only on authenticated screens */}
+    {!isAuthScreen && user && <HamburgerMenu />}
     {/* Status bar with dark text for light backgrounds */}
     <StatusBar style="dark" />
   </SafeAreaProvider>
