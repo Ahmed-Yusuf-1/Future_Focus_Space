@@ -240,7 +240,7 @@ export default function Main() {
               
             <OrganicCard 
             title="Active Recall"
-            subtitle="Strengthen neural pathways by speaking your mind."
+            subtitle="Power neural pathways by outputting information."
             color={organicTheme.green}
             height={120}
             onPress={() => router.push('/activeRecall')}
@@ -260,7 +260,7 @@ export default function Main() {
           {/* Row for smaller cards if you want variety, or stack them all */}
           {/* Card 3: Spaced Repetition (Soft Blue) */}
           <OrganicCard 
-            title="Spaced Repetition"
+            title="Spaced Repetition (In progress)"
             subtitle="Optimal review intervals."
             color={organicTheme.blue}
             height={120}
@@ -270,7 +270,7 @@ export default function Main() {
 
            {/* Card 4: Deep Work (Charcoal - Dark Mode Card) */}
            <OrganicCard 
-            title="Deep Work"
+            title="Deep Work (In progress)"
             subtitle="Focus without distraction."
             color={organicTheme.charcoal}
             height={120}
