@@ -1,137 +1,206 @@
 /**
  * Tab Navigation Layout Component
  * 
- * This component defines the bottom tab navigation for the main app interface.
- * It includes:
- * - Custom animated tab icons with spring animations
- * - Four main tabs: Home, Calendar, Profile, and Settings
- * - Safe area handling for different device notches/home indicators
+ * Uses a hamburger menu in the top-right corner instead of bottom tabs.
+ * The menu toggles open/close on press and lists all navigable pages.
  */
 
-// Icon library for tab bar icons
 import { FontAwesome } from '@expo/vector-icons';
-// Tab navigator from Expo Router
-import {Tabs} from 'expo-router';
-// React Native components for UI and animations
-import { View, Text, Animated } from 'react-native';
-// React hooks
-import { useEffect, useRef } from 'react';
-// Hook to get safe area insets (notch, home indicator, etc.)
+import { Tabs, useRouter, useSegments } from 'expo-router';
+import { View, Text, Pressable, Animated, StyleSheet, Dimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-export default function TabLayout(){
-  // Get device safe area insets to properly position the tab bar
-  // This handles devices with notches, home indicators, etc.
+/** Menu items definition */
+const MENU_ITEMS: { name: string; route: string; icon: React.ComponentProps<typeof FontAwesome>['name'] }[] = [
+  { name: 'Home', route: '/(tabs)/main', icon: 'home' },
+  { name: 'Calendar', route: '/(tabs)/calender', icon: 'calendar' },
+  { name: 'Profile', route: '/(tabs)/profile', icon: 'user' },
+  { name: 'Settings', route: '/(tabs)/settings', icon: 'cog' },
+];
+
+export default function TabLayout() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const segments = useSegments();
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  /**
-   * Custom Tab Icon Component
-   * Renders an animated tab icon with label
-   * 
-   * @param name - FontAwesome icon name
-   * @param color - Icon color (active/inactive)
-   * @param focused - Whether this tab is currently selected
-   * @param title - Text label displayed below the icon
-   */
-  const TabIcon = ({ name, color, focused, title }: { name: React.ComponentProps<typeof FontAwesome>['name']; color: string; focused: boolean, title: string }) => {
+  // Animation for menu slide/fade
+  const menuAnim = useRef(new Animated.Value(0)).current;
 
-    // Animated value for controlling icon animations (0 = inactive, 1 = active)
-    const animation = useRef(new Animated.Value(0)).current;
-    
-    // Scale interpolation: inactive = 1x, active = 1.2x (20% larger)
-    const scale = animation.interpolate({
-      inputRange: [0, 1],
-      outputRange: [1, 1.2]
-    });
+  // Determine which tab is currently active
+  const activeRoute = segments[segments.length - 1] || 'main';
 
-    // Background color interpolation: transparent when inactive, light teal when active
-    const backgroundColor = animation.interpolate({
-      inputRange: [0, 1],
-      outputRange: ['transparent', '#0ab5d315']  // 15% opacity teal
-    });
+  useEffect(() => {
+    Animated.spring(menuAnim, {
+      toValue: menuOpen ? 1 : 0,
+      friction: 8,
+      tension: 65,
+      useNativeDriver: true,
+    }).start();
+  }, [menuOpen]);
 
-    /**
-     * Tab Focus Animation Effect
-     * Triggers a spring animation when tab focus changes
-     * Uses spring for a natural, bouncy feel
-     */
-    useEffect(() => {
-      Animated.spring(animation, {
-        toValue: focused ? 1 : 0,  // Animate to 1 when focused, 0 when not
-        friction: 4,               // Controls bounciness (lower = more bouncy)
-        useNativeDriver: false,    // Required false for backgroundColor animation
-      }).start();
-    }, [focused, animation]);
+  const menuTranslateY = menuAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-20, 0],
+  });
 
-    // Render the animated tab icon container with icon and label
-    return(
-      <Animated.View style={{
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: backgroundColor,  // Animated background color
-        borderRadius: 25,                  // Rounded pill shape
-        height: 40,
-        width: 70,
-        transform: [{scale: scale}]        // Animated scale transform
+  const menuOpacity = menuAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 1],
+  });
+
+  const menuScale = menuAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.85, 1],
+  });
+
+  const handleNavigate = (route: string) => {
+    setMenuOpen(false);
+    router.replace(route as any);
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      {/* Tab navigator with hidden tab bar — keeps Expo Router file routing working */}
+      <Tabs screenOptions={{
+        headerShown: false,
+        tabBarStyle: { display: 'none' },
       }}>
-        {/* Tab icon */}
-        <FontAwesome name={name} size={21} color={color} />
-        {/* Tab label - teal when focused, black when inactive */}
-        <Text style={{fontSize: 10, color: focused ? '#0ab5d3ff': 'black'}}>{title}</Text>
-      </Animated.View>
-    )
-  }
+        <Tabs.Screen name="main" />
+        <Tabs.Screen name="calender" />
+        <Tabs.Screen name="profile" />
+        <Tabs.Screen name="settings" />
+      </Tabs>
 
-  /**
-   * Tab Navigator Configuration
-   * 
-   * Screen options:
-   * - No headers (custom UI in each screen)
-   * - Teal active color, black inactive color
-   * - Labels hidden (custom TabIcon handles labels)
-   * - Dynamic height based on safe area insets
-   */
-  return(
-    <Tabs screenOptions={{
-      headerShown: false,                    // Hide default headers
-      tabBarActiveTintColor: '#0ab5d3ff',    // Teal color for active tab
-      tabBarInactiveTintColor: 'black',      // Black color for inactive tabs
-      tabBarShowLabel: false,                // Hide default labels (using custom TabIcon)
-      tabBarStyle: {
-        display: 'none',                     // Hidden for now
-        height: 60 + insets.bottom,          // Base height + safe area for home indicator
-        paddingTop: 8,
-        paddingBottom: insets.bottom         // Padding for home indicator area
-      },
-     }}>
-      {/* Home Tab - Main dashboard/landing screen */}
-      <Tabs.Screen
-          name="main"
-          options={{ 
-            tabBarIcon: ({color, focused}) => <TabIcon name="home" color={color} focused={focused} title='Home'/>
-          }}/>
-      {/* Calendar Tab - Schedule and task management */}
-      <Tabs.Screen
-          name="calender"
-          options={{ 
-            title:"Calender",
-            tabBarIcon: ({color, focused}) => <TabIcon name="calendar" color={color} focused={focused} title='Calendar'/>
-          }}/>
-      {/* Profile Tab - User profile and stats */}
-      <Tabs.Screen
-          name="profile"
-          options={{ 
-            title:"Profile",
-            tabBarIcon: ({color, focused}) => <TabIcon name="user" color={color} focused={focused} title='Profile'/>
-          }}/>
-      {/* Settings Tab - App configuration and preferences */}
-      <Tabs.Screen
-          name="settings"
-          options={{ 
-            title:"Settings",
-            tabBarIcon: ({color, focused}) => <TabIcon name="cog" color={color} focused={focused} title='Setting'/>
-          }}/>
-    </Tabs>
-  )
-};
+      {/* Overlay to close menu when tapping outside */}
+      {menuOpen && (
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={() => setMenuOpen(false)}
+        />
+      )}
+
+      {/* Hamburger button — top right with rounded border */}
+      <Pressable
+        onPress={() => setMenuOpen((prev) => !prev)}
+        style={[
+          styles.hamburgerBtn,
+          { top: insets.top + 10 },
+        ]}
+      >
+        <FontAwesome
+          name={menuOpen ? 'times' : 'bars'}
+          size={20}
+          color="#2C3E50"
+        />
+      </Pressable>
+
+      {/* Dropdown menu */}
+      {menuOpen && (
+        <Animated.View
+          style={[
+            styles.menuContainer,
+            {
+              top: insets.top + 60,
+              opacity: menuOpacity,
+              transform: [
+                { translateY: menuTranslateY },
+                { scale: menuScale },
+              ],
+            },
+          ]}
+        >
+          {MENU_ITEMS.map((item) => {
+            const isActive = activeRoute === item.route.split('/').pop();
+            return (
+              <Pressable
+                key={item.route}
+                onPress={() => handleNavigate(item.route)}
+                style={[
+                  styles.menuItem,
+                  isActive && styles.menuItemActive,
+                ]}
+              >
+                <FontAwesome
+                  name={item.icon}
+                  size={18}
+                  color={isActive ? '#0ab5d3' : '#2C3E50'}
+                  style={{ width: 24, textAlign: 'center' }}
+                />
+                <Text
+                  style={[
+                    styles.menuItemText,
+                    isActive && styles.menuItemTextActive,
+                  ]}
+                >
+                  {item.name}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </Animated.View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  hamburgerBtn: {
+    position: 'absolute',
+    right: 16,
+    zIndex: 100,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: .5,
+    borderColor: '#2C3E50',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+  },
+  menuContainer: {
+    position: 'absolute',
+    right: 16,
+    zIndex: 99,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    minWidth: 180,
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    borderWidth: .5,
+    borderColor: '#E0E0E0',
+  },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    marginVertical: 2,
+  },
+  menuItemActive: {
+    backgroundColor: '#0ab5d315',
+  },
+  menuItemText: {
+    fontSize: 15,
+    color: '#2C3E50',
+    marginLeft: 14,
+    fontWeight: '500',
+  },
+  menuItemTextActive: {
+    color: '#0ab5d3',
+    fontWeight: '700',
+  },
+});
 
