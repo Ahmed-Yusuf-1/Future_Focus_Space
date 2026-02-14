@@ -31,6 +31,12 @@ export default function SignUp() {
       setError("Please enter your full name.");
       return;
     }
+    // Sanitize name: only allow letters, spaces, hyphens, and apostrophes
+    const nameRegex = /^[a-zA-Z\s'-]{1,50}$/;
+    if (!nameRegex.test(name.trim())) {
+      setError("Name can only contain letters, spaces, hyphens, and apostrophes (max 50 chars).");
+      return;
+    }
     if (!email || !emailregex.test(email)) {
       setError("Email is Incorrect, Check Your Credentials.");
       return;

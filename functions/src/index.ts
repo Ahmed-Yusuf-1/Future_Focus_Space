@@ -30,11 +30,24 @@ const getAIModel = (systemInstruction?: string) => {
 
 // 1. CONTENT GENERATOR
 export const generateContentProxy = onCall({ timeoutSeconds: 300 }, async (request) => {
-  // We now expect 'systemInstruction' to be sent separately
+  // Require authentication
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "User must be signed in.");
+  }
+
   const { prompt, systemInstruction } = request.data;
   
-  if (!prompt) {
-      throw new HttpsError("invalid-argument", "Missing prompt");
+  if (!prompt || typeof prompt !== 'string') {
+      throw new HttpsError("invalid-argument", "Missing or invalid prompt");
+  }
+
+  // Limit prompt length to prevent abuse
+  if (prompt.length > 5000) {
+      throw new HttpsError("invalid-argument", "Prompt too long");
+  }
+
+  if (systemInstruction && typeof systemInstruction !== 'string') {
+      throw new HttpsError("invalid-argument", "Invalid system instruction");
   }
 
   // Pass the instruction to the helper
@@ -53,10 +66,28 @@ export const generateContentProxy = onCall({ timeoutSeconds: 300 }, async (reque
 
 // 2. SCORE EVALUATOR
 export const evaluateScoreProxy = onCall({ timeoutSeconds: 300 }, async (request) => {
+  // Require authentication
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "User must be signed in.");
+  }
+
   const { prompt, audio, systemInstruction } = request.data;
 
   if (!prompt && !audio) {
       throw new HttpsError("invalid-argument", "Missing data to evaluate");
+  }
+
+  if (prompt && typeof prompt !== 'string') {
+      throw new HttpsError("invalid-argument", "Invalid prompt");
+  }
+
+  // Limit audio size to prevent abuse (~10MB base64)
+  if (audio && typeof audio === 'string' && audio.length > 10 * 1024 * 1024) {
+      throw new HttpsError("invalid-argument", "Audio data too large");
+  }
+
+  if (systemInstruction && typeof systemInstruction !== 'string') {
+      throw new HttpsError("invalid-argument", "Invalid system instruction");
   }
 
   // Pass the instruction to the helper
