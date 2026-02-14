@@ -1,41 +1,91 @@
+/**
+ * Settings Screen Component
+ * 
+ * This screen allows users to customize their app experience including:
+ * - General settings (notifications, sound effects, dark mode)
+ * - Study settings (auto-start breaks, timer duration, study goals)
+ * - Account & Support (account settings, privacy, help, about)
+ * - Logout functionality
+ * 
+ * Settings are organized into logical groups with toggle switches and
+ * navigation arrows for different setting types.
+ */
+
 import React, { useState } from 'react';
+// React Native core UI components
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Switch, StatusBar } from 'react-native';
+// Smooth gradient backgrounds
 import { LinearGradient } from 'expo-linear-gradient';
+// Handle safe areas for notches and system UI
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+// Reusable card component and theme colors
 import { OrganicCard, organicTheme } from './main';
+// Firebase authentication instance
 import { auth } from '../../firebase/firebaseConfig';
+// Firebase sign out method for logout functionality
 import { signOut } from 'firebase/auth';
+// Expo Router for navigation after logout
 import { useRouter } from 'expo-router';
+// Icon libraries for UI elements
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Feather from '@expo/vector-icons/Feather';
 import Ionicons from '@expo/vector-icons/Ionicons';
+// Custom Google Fonts
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 
+/**
+ * Main Settings component that renders the settings page.
+ * Manages toggle states for various app preferences.
+ */
 export default function Settings() {
+    // Get safe area insets for proper padding on devices with notches
     const insets = useSafeAreaInsets();
+    
+    // Expo Router hook for programmatic navigation
     const router = useRouter();
+    
+    // ============================================
+    // STATE MANAGEMENT FOR SETTINGS TOGGLES
+    // ============================================
+    
+    // Toggle state for push notifications (default: enabled)
     const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+    
+    // Toggle state for sound effects on timers and notifications (default: enabled)
     const [soundEnabled, setSoundEnabled] = useState(true);
+    
+    // Toggle state for dark mode theme (default: disabled)
     const [darkModeEnabled, setDarkModeEnabled] = useState(false);
+    
+    // Toggle state for auto-starting break timers (default: enabled)
     const [autoBreakEnabled, setAutoBreakEnabled] = useState(true);
 
-    // Load Fonts
+    // Load custom Google Fonts asynchronously
     const [fontsLoaded] = useFonts({
-        PlayfairDisplay_400Regular,
-        PlayfairDisplay_400Regular_Italic,
-        Lato_400Regular,
+        PlayfairDisplay_400Regular,       // Serif font for headings
+        PlayfairDisplay_400Regular_Italic, // Italic variant
+        Lato_400Regular,                   // Sans-serif for body
     });
 
+    /**
+     * Handle user logout
+     * Signs out from Firebase and redirects to sign-in screen
+     */
     const handleLogout = async () => {
         try {
+            // Sign out from Firebase authentication
             await signOut(auth);
+            // Navigate to sign-in screen and replace current route
+            // (prevents going back to settings after logout)
             router.replace('../signin');
         } catch (err) {
+            // Log any errors during sign out process
             console.error(err);
         }
     };
 
+    // Wait for fonts to load before rendering
     if (!fontsLoaded) {
         return null;
     }
@@ -229,14 +279,35 @@ export default function Settings() {
     );
 }
 
+/**
+ * StyleSheet for the Settings screen
+ * 
+ * Organized into sections:
+ * - Container & Layout: Base container styles
+ * - Header: Hero section with title
+ * - Section: Content grouping styles
+ * - Setting Cards: Individual setting item styles
+ * - Logout: Logout button container
+ */
 const styles = StyleSheet.create({
+    // ============================================
+    // CONTAINER & LAYOUT STYLES
+    // ============================================
+    
+    // Main container fills the screen
     container: {
         flex: 1,
     },
+    // Scrollable content wrapper
     scrollView: {
         flex: 1,
     },
-    // Header styles matching organic theme
+    
+    // ============================================
+    // HEADER SECTION STYLES
+    // ============================================
+    
+    // Hero header with page title
     headerSection: {
         paddingHorizontal: 24,
         paddingBottom: 20,
@@ -267,25 +338,38 @@ const styles = StyleSheet.create({
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
         fontSize: 46,
     },
+    // Descriptive subtitle text
     heroSubtitle: {
         fontSize: 15,
         fontFamily: 'Lato_400Regular',
         color: organicTheme.dark,
-        opacity: 0.6,
+        opacity: 0.6,           // Subtle secondary text
         marginTop: 8,
         lineHeight: 22,
     },
+    
+    // ============================================
+    // SECTION CONTAINER STYLES
+    // ============================================
+    
+    // Container for grouped settings
     sectionContainer: {
         paddingHorizontal: 24,
         paddingTop: 20,
     },
+    // Section header text (e.g., "General", "Study Settings")
     sectionTitle: {
         fontSize: 18,
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
         color: organicTheme.dark,
         marginBottom: 15,
     },
-    // Setting cards with organic styling
+    
+    // ============================================
+    // SETTING CARD STYLES (Glass-morphism effect)
+    // ============================================
+    
+    // Individual setting item card with semi-transparent background
     settingCard: {
         backgroundColor: 'rgba(255, 255, 255, 0.55)',
         borderWidth: 1,
@@ -314,6 +398,7 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         color: organicTheme.dark,
     },
+    // Brief explanation of what the setting does
     settingDescription: {
         fontSize: 12,
         fontFamily: 'Lato_400Regular',
@@ -321,6 +406,12 @@ const styles = StyleSheet.create({
         opacity: 0.6,
         marginTop: 2,
     },
+    
+    // ============================================
+    // LOGOUT BUTTON STYLES
+    // ============================================
+    
+    // Container for the logout button with extra top spacing
     logoutContainer: {
         paddingHorizontal: 24,
         paddingTop: 30,
