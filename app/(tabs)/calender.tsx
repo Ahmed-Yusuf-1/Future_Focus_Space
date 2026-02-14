@@ -1,31 +1,77 @@
+/**
+ * Calendar Screen Component
+ * 
+ * This screen displays a study calendar with the following features:
+ * - Interactive monthly calendar view with navigation
+ * - Date selection to view study sessions for that day
+ * - Visual indicators for days with scheduled activities
+ * - List of study sessions for the selected date
+ * - Monthly statistics summary (study days, total time, daily average)
+ * 
+ * The calendar helps users track their study habits and maintain
+ * consistent learning schedules.
+ */
+
 import React, { useState } from 'react';
+// React Native core UI components
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar } from 'react-native';
+// Smooth gradient backgrounds
 import { LinearGradient } from 'expo-linear-gradient';
+// Handle safe areas for notches and system UI
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+// Reusable card component and theme colors (OrganicCard not used but imported for consistency)
 import { OrganicCard, organicTheme } from './main';
+// Icon libraries for calendar navigation and session types
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Ionicons from '@expo/vector-icons/Ionicons';
+// Custom Google Fonts for elegant typography
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 
+/**
+ * Main Calendar component that renders the study calendar page.
+ * Manages calendar navigation and date selection state.
+ */
 export default function Calendar() {
+    // Get safe area insets for proper padding on devices with notches
     const insets = useSafeAreaInsets();
+    
+    // ============================================
+    // STATE MANAGEMENT
+    // ============================================
+    
+    // Currently selected date (for viewing study sessions)
     const [selectedDate, setSelectedDate] = useState(new Date());
+    
+    // Current month being displayed in the calendar view
+    // (separate from selectedDate to allow browsing without changing selection)
     const [currentMonth, setCurrentMonth] = useState(new Date());
 
-    // Load Fonts
+    // Load custom Google Fonts asynchronously
     const [fontsLoaded] = useFonts({
-        PlayfairDisplay_400Regular,
-        PlayfairDisplay_400Regular_Italic,
-        Lato_400Regular,
+        PlayfairDisplay_400Regular,       // Serif font for headings
+        PlayfairDisplay_400Regular_Italic, // Italic variant
+        Lato_400Regular,                   // Sans-serif for body
     });
 
-    // Get calendar data
+    // ============================================
+    // CALENDAR CALCULATION FUNCTIONS
+    // ============================================
+    
+    /**
+     * Calculate calendar grid data for a given month
+     * @param date - Date object representing the month to calculate
+     * @returns Object containing:
+     *   - daysInMonth: Total number of days in the month
+     *   - startingDayOfWeek: Day of week the month starts on (0=Sun, 6=Sat)
+     */
     const getDaysInMonth = (date: Date) => {
         const year = date.getFullYear();
         const month = date.getMonth();
+        // First day of the month to determine starting weekday
         const firstDay = new Date(year, month, 1);
+        // Last day of month (day 0 of next month = last day of current month)
         const lastDay = new Date(year, month + 1, 0);
         const daysInMonth = lastDay.getDate();
         const startingDayOfWeek = firstDay.getDay();
@@ -33,19 +79,34 @@ export default function Calendar() {
         return { daysInMonth, startingDayOfWeek };
     };
 
+    // Destructure calendar data for current month view
     const { daysInMonth, startingDayOfWeek } = getDaysInMonth(currentMonth);
+    
+    // Arrays for displaying month and day names
     const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
                         'July', 'August', 'September', 'October', 'November', 'December'];
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+    /**
+     * Navigate to the previous month in the calendar view
+     */
     const previousMonth = () => {
         setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1));
     };
 
+    /**
+     * Navigate to the next month in the calendar view
+     */
     const nextMonth = () => {
         setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1));
     };
 
+    /**
+     * Check if a given day number is today's date
+     * Used to highlight the current day in the calendar
+     * @param day - Day number to check (1-31)
+     * @returns true if the day matches today's date in current month view
+     */
     const isToday = (day: number) => {
         const today = new Date();
         return day === today.getDate() && 
@@ -53,21 +114,36 @@ export default function Calendar() {
                currentMonth.getFullYear() === today.getFullYear();
     };
 
+    /**
+     * Check if a given day number is the currently selected date
+     * Used to highlight the user's selection in the calendar
+     * @param day - Day number to check (1-31)
+     * @returns true if the day matches the selected date
+     */
     const isSelected = (day: number) => {
         return day === selectedDate.getDate() && 
                currentMonth.getMonth() === selectedDate.getMonth() && 
                currentMonth.getFullYear() === selectedDate.getFullYear();
     };
 
+    /**
+     * Render all calendar day cells for the current month
+     * Creates a grid with:
+     * - Empty cells for days before the month starts (alignment)
+     * - Numbered day cells with tap handlers
+     * - Visual indicators for today, selected day, and activity
+     * @returns Array of View/TouchableOpacity elements for the calendar grid
+     */
     const renderCalendarDays = () => {
         const days = [];
         
-        // Add empty cells for days before month starts
+        // Add empty placeholder cells for proper grid alignment
+        // (e.g., if month starts on Wednesday, add 3 empty cells for Sun-Tue)
         for (let i = 0; i < startingDayOfWeek; i++) {
             days.push(<View key={`empty-${i}`} style={styles.dayCell} />);
         }
         
-        // Add days of the month
+        // Create touchable cells for each day of the month
         for (let day = 1; day <= daysInMonth; day++) {
             const today = isToday(day);
             const selected = isSelected(day);
@@ -76,21 +152,24 @@ export default function Calendar() {
                 <TouchableOpacity
                     key={day}
                     style={styles.dayCell}
+                    // Update selected date when user taps a day
                     onPress={() => setSelectedDate(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day))}
                 >
+                    {/* Day number with conditional styling for today/selected */}
                     <View style={[
                         styles.dayNumber,
-                        today && styles.todayHighlight,
-                        selected && styles.selectedDay
+                        today && styles.todayHighlight,     // Green highlight for today
+                        selected && styles.selectedDay      // Dark highlight for selection
                     ]}>
                         <Text style={[
                             styles.dayText,
-                            (today || selected) && styles.highlightedText
+                            (today || selected) && styles.highlightedText  // Light text on highlighted days
                         ]}>
                             {day}
                         </Text>
                     </View>
-                    {/* Activity indicator dots */}
+                    {/* Activity indicator dots - shows days with study sessions */}
+                    {/* TODO: Replace hardcoded dates with actual session data */}
                     {(day === 5 || day === 12 || day === 18 || day === 25) && (
                         <View style={styles.activityDot} />
                     )}
@@ -101,7 +180,20 @@ export default function Calendar() {
         return days;
     };
 
-    // Sample study sessions for the selected date
+    // ============================================
+    // SAMPLE DATA (TODO: Replace with actual data from Firebase)
+    // ============================================
+    
+    /**
+     * Sample study sessions for demonstration
+     * In production, this should be fetched from Firebase based on selectedDate
+     * Each session contains:
+     * - id: Unique identifier
+     * - title: Session name/subject
+     * - time: Start time of the session
+     * - duration: How long the session lasted
+     * - type: 'pomodoro' or 'recall' (determines icon displayed)
+     */
     const studySessions = [
         { id: 1, title: 'Mathematics Study', time: '09:00 AM', duration: '2h 30m', type: 'pomodoro' },
         { id: 2, title: 'Active Recall - Biology', time: '02:00 PM', duration: '1h 15m', type: 'recall' },
@@ -255,14 +347,36 @@ export default function Calendar() {
     );
 }
 
+/**
+ * StyleSheet for the Calendar screen
+ * 
+ * Organized into sections:
+ * - Container & Layout: Base container styles
+ * - Header: Hero section with title
+ * - Calendar: Monthly calendar grid and navigation
+ * - Legend: Color/symbol explanations
+ * - Sessions: Study session cards
+ * - Stats: Monthly statistics summary
+ */
 const styles = StyleSheet.create({
+    // ============================================
+    // CONTAINER & LAYOUT STYLES
+    // ============================================
+    
+    // Main container fills the screen
     container: {
         flex: 1,
     },
+    // Scrollable content wrapper
     scrollView: {
         flex: 1,
     },
-    // Header styles matching organic theme
+    
+    // ============================================
+    // HEADER SECTION STYLES
+    // ============================================
+    
+    // Hero header with page title
     headerSection: {
         paddingHorizontal: 24,
         paddingBottom: 20,
@@ -293,15 +407,21 @@ const styles = StyleSheet.create({
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
         fontSize: 46,
     },
+    // Descriptive subtitle text
     heroSubtitle: {
         fontSize: 15,
         fontFamily: 'Lato_400Regular',
         color: organicTheme.dark,
-        opacity: 0.6,
+        opacity: 0.6,           // Subtle secondary text
         marginTop: 8,
         lineHeight: 22,
     },
-    // Calendar card with organic styling
+    
+    // ============================================
+    // CALENDAR CARD STYLES (Glass-morphism effect)
+    // ============================================
+    
+    // Outer container for the calendar card
     calendarContainer: {
         paddingHorizontal: 24,
         marginTop: 10,
@@ -379,6 +499,7 @@ const styles = StyleSheet.create({
         color: organicTheme.bone,
         fontWeight: 'bold',
     },
+    // Small dot indicator showing days with study sessions
     activityDot: {
         position: 'absolute',
         bottom: 5,
@@ -387,6 +508,12 @@ const styles = StyleSheet.create({
         borderRadius: 2.5,
         backgroundColor: organicTheme.charcoal,
     },
+    
+    // ============================================
+    // LEGEND STYLES
+    // ============================================
+    
+    // Container for calendar legend items
     legendContainer: {
         flexDirection: 'row',
         justifyContent: 'center',
@@ -403,23 +530,32 @@ const styles = StyleSheet.create({
         height: 12,
         borderRadius: 6,
     },
+    // Legend item description text
     legendText: {
         fontSize: 12,
         fontFamily: 'Lato_400Regular',
         color: organicTheme.dark,
         opacity: 0.7,
     },
+    
+    // ============================================
+    // SECTION & SESSION CARD STYLES
+    // ============================================
+    
+    // Generic section container with padding
     sectionContainer: {
         paddingHorizontal: 24,
         paddingTop: 10,
     },
+    // Section header text (date or "This Month")
     sectionTitle: {
         fontSize: 18,
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
         color: organicTheme.dark,
         marginBottom: 15,
     },
-    // Session cards with organic styling
+    
+    // Study session card with glass-morphism styling
     sessionCard: {
         backgroundColor: 'rgba(255, 255, 255, 0.55)',
         borderWidth: 1,
@@ -482,6 +618,7 @@ const styles = StyleSheet.create({
         color: organicTheme.dark,
         marginTop: 15,
     },
+    // Secondary text for empty state
     emptyStateSubtext: {
         fontSize: 13,
         fontFamily: 'Lato_400Regular',
@@ -490,6 +627,12 @@ const styles = StyleSheet.create({
         marginTop: 5,
         textAlign: 'center',
     },
+    
+    // ============================================
+    // MONTHLY STATISTICS STYLES
+    // ============================================
+    
+    // Container for monthly stats section
     statsContainer: {
         paddingHorizontal: 24,
         paddingTop: 20,
