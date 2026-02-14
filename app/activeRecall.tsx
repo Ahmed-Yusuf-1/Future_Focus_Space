@@ -691,7 +691,7 @@ const renderLegendComponent = () => {
         {step === 1 && (
             <View style={styles.contentContainer}>
                 <Text style={styles.pageTitle}>Topic Summary</Text>
-                <View style={[styles.infoCard, { flex: 0, height: '45%'}]}>
+                <View style={[styles.infoCard, { flex: 0, height: '65%'}]}>
                     <ScrollView contentContainerStyle={{paddingBottom: 20}} showsVerticalScrollIndicator={false}>
                         <View style={{flexDirection: 'row', gap: 10, marginBottom: 12, alignItems: 'center'}}>
                             <View style={styles.iconBadge}>

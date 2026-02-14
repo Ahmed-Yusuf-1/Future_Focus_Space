@@ -26,9 +26,9 @@ export default function Signin() {
   });
 
   const [request, response, promptAsync] = useAuthRequest({
-    iosClientId: '324710914967-jjmjdq4iia0jrmsq8m6eluvius4h685j.apps.googleusercontent.com',
-    androidClientId: '324710914967-b4fferamcdihsql6ct9hkolt4778rtgm.apps.googleusercontent.com',
-    webClientId: '324710914967-1k6aeppu0ddffbris6v4k4o69jjaab02.apps.googleusercontent.com',
+    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+    androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
+    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
     redirectUri: "https://auth.expo.io/@ahmed100th/Future_Focus_Space",
   });
 
