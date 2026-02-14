@@ -1,21 +1,51 @@
+/**
+ * Profile Screen Component
+ * 
+ * This screen displays the user's profile information including:
+ * - User avatar and basic info (name, email, member since date)
+ * - Study progress statistics (hours, streak, achievements)
+ * - Account information details
+ * - Quick action buttons for common profile tasks
+ * 
+ * The design follows an organic, soft aesthetic with glass-morphism effects.
+ */
+
 import React from 'react';
+// React Native core UI components for building the interface
 import { Text, View, StyleSheet, ScrollView, StatusBar, TouchableOpacity } from 'react-native';
+// Linear gradient for smooth background color transitions
 import { LinearGradient } from 'expo-linear-gradient';
+// Safe area insets to handle notches and system UI on different devices
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+// Custom reusable card component and theme colors from main screen
 import { OrganicCard, organicTheme } from './main';
+// Firebase authentication to get current user data
 import { auth } from '../../firebase/firebaseConfig';
+// Icon libraries for various UI elements
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Feather from '@expo/vector-icons/Feather';
+// Custom Google Fonts for elegant typography
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 
+/**
+ * Main Profile component that renders the user's profile page.
+ * Uses Firebase auth to retrieve current user information.
+ */
 export default function Profile() {
+    // Get safe area insets for proper padding on devices with notches/rounded corners
     const insets = useSafeAreaInsets();
+    
+    // Retrieve the currently authenticated user from Firebase
     const user = auth.currentUser;
-    const displayName = user?.displayName || 'User';
-    const email = user?.email || 'email@example.com';
+    
+    // Extract user details with fallback values if not available
+    const displayName = user?.displayName || 'User';  // User's display name
+    const email = user?.email || 'email@example.com';  // User's email address
+    
+    // Format the account creation date for display (e.g., "Jan 2024")
     const creationDate = user?.metadata?.creationTime 
         ? new Date(user.metadata.creationTime).toLocaleDateString('en-US', { 
             month: 'short', 
@@ -23,13 +53,15 @@ export default function Profile() {
           })
         : 'N/A';
 
-    // Load Fonts
+    // Load custom Google Fonts asynchronously
+    // Returns fontsLoaded boolean to track loading state
     const [fontsLoaded] = useFonts({
-        PlayfairDisplay_400Regular,
-        PlayfairDisplay_400Regular_Italic,
-        Lato_400Regular,
+        PlayfairDisplay_400Regular,       // Elegant serif font for headings
+        PlayfairDisplay_400Regular_Italic, // Italic variant for emphasis
+        Lato_400Regular,                   // Clean sans-serif for body text
     });
 
+    // Don't render anything until fonts are loaded to prevent FOUT (Flash of Unstyled Text)
     if (!fontsLoaded) {
         return null;
     }
@@ -201,14 +233,36 @@ export default function Profile() {
     );
 }
 
+/**
+ * StyleSheet for the Profile screen
+ * 
+ * Organized into sections:
+ * - Container & Layout: Base container styles
+ * - Header: Hero section with title and subtitle
+ * - Avatar: Profile picture and user info card
+ * - Stats: Progress statistics display
+ * - Info Cards: Account information items
+ * - Actions Grid: Quick action buttons
+ */
 const styles = StyleSheet.create({
+    // ============================================
+    // CONTAINER & LAYOUT STYLES
+    // ============================================
+    
+    // Main container that fills the screen
     container: {
         flex: 1,
     },
+    // Scrollable content area
     scrollView: {
         flex: 1,
     },
-    // Header styles matching organic theme
+    
+    // ============================================
+    // HEADER SECTION STYLES
+    // ============================================
+    
+    // Hero header area with gradient background
     headerSection: {
         paddingHorizontal: 24,
         paddingBottom: 20,
@@ -239,15 +293,21 @@ const styles = StyleSheet.create({
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
         fontSize: 46,
     },
+    // Smaller descriptive text below the main title
     heroSubtitle: {
         fontSize: 15,
         fontFamily: 'Lato_400Regular',
         color: organicTheme.dark,
-        opacity: 0.6,
+        opacity: 0.6,           // Subtle appearance for secondary text
         marginTop: 8,
         lineHeight: 22,
     },
-    // Avatar section
+    
+    // ============================================
+    // AVATAR SECTION STYLES
+    // ============================================
+    
+    // Container for the profile avatar card
     avatarSection: {
         paddingHorizontal: 24,
         marginBottom: 20,
@@ -296,13 +356,19 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         alignSelf: 'flex-start',
     },
+    // Text showing membership duration
     memberSince: {
         fontSize: 11,
         fontFamily: 'Lato_400Regular',
         color: organicTheme.dark,
         opacity: 0.7,
     },
-    // Stats section
+    
+    // ============================================
+    // STATISTICS SECTION STYLES
+    // ============================================
+    
+    // Container for progress statistics
     statsSection: {
         paddingHorizontal: 24,
         marginBottom: 10,
@@ -331,6 +397,7 @@ const styles = StyleSheet.create({
         color: organicTheme.dark,
         marginTop: 8,
     },
+    // Label text describing each statistic
     statLabel: {
         fontSize: 11,
         fontFamily: 'Lato_400Regular',
@@ -339,7 +406,12 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         opacity: 0.7,
     },
-    // Section container
+    
+    // ============================================
+    // SECTION & INFO CARD STYLES
+    // ============================================
+    
+    // Generic container for content sections
     sectionContainer: {
         paddingHorizontal: 24,
         paddingTop: 20,
@@ -379,6 +451,7 @@ const styles = StyleSheet.create({
         color: organicTheme.dark,
         opacity: 0.6,
     },
+    // The actual value/data displayed in info cards
     infoValue: {
         fontSize: 16,
         fontFamily: 'Lato_400Regular',
@@ -386,7 +459,12 @@ const styles = StyleSheet.create({
         color: organicTheme.dark,
         marginTop: 2,
     },
-    // Actions grid
+    
+    // ============================================
+    // QUICK ACTIONS GRID STYLES
+    // ============================================
+    
+    // Grid layout for quick action buttons (2x2 layout)
     actionsGrid: {
         flexDirection: 'row',
         flexWrap: 'wrap',
