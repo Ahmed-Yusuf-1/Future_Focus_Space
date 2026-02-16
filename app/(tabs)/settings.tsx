@@ -107,8 +107,8 @@ export default function Settings() {
                         <Text style={styles.tagText}>Preferences</Text>
                     </View>
                     <Text style={styles.heroTitle}>
-                        Your{'\n'}
-                        <Text style={styles.heroTitleItalic}>Settings</Text>
+                        Your
+                        <Text style={styles.heroTitleItalic}> Settings</Text>
                     </Text>
                     <Text style={styles.heroSubtitle}>
                         Customize your learning experience to match your style.
@@ -329,14 +329,14 @@ const styles = StyleSheet.create({
         color: organicTheme.dark,
     },
     heroTitle: {
-        fontSize: 38,
+        fontSize: 40,
         fontFamily: 'PlayfairDisplay_400Regular',
         color: organicTheme.dark,
-        lineHeight: 44,
+        lineHeight: 50,
     },
     heroTitleItalic: {
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
-        fontSize: 46,
+        fontSize: 40,
     },
     // Descriptive subtitle text
     heroSubtitle: {

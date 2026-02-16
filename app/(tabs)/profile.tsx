@@ -83,8 +83,8 @@ export default function Profile() {
                         <Text style={styles.tagText}>Your Profile</Text>
                     </View>
                     <Text style={styles.heroTitle}>
-                        Hello,{'\n'}
-                        <Text style={styles.heroTitleItalic}>{displayName.split(' ')[0]}</Text>
+                        Hello,
+                        <Text style={styles.heroTitleItalic}> {displayName.split(' ')[0]}</Text>
                     </Text>
                     <Text style={styles.heroSubtitle}>
                         Your learning journey, beautifully organized.
@@ -284,14 +284,14 @@ const styles = StyleSheet.create({
         color: organicTheme.dark,
     },
     heroTitle: {
-        fontSize: 38,
+        fontSize: 40,
         fontFamily: 'PlayfairDisplay_400Regular',
         color: organicTheme.dark,
-        lineHeight: 44,
+        lineHeight: 50,
     },
     heroTitleItalic: {
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
-        fontSize: 46,
+        fontSize: 40,
     },
     // Smaller descriptive text below the main title
     heroSubtitle: {
