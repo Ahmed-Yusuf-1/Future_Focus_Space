@@ -1,10 +1,9 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable, StatusBar, ScrollView, DimensionValue } from 'react-native';
+import { View, Text, StyleSheet, Pressable, StatusBar, DimensionValue } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {useRouter} from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {auth} from '../../firebase/firebaseConfig';
-import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import * as SplashScreen from 'expo-splash-screen';
 import { MaterialCommunityIcons, AntDesign, MaterialIcons, Feather } from '@expo/vector-icons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
@@ -23,19 +22,6 @@ export const organicTheme = {
   white: '#FFFFFF',
 };
 
-interface BarColor {
-  cyanColor: string[];
-  whiteColor: string[];
-  testColor: string[];
-  infoColor: string[];
-}
-
-export const barColor: BarColor = {
-  cyanColor: [ '#b4e2e4ad', '#aae6e9', '#93e5f3d0', '#5ccfe4b4', '#40a7b9b4',],
-  whiteColor: ['#EBF4F5', '#DEE9F0', '#D0DDEB', '#C3D2E5', '#B5C6E0'],
-  testColor: ['#ADFDA2', '#86F3B6', '#5FE8CB', '#38DEDF', '#11D3F3'],
-  infoColor: ['#DEE9F0', '#D0DDEB',  '#C3D2E5']
-};
 
 // Props interface for the 3D button component
 interface OrganicCardProps {

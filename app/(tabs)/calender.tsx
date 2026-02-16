@@ -221,8 +221,8 @@ export default function Calendar() {
                         <Text style={styles.tagText}>Your Schedule</Text>
                     </View>
                     <Text style={styles.heroTitle}>
-                        Study{'\n'}
-                        <Text style={styles.heroTitleItalic}>Calendar</Text>
+                        Study
+                        <Text style={styles.heroTitleItalic}> Calendar</Text>
                     </Text>
                     <Text style={styles.heroSubtitle}>
                         Track your study sessions and maintain consistent learning habits.
@@ -398,14 +398,14 @@ const styles = StyleSheet.create({
         color: organicTheme.dark,
     },
     heroTitle: {
-        fontSize: 38,
+        fontSize: 40,
         fontFamily: 'PlayfairDisplay_400Regular',
         color: organicTheme.dark,
-        lineHeight: 44,
+        lineHeight: 50,
     },
     heroTitleItalic: {
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
-        fontSize: 46,
+        fontSize: 40,
     },
     // Descriptive subtitle text
     heroSubtitle: {
