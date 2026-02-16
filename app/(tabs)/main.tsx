@@ -156,25 +156,30 @@ export const OrganicCard = ({ title, subtitle, icon, color, textColor = organicT
 };
 
 /**
- * Main screen component displaying study method options
+ * Main hub screen.
+ *
+ * Responsibilities:
+ * - Greet the authenticated user.
+ * - Present available study methods as tappable cards.
+ * - Route users into feature pages (Active Recall, Pomodoro).
  */
 export default function Main() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
-  // Load Fonts
+  // Load typography used across this screen.
   const [fontsLoaded] = useFonts({
     PlayfairDisplay_400Regular,
     PlayfairDisplay_400Regular_Italic,
     Lato_400Regular,
   });
   
-  // Get current user info from Firebase auth
+  // Read lightweight user metadata for the welcome banner.
   const user = auth.currentUser?.displayName?.split(" ")[0];
   const creationTime = auth.currentUser?.metadata?.creationTime;
   const lastSigninTime = auth.currentUser?.metadata?.lastSignInTime;
 
-  // Hide splash screen once fonts are loaded
+  // Keep splash visible until fonts are ready to avoid layout/font flash.
   useEffect(() => {
     if (fontsLoaded) {
       SplashScreen.hideAsync();
