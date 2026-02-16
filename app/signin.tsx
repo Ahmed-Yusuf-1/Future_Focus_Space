@@ -12,6 +12,14 @@ import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic
 import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 
+/**
+ * Sign-in screen.
+ *
+ * Provides:
+ * - Email/password authentication.
+ * - Google OAuth sign-in.
+ * - Navigation to sign-up or guest/main flow.
+ */
 export default function Signin() {
   const [password, setPassword] = useState<string>("");
   const [email, setEmail] = useState<string>("");
@@ -32,6 +40,7 @@ export default function Signin() {
     redirectUri: "https://auth.expo.io/@ahmed100th/Future_Focus_Space",
   });
 
+  // Completes Firebase sign-in after Google provider returns an id token.
   useEffect(() => {
     const handleSignIn = async () => {
       try {
@@ -48,10 +57,12 @@ export default function Signin() {
     handleSignIn();
   }, [response]);
 
+  // Starts Google OAuth flow in Expo Auth Session.
   const handleGoogleSignIn = () => {
     promptAsync();
   };
 
+  // Opens app in guest mode by ensuring no authenticated user remains.
   const handleguest = async () => {
     await signOut(auth);
     router.replace('/(tabs)/main');
@@ -61,6 +72,7 @@ export default function Signin() {
     router.push('/signup');
   };
 
+  // Runs local validation before attempting Firebase email/password auth.
   const handlesignin = async () => {
     Keyboard.dismiss();
     if (!email || !emailregex.test(email)) {
