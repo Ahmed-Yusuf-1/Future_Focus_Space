@@ -12,6 +12,14 @@ import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic
 import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 
+/**
+ * Sign-up screen.
+ *
+ * Responsibilities:
+ * - Validate registration inputs.
+ * - Create Firebase Auth account.
+ * - Initialize matching Firestore user profile document.
+ */
 export default function SignUp() {
   const [password, setPassword] = useState<string>("");
   const [email, setEmail] = useState<string>("");
@@ -25,6 +33,7 @@ export default function SignUp() {
     Lato_400Regular,
   });
 
+  // Validates user input, creates the account, then stores profile metadata.
   const handleSignUp = async () => {
     Keyboard.dismiss();
     if (!name.trim()) {
@@ -72,6 +81,7 @@ export default function SignUp() {
     }
   };
 
+  // Navigates existing users back to the sign-in screen.
   const handlesignin = () => {
     router.push('/signin');
   };
