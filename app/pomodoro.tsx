@@ -37,13 +37,23 @@ Notifications.setNotificationHandler({
 });
 
 
+/**
+ * Collaborative Pomodoro screen.
+ *
+ * Supports:
+ * - Solo/local session timing via `usePomodoro`.
+ * - Invitation-based shared sessions through Firestore.
+ * - Pause/resume synchronization and reconnect restoration.
+ * - Local notifications for friend status changes.
+ */
 export default function Pomodoro(){
     const insets = useSafeAreaInsets();
     const user = auth.currentUser;
     const email = user?.email;
     const lastStatus = useRef<string | null>(null);
     const lastSyncedTime = useRef<number | null>(null);
-    const isRestoringSession = useRef<boolean>(false); // Flag to prevent notifications during restoration
+    // Prevent duplicate notifications while restoring persisted session state.
+    const isRestoringSession = useRef<boolean>(false);
     const SYNC_THRESHOLD = 2000; // 2 seconds threshold for sync correction
     const params = useLocalSearchParams();
     const [currentInviteId, setCurrentInviteId] = useState(params.invite || null);
@@ -57,6 +67,7 @@ export default function Pomodoro(){
     const [friendName, setFriendName] = useState<string | null>(null);
     const [hostName, sethostName] = useState<string | null>(null);
     const [hasJoined, setHasJoined] = useState(false);
+    // Timer engine exposed by custom hook.
     const { 
         status, 
         timeLeft, 
@@ -148,7 +159,7 @@ export default function Pomodoro(){
         }
     }, [status]);
     
-    // Helper function to sync timer with Firestore data
+    // Pull authoritative timing data from Firestore and correct local drift.
     const syncTimerWithFirestore = async (sessionId: string) => {
         try {
             const inviteRef = doc(db, 'invitations', sessionId);
@@ -188,7 +199,7 @@ export default function Pomodoro(){
         }
     };
 
-    // Restore session connection on component mount
+    // Reconnect to active collaborative session when returning to this screen.
     useEffect(() => {
         const restoreSessionConnection = async () => {
             isRestoringSession.current = true; // Mark that we're restoring
