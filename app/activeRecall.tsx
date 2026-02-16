@@ -20,13 +20,27 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 
-
+/**
+ * Active Recall workflow screen.
+ *
+ * Flow:
+ * 1) User enters a topic and quiz settings.
+ * 2) Cloud Function generates a summary and short-answer questions.
+ * 3) User answers questions and records an explanation.
+ * 4) Cloud Function grades quiz + audio explanation.
+ * 5) Results/weaknesses are persisted for future personalization.
+ */
 export default function ActiveRecall(){
     const insets = useSafeAreaInsets();
+    // Quiz configuration options exposed in setup UI.
     const questionOptions = ["10", "15", "20", "25", "30"];
     const difficultyOptions = ["Easy", "Medium", "Hard", "Expert"]
+
+    // Audio capture state used for explanation grading.
     const [recording, setRecording] = useState<Audio.Recording | null>(null);
     const [recordingUri, setRecordingUri] = useState('');
+
+    // Core quiz/session state.
     const [overallScore, setOverallScore] = useState(100)
     const [prompt, setPrompt] = useState('');
     const [loading, setLoading] = useState(false);
@@ -52,6 +66,7 @@ export default function ActiveRecall(){
     });
     const [audioBase64String, setAudioBase64String] = useState('');
 
+    // Chart slices for final score visualization.
     const [pieData, setPieData] = useState([
     {value: finalScores.quizscore, color: organicTheme.green, text: 'Quiz Score'},
     {value: finalScores.clarity, color: organicTheme.blue, text: 'Clarity'},
