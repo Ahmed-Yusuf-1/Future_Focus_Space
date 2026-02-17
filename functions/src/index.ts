@@ -12,7 +12,12 @@ const expo = new Expo();
 
 const API_KEY = process.env.GEMINI_API_KEY;
 
-// HELPER: Now accepts an optional systemInstruction string
+/**
+ * Creates and configures the Gemini model used by callable functions.
+ *
+ * @param systemInstruction Optional system-level guidance for model behavior.
+ * @throws HttpsError when the API key is missing from environment configuration.
+ */
 const getAIModel = (systemInstruction?: string) => {
   if (!API_KEY) {
     logger.error("API Key is missing in environment variables!");
@@ -28,7 +33,13 @@ const getAIModel = (systemInstruction?: string) => {
   });
 };
 
-// 1. CONTENT GENERATOR
+/**
+ * Generates structured AI content for authenticated clients.
+ *
+ * Request data:
+ * - prompt: required user prompt string
+ * - systemInstruction: optional system instruction string
+ */
 export const generateContentProxy = onCall({ timeoutSeconds: 300 }, async (request) => {
   // Require authentication
   if (!request.auth) {
@@ -64,7 +75,14 @@ export const generateContentProxy = onCall({ timeoutSeconds: 300 }, async (reque
   }
 });
 
-// 2. SCORE EVALUATOR
+/**
+ * Evaluates assessment input (text and/or audio) and returns AI-generated scoring output.
+ *
+ * Request data:
+ * - prompt: optional text answer payload
+ * - audio: optional base64-encoded m4a audio
+ * - systemInstruction: optional system instruction string
+ */
 export const evaluateScoreProxy = onCall({ timeoutSeconds: 300 }, async (request) => {
   // Require authentication
   if (!request.auth) {
@@ -121,7 +139,11 @@ export const evaluateScoreProxy = onCall({ timeoutSeconds: 300 }, async (request
   }
 });
 
-// 3. NOTIFICATION DELIVERY SERVICE 🚚
+/**
+ * Firestore trigger that sends an Expo push notification when a new invitation is created.
+ *
+ * Trigger: invitations/{inviteId} document create
+ */
 export const sendInviteNotification = onDocumentCreated("invitations/{inviteId}", async (event) => {
     // 1. Get the data from the new invitation
     const snapshot = event.data;
