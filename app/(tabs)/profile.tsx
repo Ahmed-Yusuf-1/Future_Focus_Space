@@ -11,6 +11,7 @@
  */
 
 import React from 'react';
+import { useRouter } from 'expo-router';
 // React Native core UI components for building the interface
 import { Text, View, StyleSheet, ScrollView, StatusBar, TouchableOpacity } from 'react-native';
 // Linear gradient for smooth background color transitions
@@ -37,6 +38,7 @@ import { Lato_400Regular } from '@expo-google-fonts/lato';
 export default function Profile() {
     // Get safe area insets for proper padding on devices with notches/rounded corners
     const insets = useSafeAreaInsets();
+    const router = useRouter();
     
     // Retrieve the currently authenticated user from Firebase
     const user = auth.currentUser;
@@ -186,7 +188,7 @@ export default function Profile() {
                             borderRadius={20}
                             fontSize={15}
                             showArrow={false}
-                            onPress={() => {}}
+                            onPress={() => router.push('/editProfile')}
                             icon={<Feather name="edit-2" size={18} color={organicTheme.dark} />}
                         />
 

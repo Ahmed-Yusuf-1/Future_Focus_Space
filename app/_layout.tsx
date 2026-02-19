@@ -204,6 +204,7 @@ export default function Layout(){
       {/* Feature screens accessible from main app */}
       <Stack.Screen name='activeRecall'options={{headerShown: false}}/>
       <Stack.Screen name='pomodoro'options={{headerShown: false}}/>
+      <Stack.Screen name='editProfile'options={{headerShown: false}}/>
     </Stack>
     {/* Hamburger menu overlay — only on authenticated screens */}
     {!isAuthScreen && user && <HamburgerMenu />}
