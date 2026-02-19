@@ -3,7 +3,7 @@ import {Text, View, Image, StyleSheet, TextInput, ScrollView, Animated, Activity
 import { OrganicCard, organicTheme } from './(tabs)/main';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PieChart } from "react-native-gifted-charts";
-import { Audio } from 'expo-av';
+import { AudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio';
 import SimpleLineIcons from '@expo/vector-icons/SimpleLineIcons';
 import { readAsStringAsync } from 'expo-file-system/legacy';
 import { db } from '@/firebase/firebaseConfig';
@@ -37,7 +37,7 @@ export default function ActiveRecall(){
     const difficultyOptions = ["Easy", "Medium", "Hard", "Expert"]
 
     // Audio capture state used for explanation grading.
-    const [recording, setRecording] = useState<Audio.Recording | null>(null);
+    const [recording, setRecording] = useState<AudioRecorder | null>(null);
     const [recordingUri, setRecordingUri] = useState('');
 
     // Core quiz/session state.
@@ -120,16 +120,16 @@ useEffect(() => {
     async function startRecording(){
         try {
     // 1. Request Permissions
-    const permission = await Audio.requestPermissionsAsync();
+        const permission = await requestRecordingPermissionsAsync();
     if (permission.status === 'granted') {
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
+            await setAudioModeAsync({
+                allowsRecording: true,
+                playsInSilentMode: true,
       });
-      const { recording } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      );
-      setRecording(recording);
+            const recorder = new AudioRecorder(RecordingPresets.HIGH_QUALITY);
+            await recorder.prepareToRecordAsync();
+            recorder.record();
+            setRecording(recorder);
     }
   } catch (err) {
     console.error('Failed to start recording', err);
@@ -142,8 +142,8 @@ useEffect(() => {
   
   try{
     // 1. Stop and unload the recorder
-  await recording.stopAndUnloadAsync();
-  const uri = recording.getURI();
+    await recording.stop();
+    const uri = recording.uri;
 
   setRecording(null)
   setRecordingUri(uri || '');

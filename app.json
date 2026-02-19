@@ -43,7 +43,7 @@
       "expo-web-browser",
       "expo-font",
       [
-        "expo-av",
+        "expo-audio",
         {
           "microphonePermission": "Allow Active Recall to access your microphone."
         }
