@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -16,6 +17,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
+import * as ImagePicker from 'expo-image-picker';
 import { OrganicCard, organicTheme } from './(tabs)/main';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
@@ -27,7 +29,8 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
-import { auth, db } from '../firebase/firebaseConfig';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import { auth, db, storage } from '../firebase/firebaseConfig';
 import { emailregex, passwordregex } from '@/components/regex';
 
 const nameRegex = /^[a-zA-Z\s'-]{1,50}$/;
@@ -47,6 +50,7 @@ export default function EditProfile() {
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [photoURL, setPhotoURL] = useState(user?.photoURL ?? '');
+  const [selectedImageUri, setSelectedImageUri] = useState<string | null>(null);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -58,6 +62,40 @@ export default function EditProfile() {
     () => (user?.providerData ?? []).some((provider) => provider.providerId === 'password'),
     [user?.providerData]
   );
+
+  const previewImageUri = selectedImageUri || photoURL || user?.photoURL || '';
+
+  const handlePickProfilePhoto = async () => {
+    setError('');
+    setSuccess('');
+
+    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permissionResult.granted) {
+      setError('We need gallery permission to let you choose a profile picture.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      quality: 0.8,
+      aspect: [1, 1],
+    });
+
+    if (!result.canceled && result.assets?.length) {
+      const pickedUri = result.assets[0].uri;
+      setSelectedImageUri(pickedUri);
+      setPhotoURL(pickedUri);
+    }
+  };
+
+  const uploadProfileImage = async (uid: string, localUri: string): Promise<string> => {
+    const response = await fetch(localUri);
+    const blob = await response.blob();
+    const fileRef = ref(storage, `profilePictures/${uid}/${Date.now()}.jpg`);
+    await uploadBytes(fileRef, blob, { contentType: 'image/jpeg' });
+    return getDownloadURL(fileRef);
+  };
 
   const handleSave = async () => {
     Keyboard.dismiss();
@@ -104,15 +142,21 @@ export default function EditProfile() {
 
     const emailChanged = trimmedEmail.toLowerCase() !== (activeUser.email ?? '').toLowerCase();
     const nameChanged = trimmedName !== (activeUser.displayName ?? '');
-    const photoChanged = trimmedPhotoURL !== (activeUser.photoURL ?? '');
-
-    if (!emailChanged && !nameChanged && !photoChanged && !wantsPasswordUpdate) {
-      setError('No changes found to save.');
-      return;
-    }
-
     try {
       setSaving(true);
+
+      let resolvedPhotoURL = trimmedPhotoURL;
+      if (selectedImageUri) {
+        resolvedPhotoURL = await uploadProfileImage(activeUser.uid, selectedImageUri);
+      }
+
+      const photoChanged = resolvedPhotoURL !== (activeUser.photoURL ?? '');
+
+      if (!emailChanged && !nameChanged && !photoChanged && !wantsPasswordUpdate) {
+        setSaving(false);
+        setError('No changes found to save.');
+        return;
+      }
 
       if ((emailChanged || wantsPasswordUpdate) && hasPasswordProvider) {
         if (!currentPassword) {
@@ -134,7 +178,7 @@ export default function EditProfile() {
       if (nameChanged || photoChanged) {
         await updateProfile(activeUser, {
           displayName: trimmedName,
-          photoURL: trimmedPhotoURL || null,
+          photoURL: resolvedPhotoURL || null,
         });
       }
 
@@ -151,7 +195,7 @@ export default function EditProfile() {
         {
           displayName: trimmedName,
           email: trimmedEmail,
-          photoURL: trimmedPhotoURL || null,
+          photoURL: resolvedPhotoURL || null,
           updatedAt: new Date(),
         },
         { merge: true }
@@ -160,6 +204,8 @@ export default function EditProfile() {
       await activeUser.reload();
 
       setSuccess('Your profile has been updated successfully.');
+      setPhotoURL(resolvedPhotoURL);
+      setSelectedImageUri(null);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -253,6 +299,29 @@ export default function EditProfile() {
 
             <View style={styles.sectionContainer}>
               <Text style={styles.sectionTitle}>Basic Information</Text>
+
+              <View style={styles.photoSection}>
+                <View style={styles.photoPreviewWrap}>
+                  {previewImageUri ? (
+                    <Image source={{ uri: previewImageUri }} style={styles.photoPreview} />
+                  ) : (
+                    <Feather name="user" size={38} color={organicTheme.dark} />
+                  )}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <OrganicCard
+                    title="Choose from Gallery"
+                    onPress={handlePickProfilePhoto}
+                    color={organicTheme.blue}
+                    height={48}
+                    borderRadius={18}
+                    fontSize={14}
+                    showArrow={false}
+                    icon={<Feather name="image" size={16} color={organicTheme.dark} />}
+                    paddingVertical={0}
+                  />
+                </View>
+              </View>
 
               <View style={styles.inputContainer}>
                 <Feather name="user" size={16} color={organicTheme.dark} style={styles.inputIcon} />
@@ -428,6 +497,27 @@ const styles = StyleSheet.create({
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
     color: organicTheme.dark,
     marginBottom: 12,
+  },
+  photoSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 12,
+  },
+  photoPreviewWrap: {
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    borderWidth: 1,
+    borderColor: 'rgba(44, 62, 80, 0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  photoPreview: {
+    width: '100%',
+    height: '100%',
   },
   inputContainer: {
     flexDirection: 'row',

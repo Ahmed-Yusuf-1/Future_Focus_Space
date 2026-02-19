@@ -13,7 +13,7 @@
 import React from 'react';
 import { useRouter } from 'expo-router';
 // React Native core UI components for building the interface
-import { Text, View, StyleSheet, ScrollView, StatusBar, TouchableOpacity } from 'react-native';
+import { Text, View, StyleSheet, ScrollView, StatusBar, TouchableOpacity, Image } from 'react-native';
 // Linear gradient for smooth background color transitions
 import { LinearGradient } from 'expo-linear-gradient';
 // Safe area insets to handle notches and system UI on different devices
@@ -46,6 +46,7 @@ export default function Profile() {
     // Extract user details with fallback values if not available
     const displayName = user?.displayName || 'User';  // User's display name
     const email = user?.email || 'email@example.com';  // User's email address
+    const photoURL = user?.photoURL || '';
     
     // Format the account creation date for display (e.g., "Jan 2024")
     const creationDate = user?.metadata?.creationTime 
@@ -97,7 +98,11 @@ export default function Profile() {
                 <View style={styles.avatarSection}>
                     <View style={styles.avatarCard}>
                         <View style={styles.avatarIconContainer}>
-                            <MaterialIcons name="account-circle" size={70} color={organicTheme.dark} />
+                            {photoURL ? (
+                                <Image source={{ uri: photoURL }} style={styles.avatarImage} />
+                            ) : (
+                                <MaterialIcons name="account-circle" size={70} color={organicTheme.dark} />
+                            )}
                         </View>
                         <View style={styles.avatarInfo}>
                             <Text style={styles.avatarName}>{displayName}</Text>
@@ -331,6 +336,11 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         marginRight: 16,
+        overflow: 'hidden',
+    },
+    avatarImage: {
+        width: '100%',
+        height: '100%',
     },
     avatarInfo: {
         flex: 1,
