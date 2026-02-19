@@ -1,0 +1,511 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableWithoutFeedback,
+  View,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import Feather from '@expo/vector-icons/Feather';
+import { OrganicCard, organicTheme } from './(tabs)/main';
+import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
+import { Lato_400Regular } from '@expo-google-fonts/lato';
+import {
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updateEmail,
+  updatePassword,
+  updateProfile,
+} from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
+import { auth, db } from '../firebase/firebaseConfig';
+import { emailregex, passwordregex } from '@/components/regex';
+
+const nameRegex = /^[a-zA-Z\s'-]{1,50}$/;
+
+export default function EditProfile() {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+
+  const [fontsLoaded] = useFonts({
+    PlayfairDisplay_400Regular,
+    PlayfairDisplay_400Regular_Italic,
+    Lato_400Regular,
+  });
+
+  const user = auth.currentUser;
+
+  const [displayName, setDisplayName] = useState(user?.displayName ?? '');
+  const [email, setEmail] = useState(user?.email ?? '');
+  const [photoURL, setPhotoURL] = useState(user?.photoURL ?? '');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const hasPasswordProvider = useMemo(
+    () => (user?.providerData ?? []).some((provider) => provider.providerId === 'password'),
+    [user?.providerData]
+  );
+
+  const handleSave = async () => {
+    Keyboard.dismiss();
+    setError('');
+    setSuccess('');
+
+    const activeUser = auth.currentUser;
+    if (!activeUser) {
+      setError('You are not signed in. Please sign in and try again.');
+      return;
+    }
+
+    const trimmedName = displayName.trim();
+    const trimmedEmail = email.trim();
+    const trimmedPhotoURL = photoURL.trim();
+
+    if (!trimmedName) {
+      setError('Please enter your full name.');
+      return;
+    }
+
+    if (!nameRegex.test(trimmedName)) {
+      setError('Name can only contain letters, spaces, hyphens, and apostrophes (max 50 chars).');
+      return;
+    }
+
+    if (!trimmedEmail || !emailregex.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+
+    const wantsPasswordUpdate = Boolean(newPassword || confirmPassword);
+
+    if (wantsPasswordUpdate) {
+      if (newPassword.length < 8 || !passwordregex.test(newPassword)) {
+        setError('New password must be at least 8 characters and include uppercase, lowercase, number, and special character.');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        setError('New password and confirmation password do not match.');
+        return;
+      }
+    }
+
+    const emailChanged = trimmedEmail.toLowerCase() !== (activeUser.email ?? '').toLowerCase();
+    const nameChanged = trimmedName !== (activeUser.displayName ?? '');
+    const photoChanged = trimmedPhotoURL !== (activeUser.photoURL ?? '');
+
+    if (!emailChanged && !nameChanged && !photoChanged && !wantsPasswordUpdate) {
+      setError('No changes found to save.');
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      if ((emailChanged || wantsPasswordUpdate) && hasPasswordProvider) {
+        if (!currentPassword) {
+          setSaving(false);
+          setError('Enter your current password to update email or password.');
+          return;
+        }
+
+        if (!activeUser.email) {
+          setSaving(false);
+          setError('Unable to verify your current account email. Please sign in again.');
+          return;
+        }
+
+        const credential = EmailAuthProvider.credential(activeUser.email, currentPassword);
+        await reauthenticateWithCredential(activeUser, credential);
+      }
+
+      if (nameChanged || photoChanged) {
+        await updateProfile(activeUser, {
+          displayName: trimmedName,
+          photoURL: trimmedPhotoURL || null,
+        });
+      }
+
+      if (emailChanged) {
+        await updateEmail(activeUser, trimmedEmail);
+      }
+
+      if (wantsPasswordUpdate) {
+        await updatePassword(activeUser, newPassword);
+      }
+
+      await setDoc(
+        doc(db, 'users', activeUser.uid),
+        {
+          displayName: trimmedName,
+          email: trimmedEmail,
+          photoURL: trimmedPhotoURL || null,
+          updatedAt: new Date(),
+        },
+        { merge: true }
+      );
+
+      await activeUser.reload();
+
+      setSuccess('Your profile has been updated successfully.');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (saveError: any) {
+      const code = saveError?.code as string | undefined;
+
+      if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+        setError('Current password is incorrect. Please try again.');
+      } else if (code === 'auth/requires-recent-login') {
+        setError('For security, please sign out and sign in again before making this change.');
+      } else if (code === 'auth/email-already-in-use') {
+        setError('This email is already in use by another account.');
+      } else if (code === 'auth/invalid-email') {
+        setError('The email address is invalid.');
+      } else if (code === 'auth/weak-password') {
+        setError('Your new password is too weak. Choose a stronger one.');
+      } else {
+        setError('Could not update your profile right now. Please try again.');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!fontsLoaded) {
+    return null;
+  }
+
+  if (!user) {
+    return (
+      <LinearGradient colors={[organicTheme.bone, '#EAE6DA']} style={styles.container}>
+        <View style={[styles.emptyState, { paddingTop: insets.top + 40 }]}> 
+          <Text style={styles.emptyTitle}>You are not signed in.</Text>
+          <Text style={styles.emptySubtitle}>Sign in to edit your profile information.</Text>
+          <View style={{ width: '100%', marginTop: 20 }}>
+            <OrganicCard
+              title="Back to Sign In"
+              onPress={() => router.replace('/signin')}
+              color={organicTheme.charcoal}
+              textColor={organicTheme.bone}
+              height={52}
+              borderRadius={22}
+              fontSize={17}
+              showArrow={false}
+              paddingVertical={0}
+            />
+          </View>
+        </View>
+      </LinearGradient>
+    );
+  }
+
+  return (
+    <LinearGradient colors={[organicTheme.bone, '#EAE6DA']} style={styles.container}>
+      <StatusBar barStyle="dark-content" />
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1 }}
+      >
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+          <ScrollView
+            style={styles.scrollView}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ paddingBottom: 40 }}
+          >
+            <View style={[styles.headerSection, { paddingTop: insets.top + 20 }]}>
+              <View style={styles.tagContainer}>
+                <Text style={styles.tagText}>Edit Profile</Text>
+              </View>
+              <Text style={styles.heroTitle}>
+                Update your
+                <Text style={styles.heroTitleItalic}> details</Text>
+              </Text>
+              <Text style={styles.heroSubtitle}>
+                Keep your account information current and secure.
+              </Text>
+            </View>
+
+            {error ? (
+              <View style={styles.errorContainer}>
+                <Text style={styles.errorText}>{error}</Text>
+              </View>
+            ) : null}
+
+            {success ? (
+              <View style={styles.successContainer}>
+                <Text style={styles.successText}>{success}</Text>
+              </View>
+            ) : null}
+
+            <View style={styles.sectionContainer}>
+              <Text style={styles.sectionTitle}>Basic Information</Text>
+
+              <View style={styles.inputContainer}>
+                <Feather name="user" size={16} color={organicTheme.dark} style={styles.inputIcon} />
+                <TextInput
+                  value={displayName}
+                  onChangeText={setDisplayName}
+                  placeholder="Full Name"
+                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  style={styles.input}
+                />
+              </View>
+
+              <View style={styles.inputContainer}>
+                <Feather name="mail" size={16} color={organicTheme.dark} style={styles.inputIcon} />
+                <TextInput
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="Email"
+                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  style={styles.input}
+                />
+              </View>
+
+              <View style={styles.inputContainer}>
+                <Feather name="image" size={16} color={organicTheme.dark} style={styles.inputIcon} />
+                <TextInput
+                  value={photoURL}
+                  onChangeText={setPhotoURL}
+                  placeholder="Photo URL (optional)"
+                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  autoCapitalize="none"
+                  style={styles.input}
+                />
+              </View>
+            </View>
+
+            <View style={styles.sectionContainer}>
+              <Text style={styles.sectionTitle}>Security</Text>
+
+              <View style={styles.inputContainer}>
+                <Feather name="shield" size={16} color={organicTheme.dark} style={styles.inputIcon} />
+                <TextInput
+                  value={currentPassword}
+                  onChangeText={setCurrentPassword}
+                  placeholder="Current Password (required for email/password changes)"
+                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  secureTextEntry
+                  style={styles.input}
+                />
+              </View>
+
+              <View style={styles.inputContainer}>
+                <Feather name="lock" size={16} color={organicTheme.dark} style={styles.inputIcon} />
+                <TextInput
+                  value={newPassword}
+                  onChangeText={setNewPassword}
+                  placeholder="New Password (optional)"
+                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  secureTextEntry
+                  style={styles.input}
+                />
+              </View>
+
+              <View style={styles.inputContainer}>
+                <Feather name="check-circle" size={16} color={organicTheme.dark} style={styles.inputIcon} />
+                <TextInput
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  placeholder="Confirm New Password"
+                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  secureTextEntry
+                  style={styles.input}
+                />
+              </View>
+
+              {!hasPasswordProvider ? (
+                <Text style={styles.helperText}>
+                  You signed in with a provider account. If email or password update fails, sign in again and retry.
+                </Text>
+              ) : null}
+            </View>
+
+            <View style={styles.actionSection}>
+              {saving ? (
+                <ActivityIndicator size="large" color={organicTheme.dark} />
+              ) : (
+                <OrganicCard
+                  title="Save Changes"
+                  onPress={handleSave}
+                  color={organicTheme.charcoal}
+                  textColor={organicTheme.bone}
+                  height={54}
+                  borderRadius={24}
+                  fontSize={19}
+                  showArrow={false}
+                  paddingVertical={0}
+                />
+              )}
+
+              <View style={{ marginTop: 12 }}>
+                <OrganicCard
+                  title="Back to Profile"
+                  onPress={() => router.back()}
+                  color={organicTheme.green}
+                  height={52}
+                  borderRadius={22}
+                  fontSize={17}
+                  showArrow={false}
+                  paddingVertical={0}
+                />
+              </View>
+            </View>
+          </ScrollView>
+        </TouchableWithoutFeedback>
+      </KeyboardAvoidingView>
+    </LinearGradient>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  headerSection: {
+    paddingHorizontal: 24,
+    paddingBottom: 12,
+  },
+  tagContainer: {
+    borderWidth: 1,
+    borderColor: 'rgba(44, 62, 80, 0.1)',
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 50,
+    marginBottom: 16,
+  },
+  tagText: {
+    fontSize: 12,
+    fontFamily: 'Lato_400Regular',
+    textTransform: 'uppercase',
+    letterSpacing: 1.5,
+    color: organicTheme.dark,
+  },
+  heroTitle: {
+    fontSize: 38,
+    fontFamily: 'PlayfairDisplay_400Regular',
+    color: organicTheme.dark,
+    lineHeight: 48,
+  },
+  heroTitleItalic: {
+    fontFamily: 'PlayfairDisplay_400Regular_Italic',
+    fontSize: 38,
+  },
+  heroSubtitle: {
+    fontSize: 15,
+    fontFamily: 'Lato_400Regular',
+    color: organicTheme.dark,
+    opacity: 0.6,
+    marginTop: 8,
+    lineHeight: 22,
+  },
+  sectionContainer: {
+    paddingHorizontal: 24,
+    paddingTop: 18,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontFamily: 'PlayfairDisplay_400Regular_Italic',
+    color: organicTheme.dark,
+    marginBottom: 12,
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    borderWidth: 1,
+    borderColor: 'rgba(44, 62, 80, 0.12)',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    height: 52,
+    marginBottom: 12,
+  },
+  inputIcon: {
+    marginRight: 12,
+    opacity: 0.55,
+  },
+  input: {
+    flex: 1,
+    fontFamily: 'Lato_400Regular',
+    fontSize: 15,
+    color: organicTheme.dark,
+  },
+  helperText: {
+    fontFamily: 'Lato_400Regular',
+    fontSize: 12,
+    color: organicTheme.dark,
+    opacity: 0.65,
+    marginTop: 4,
+    lineHeight: 18,
+  },
+  actionSection: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+  },
+  errorContainer: {
+    marginHorizontal: 24,
+    backgroundColor: 'rgba(192, 57, 43, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(192, 57, 43, 0.2)',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    marginTop: 8,
+  },
+  errorText: {
+    color: '#922B21',
+    fontFamily: 'Lato_400Regular',
+    fontSize: 13,
+  },
+  successContainer: {
+    marginHorizontal: 24,
+    backgroundColor: 'rgba(39, 174, 96, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(39, 174, 96, 0.2)',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    marginTop: 8,
+  },
+  successText: {
+    color: '#1E8449',
+    fontFamily: 'Lato_400Regular',
+    fontSize: 13,
+  },
+  emptyState: {
+    flex: 1,
+    paddingHorizontal: 24,
+  },
+  emptyTitle: {
+    fontSize: 30,
+    fontFamily: 'PlayfairDisplay_400Regular',
+    color: organicTheme.dark,
+  },
+  emptySubtitle: {
+    fontSize: 15,
+    fontFamily: 'Lato_400Regular',
+    color: organicTheme.dark,
+    opacity: 0.65,
+    marginTop: 8,
+  },
+});
