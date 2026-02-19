@@ -1,8 +1,15 @@
 import {initializeApp } from 'firebase/app';
-import { initializeAuth, getReactNativePersistence } from 'firebase/auth';
-import ReactNativeAsyncStorage from '@react-native-async-storage/async-storage';
+import * as FirebaseAuth from 'firebase/auth';
 import {getFirestore} from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const { initializeAuth } = FirebaseAuth;
+const getReactNativePersistence = (
+  FirebaseAuth as unknown as {
+    getReactNativePersistence?: (storage: typeof AsyncStorage) => any;
+  }
+).getReactNativePersistence;
 
 /**
  * Firebase client configuration loaded from Expo public environment variables.
@@ -28,10 +35,17 @@ const app = initializeApp(firebaseConfig);
  * so users stay signed in between app launches.
  */
 export const auth = initializeAuth(app, {
-  persistence: getReactNativePersistence(AsyncStorage)
+  ...(getReactNativePersistence
+    ? { persistence: getReactNativePersistence(AsyncStorage) }
+    : {}),
 });
 
 /**
  * Firestore database instance for client-side reads/writes.
  */
 export const db = getFirestore(app);
+
+/**
+ * Firebase Storage instance for media uploads (e.g., profile images).
+ */
+export const storage = getStorage(app);
