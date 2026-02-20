@@ -99,10 +99,20 @@ export default function Pomodoro(){
         require('../assets/animations/Learning.json'),
         require('../assets/animations/STudy3.json'),
         require('../assets/animations/Study.json'),
-        require('../assets/animations/Teaching study Two girls with books and a skateboard..json')
+        require('../assets/animations/Teaching study Two girls with books and a skateboard..json'),
+    ];
+
+    const breakAnimationList = [
+        require('../assets/animations/break animations/break.json'),
+        require('../assets/animations/break animations/Home.json'),
+        require('../assets/animations/break animations/relax (1).json'),
+        require('../assets/animations/break animations/Relax (2).json'),
+        require('../assets/animations/break animations/Relax.json'),
+        require('../assets/animations/break animations/walk.json'),
     ];
 
     const [currentAnimation, setCurrentAnimation] = useState<any>(undefined);
+    const [currentBreakAnimation, setCurrentBreakAnimation] = useState<any>(undefined);
 
     // Load Fonts
     const [fontsLoaded] = useFonts({
@@ -291,6 +301,10 @@ export default function Pomodoro(){
         if (status == 'session'){
             let randomAnimation = animationsList[Math.floor(Math.random() * animationsList.length)]
         setCurrentAnimation(randomAnimation);
+        }
+        else if (status == 'break'){
+            let randomBreakAnimation = breakAnimationList[Math.floor(Math.random() * breakAnimationList.length)]
+            setCurrentBreakAnimation(randomBreakAnimation);
         }
     }, [status]);
 
@@ -1054,12 +1068,14 @@ const handleSyncedPause = async () => {
                                     style={{ width: 400, height: 400 }}
                                 />
                             ) : (
+                                currentBreakAnimation && (
                                 <LottieView
-                                    source={require('../assets/animations/break chair.json')}
+                                    source={currentBreakAnimation}
                                     autoPlay
-                                    loop
-                                    style={{ width: 400, height: 400 }}
+                                    style={{ width: "100%", height: 400, maxWidth: 400, maxHeight: 400 }}
+                                    resizeMode="contain"
                                 />
+                            )
                             )}
                             
                             {/* Session Control Button */}
