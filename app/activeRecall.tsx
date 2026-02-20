@@ -3,7 +3,8 @@ import {Text, View, Image, StyleSheet, TextInput, ScrollView, Animated, Activity
 import { OrganicCard, organicTheme } from './(tabs)/main';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PieChart } from "react-native-gifted-charts";
-import { AudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio';
+import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio';
+import type { AudioRecorder } from 'expo-audio';
 import SimpleLineIcons from '@expo/vector-icons/SimpleLineIcons';
 import { readAsStringAsync } from 'expo-file-system/legacy';
 import { db } from '@/firebase/firebaseConfig';
@@ -32,6 +33,7 @@ import { Lato_400Regular } from '@expo-google-fonts/lato';
  */
 export default function ActiveRecall(){
     const insets = useSafeAreaInsets();
+    const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
     // Quiz configuration options exposed in setup UI.
     const questionOptions = ["10", "15", "20", "25", "30"];
     const difficultyOptions = ["Easy", "Medium", "Hard", "Expert"]
@@ -126,10 +128,9 @@ useEffect(() => {
                 allowsRecording: true,
                 playsInSilentMode: true,
       });
-            const recorder = new AudioRecorder(RecordingPresets.HIGH_QUALITY);
-            await recorder.prepareToRecordAsync();
-            recorder.record();
-            setRecording(recorder);
+                        await audioRecorder.prepareToRecordAsync();
+                        audioRecorder.record();
+                        setRecording(audioRecorder);
     }
   } catch (err) {
     console.error('Failed to start recording', err);

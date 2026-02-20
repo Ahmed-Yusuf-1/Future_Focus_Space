@@ -96,7 +96,6 @@ export default function Pomodoro(){
         require('../assets/animations/Business team.json'),
         require('../assets/animations/Education.json'),
         require('../assets/animations/Coworkers make break.json'),
-        require('../assets/animations/Girl Studying on Laptop..json'),
         require('../assets/animations/Learning.json'),
         require('../assets/animations/STudy3.json'),
         require('../assets/animations/Study.json'),
