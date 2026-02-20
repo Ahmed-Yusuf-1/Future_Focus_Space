@@ -215,11 +215,11 @@ export default function Main() {
 
             <View style={{justifyContent: 'center', }}>
             <Text style={styles.heroTitle}>
-                Let your {'\n'}
-                 <Text style={styles.heroTitleItalic}>mind bloom.</Text>
+                Unlock your{'\n'}
+                 <Text style={styles.heroTitleItalic}>mind's potential.</Text>
             </Text>
             <Text style={styles.heroSubtitle}>
-                Cultivate knowledge through natural rhythms. Active recall, spaced repetition, and focused flow states harmonized with your brain's organic pace.
+                Transform the way you learn by working with your mind, not against it. Discover a space built for deep concentration and effortless skill mastery.
             </Text>
         </View>
             </View>
@@ -231,7 +231,7 @@ export default function Main() {
               
             <OrganicCard 
             title="Active Recall"
-            subtitle="Power neural pathways by outputting information."
+            subtitle="Strengthen memory through active retrieval."
             color={organicTheme.green}
             height={120}
             onPress={() => router.push('/activeRecall')}
@@ -241,7 +241,7 @@ export default function Main() {
           {/* Card 2: Pomodoro (Beige) */}
           <OrganicCard 
             title="Pomodoro Flow"
-            subtitle="Sync focused sessions with friends. 25/5 rhythm."
+            subtitle="Balanced cycles of focus and rest."
             color={organicTheme.beige}
             height={120}
             onPress={() => router.push('/pomodoro')}
@@ -251,8 +251,8 @@ export default function Main() {
           {/* Row for smaller cards if you want variety, or stack them all */}
           {/* Card 3: Spaced Repetition (Soft Blue) */}
           <OrganicCard 
-            title="Spaced Repetition (In progress)"
-            subtitle="Optimal review intervals."
+            title="Spaced Repetition (Coming Soon)"
+            subtitle="The science of long-term retention.."
             color={organicTheme.blue}
             height={120}
             icon={<MaterialIcons name="repeat" size={20} color={organicTheme.dark} />}
@@ -260,8 +260,8 @@ export default function Main() {
 
            {/* Card 4: Deep Work (Charcoal - Dark Mode Card) */}
            <OrganicCard 
-            title="Deep Work (In progress)"
-            subtitle="Focus without distraction."
+            title="Deep Work (Coming Soon)"
+            subtitle="Pure concentration for demanding tasks."
             color={organicTheme.charcoal}
             height={120}
             textColor={organicTheme.bone} // Light text for dark card
@@ -302,14 +302,15 @@ const styles = StyleSheet.create({
     color: organicTheme.dark,
   },
   heroTitle: {
-    fontSize: 42,
+    fontSize: 35,
     fontFamily: 'PlayfairDisplay_400Regular', // Normal serif
     color: organicTheme.dark,
-    lineHeight: 48,
+    lineHeight: 40,
   },
   heroTitleItalic: {
     fontFamily: 'PlayfairDisplay_400Regular_Italic', // Italic serif for "bloom"
-    fontSize: 50
+    fontSize: 40,
+    lineHeight: 50,
   },
   heroSubtitle: {
     fontSize: 16,
@@ -324,7 +325,7 @@ const styles = StyleSheet.create({
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
     color: organicTheme.dark,
     opacity: 0.8,
-    marginBottom: 15,
+    marginBottom: 10,
     marginLeft: 5,
   },
   gridContainer: {
