@@ -58,7 +58,7 @@ export const FocusSpaceLogo: React.FC<FocusSpaceLogoProps> = ({
       >
         <LottieView
           ref={animationRef}
-          source={require('../assets/animations/beat.json')}
+          source={require('../assets/animations/Splash animations/beat.json')}
           loop={false}
           speed={speed}
           onAnimationFinish={handleAnimationFinish}

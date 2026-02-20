@@ -35,7 +35,7 @@ export function usePomodoro() {
     const longBreakTimeplay = useAudioPlayer(longBreakTime);
     const [status, setStatus] = useState('setup');
     const [timeLeft, setTimeLeft] = useState<number | null>(null);
-    const [chosenLength, setChosenLength] = useState(.1);
+    const [chosenLength, setChosenLength] = useState(25);
     const [points, setPoints] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const [isRestored, setIsRestored] = useState(false);
@@ -149,13 +149,13 @@ export function usePomodoro() {
 
                 if (newTotalPoints >= 4) {
                     setPoints(0);
-                    setTimeLeft(.1 * 60 * 1000);
+                    setTimeLeft(30 * 60 * 1000);
                     setStatus('break');
                     longBreakTimeplay.play();
                     longBreakTimeplay.seekTo(0)
                 } else {
                     setPoints(newTotalPoints);
-                    setTimeLeft((chosenLength === 25 ? .1 : .1) * 60 * 1000);
+                    setTimeLeft((chosenLength === 25 ? 5 : 10) * 60 * 1000);
                     setStatus('break');
                     breakTimeplay.play();
                     breakTimeplay.seekTo(0)

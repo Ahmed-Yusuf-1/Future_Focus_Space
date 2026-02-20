@@ -160,7 +160,7 @@ export default function Layout(){
       <View style={{flex: 1, justifyContent:'center', alignItems:'center', backgroundColor: '#ffffff'}}>
         {/* Lottie hourglass animation for visual feedback during loading */}
         <LottieView
-          source={require('../assets/animations/hour glass.json')}
+          source={require('../assets/animations/Splash animations/hour glass.json')}
           autoPlay
           loop
           renderMode="AUTOMATIC"
