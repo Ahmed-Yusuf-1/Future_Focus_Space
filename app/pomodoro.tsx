@@ -1068,14 +1068,14 @@ const handleSyncedPause = async () => {
                                     <Animated.View style={[styles.holdFillBar, {width: holdFillWidth}]} />
                                     
                                     <View style={styles.sessionControlContent}>
-                                        <MaterialIcons name="check-circle" size={25} color={organicTheme.white} />
-                                        <Text style={styles.sessionControlText}>Session     {chosenLength} min      |</Text>
+                                        <MaterialIcons name="check-circle" size={20} color={organicTheme.white} />
+                                        <Text style={styles.sessionControlText}>Session {chosenLength} min      |</Text>
                                     </View>
                                     <View style={styles.sessionControlContent}>
-                                        <MaterialCommunityIcons name="coffee" size={25} color={organicTheme.white} />
+                                        <MaterialCommunityIcons name="coffee" size={20} color={organicTheme.white} />
                                         <Text style={styles.sessionControlText}>Break {chosenLength === 25 ? '5' : '10'} min</Text>
                                     </View>
-                                    {isHolding && <Text style={styles.holdToEndText}>Hold to end session...</Text>}
+                                    {isHolding && <Text style={styles.holdToEndText}>Hold to end session</Text>}
                                 </View>
                             </Pressable>
                         </View>
@@ -1411,7 +1411,7 @@ const styles = StyleSheet.create({
     },
     sessionControlText: {
         fontFamily: 'Lato_400Regular',
-        fontSize: 14,
+        fontSize: 13,
         color: organicTheme.bone,
     },
     holdToEndText: {

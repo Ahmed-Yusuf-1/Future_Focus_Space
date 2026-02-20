@@ -45,7 +45,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Allow Active Recall to access your microphone."
+          "microphonePermission": "Allow Focus Space to access your microphone."
         }
       ]
     ],

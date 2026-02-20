@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAudioPlayer } from 'expo-audio';
 
 const TIMER_STATE_KEY = 'pomodoroTimerState';
 const SESSION_CONNECTION_KEYS = ['activeSessionId', 'userRole', 'pauseTimeStamp'];
@@ -9,6 +10,10 @@ const SESSION_CONNECTION_KEYS = ['activeSessionId', 'userRole', 'pauseTimeStamp'
 // 1. Navigation within app (flag exists) → restore session
 // 2. App killed and reopened (flag doesn't exist) → clear session
 let appSessionActive = false;
+
+const sessionTime = require('../assets/sounds/session time.mp3');
+const breakTime =  require('../assets/sounds/break time.mp3');
+const longBreakTime  =  require('../assets/sounds/long break time.wav');
 
 // Export a function to check if this is a fresh app start (for use in other components)
 export function isAppSessionActive(): boolean {
@@ -25,9 +30,12 @@ interface TimerState {
 }
 
 export function usePomodoro() {
+    const sessionTimeplay = useAudioPlayer(sessionTime);
+    const breakTimeplay = useAudioPlayer(breakTime);
+    const longBreakTimeplay = useAudioPlayer(longBreakTime);
     const [status, setStatus] = useState('setup');
     const [timeLeft, setTimeLeft] = useState<number | null>(null);
-    const [chosenLength, setChosenLength] = useState(25);
+    const [chosenLength, setChosenLength] = useState(.1);
     const [points, setPoints] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const [isRestored, setIsRestored] = useState(false);
@@ -141,15 +149,21 @@ export function usePomodoro() {
 
                 if (newTotalPoints >= 4) {
                     setPoints(0);
-                    setTimeLeft(30 * 60 * 1000);
-                    setStatus('break'); 
+                    setTimeLeft(.1 * 60 * 1000);
+                    setStatus('break');
+                    longBreakTimeplay.play();
+                    longBreakTimeplay.seekTo(0)
                 } else {
                     setPoints(newTotalPoints);
-                    setTimeLeft((chosenLength === 25 ? 5 : 10) * 60 * 1000);
+                    setTimeLeft((chosenLength === 25 ? .1 : .1) * 60 * 1000);
                     setStatus('break');
+                    breakTimeplay.play();
+                    breakTimeplay.seekTo(0)
                 }
             } else if (status === 'break') {
                 setStatus('session');
+                sessionTimeplay.play();
+                sessionTimeplay.seekTo(0);
                 setTimeLeft(chosenLength * 60 * 1000);
             }
         }
