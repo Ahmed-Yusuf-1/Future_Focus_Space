@@ -255,7 +255,7 @@ export default function Main() {
             subtitle="Optimal review intervals."
             color={organicTheme.blue}
             height={120}
-            onPress={() => {}} 
+            onPress={() => router.push('/spacedRepetition' as never)} 
             icon={<MaterialIcons name="repeat" size={20} color={organicTheme.dark} />}
           />
 
@@ -266,7 +266,7 @@ export default function Main() {
             color={organicTheme.charcoal}
             height={120}
             textColor={organicTheme.bone} // Light text for dark card
-            onPress={() => {}}
+            onPress={() => router.push('/deepWork' as never)}
             icon={<MaterialIcons name="waves" size={20} color={organicTheme.bone} />}
           />
             </View>
