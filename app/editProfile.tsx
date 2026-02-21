@@ -30,7 +30,7 @@ import {
 } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { auth, db, storage } from '../firebase/firebaseConfig';
+import { auth, db, storage, storageAppspotFallback } from '../firebase/firebaseConfig';
 import { emailregex, passwordregex } from '@/components/regex';
 
 const nameRegex = /^[a-zA-Z\s'-]{1,50}$/;
@@ -65,6 +65,16 @@ export default function EditProfile() {
 
   const previewImageUri = selectedImageUri || photoURL || user?.photoURL || '';
 
+  const uriToBlob = (uri: string): Promise<Blob> =>
+    new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.onload = () => resolve(xhr.response);
+      xhr.onerror = () => reject(new Error('Could not read selected image file.'));
+      xhr.responseType = 'blob';
+      xhr.open('GET', uri, true);
+      xhr.send(null);
+    });
+
   const handlePickProfilePhoto = async () => {
     setError('');
     setSuccess('');
@@ -90,11 +100,46 @@ export default function EditProfile() {
   };
 
   const uploadProfileImage = async (uid: string, localUri: string): Promise<string> => {
-    const response = await fetch(localUri);
-    const blob = await response.blob();
-    const fileRef = ref(storage, `profilePictures/${uid}/${Date.now()}.jpg`);
-    await uploadBytes(fileRef, blob, { contentType: 'image/jpeg' });
-    return getDownloadURL(fileRef);
+    const primaryBucket = (storage.app.options as { storageBucket?: string }).storageBucket;
+    if (!primaryBucket) {
+      const configError = new Error('Missing Firebase storage bucket configuration.') as Error & {
+        code?: string;
+      };
+      configError.code = 'storage/invalid-default-bucket';
+      throw configError;
+    }
+
+    const blob = await uriToBlob(localUri);
+
+    const fileExtensionMatch = localUri.match(/\.([a-zA-Z0-9]+)(?:\?|$)/);
+    const extension = (fileExtensionMatch?.[1] || 'jpg').toLowerCase();
+    const normalizedExtension = extension === 'jpeg' ? 'jpg' : extension;
+    const contentType = (blob as any).type || `image/${normalizedExtension === 'jpg' ? 'jpeg' : normalizedExtension}`;
+
+    const objectPath = `profilePictures/${uid}/${Date.now()}.${normalizedExtension}`;
+
+    const uploadWithStorage = async (storageInstance: typeof storage) => {
+      const fileRef = ref(storageInstance, objectPath);
+      await uploadBytes(fileRef, blob, { contentType });
+      return getDownloadURL(fileRef);
+    };
+
+    let downloadUrl: string;
+    try {
+      downloadUrl = await uploadWithStorage(storage);
+    } catch (primaryUploadError: any) {
+      if (primaryUploadError?.code === 'storage/unknown' && storageAppspotFallback) {
+        downloadUrl = await uploadWithStorage(storageAppspotFallback as any);
+      } else {
+        throw primaryUploadError;
+      }
+    }
+
+    if (typeof (blob as any).close === 'function') {
+      (blob as any).close();
+    }
+
+    return downloadUrl;
   };
 
   const handleSave = async () => {
@@ -211,6 +256,14 @@ export default function EditProfile() {
       setConfirmPassword('');
     } catch (saveError: any) {
       const code = saveError?.code as string | undefined;
+      const serverResponse =
+        saveError?.customData?.serverResponse || saveError?.serverResponse || saveError?.response || null;
+
+      console.error('Profile update error:', {
+        code,
+        message: saveError?.message,
+        serverResponse,
+      });
 
       if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
         setError('Current password is incorrect. Please try again.');
@@ -222,6 +275,23 @@ export default function EditProfile() {
         setError('The email address is invalid.');
       } else if (code === 'auth/weak-password') {
         setError('Your new password is too weak. Choose a stronger one.');
+      } else if (code === 'storage/unauthorized') {
+        setError('Image upload is blocked by Firebase Storage rules. Please check permissions and try again.');
+      } else if (code === 'storage/bucket-not-found' || code === 'storage/invalid-default-bucket') {
+        setError('Firebase Storage is not configured correctly. Check EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET.');
+      } else if (code === 'storage/canceled') {
+        setError('Image upload was canceled. Please choose an image and try again.');
+      } else if (code === 'storage/retry-limit-exceeded') {
+        setError('Image upload timed out. Check your internet connection and try again.');
+      } else if (code === 'storage/unknown') {
+        const responseText = typeof serverResponse === 'string' ? serverResponse : '';
+        if (/permission|unauthorized|denied/i.test(responseText)) {
+          setError('Image upload is blocked by Firebase Storage rules. Please allow authenticated uploads for your profilePictures path.');
+        } else if (/bucket|not found|invalid/i.test(responseText)) {
+          setError('Firebase Storage bucket configuration looks invalid. Verify EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET and restart Expo.');
+        } else {
+          setError('Image upload failed with an unknown storage error. Please check your Firebase Storage rules and bucket setup.');
+        }
       } else {
         setError('Could not update your profile right now. Please try again.');
       }
