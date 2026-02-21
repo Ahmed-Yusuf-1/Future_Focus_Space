@@ -25,6 +25,17 @@ const firebaseConfig = {
     appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID
 };
 
+const configuredStorageBucket = (process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || '').replace(/^gs:\/\//, '').trim();
+const projectId = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || '';
+const primaryStorageBucket = configuredStorageBucket || (projectId ? `${projectId}.appspot.com` : '');
+const primaryStorageBucketUrl = primaryStorageBucket ? `gs://${primaryStorageBucket}` : '';
+
+const legacyAppspotBucket =
+  configuredStorageBucket.endsWith('.firebasestorage.app') && projectId
+    ? `${projectId}.appspot.com`
+    : '';
+const legacyAppspotBucketUrl = legacyAppspotBucket ? `gs://${legacyAppspotBucket}` : '';
+
 /**
  * Shared Firebase app instance for the React Native client.
  */
@@ -48,4 +59,9 @@ export const db = getFirestore(app);
 /**
  * Firebase Storage instance for media uploads (e.g., profile images).
  */
-export const storage = getStorage(app);
+export const storage = primaryStorageBucketUrl ? getStorage(app, primaryStorageBucketUrl) : getStorage(app);
+
+export const storageAppspotFallback =
+  legacyAppspotBucketUrl && legacyAppspotBucketUrl !== primaryStorageBucketUrl
+    ? getStorage(app, legacyAppspotBucketUrl)
+    : null;
