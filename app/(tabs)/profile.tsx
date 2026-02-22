@@ -27,6 +27,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Feather from '@expo/vector-icons/Feather';
+import { useTheme } from '../../components/ThemeContext';
 // Custom Google Fonts for elegant typography
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
@@ -39,6 +40,7 @@ export default function Profile() {
     // Get safe area insets for proper padding on devices with notches/rounded corners
     const insets = useSafeAreaInsets();
     const router = useRouter();
+    const { isDark, colors } = useTheme();
     
     // Retrieve the currently authenticated user from Firebase
     const user = auth.currentUser;
@@ -71,10 +73,10 @@ export default function Profile() {
 
     return (
         <LinearGradient
-            colors={[organicTheme.bone, '#EAE6DA']}
+            colors={[colors.gradientStart, colors.gradientEnd]}
             style={styles.container}
         >
-            <StatusBar barStyle="dark-content" />
+            <StatusBar barStyle={colors.statusBar} />
             <ScrollView 
                 style={styles.scrollView}
                 showsVerticalScrollIndicator={false}
@@ -82,34 +84,34 @@ export default function Profile() {
             >
                 {/* Header Section */}
                 <View style={[styles.headerSection, { paddingTop: insets.top + 20 }]}>
-                    <View style={styles.tagContainer}>
-                        <Text style={styles.tagText}>Your Profile</Text>
+                    <View style={[styles.tagContainer, { borderColor: colors.tagBorder }]}>
+                        <Text style={[styles.tagText, { color: colors.text }]}>Your Profile</Text>
                     </View>
-                    <Text style={styles.heroTitle}>
+                    <Text style={[styles.heroTitle, { color: colors.text }]}>
                         Hello,
                         <Text style={styles.heroTitleItalic}> {displayName.split(' ')[0]}</Text>
                     </Text>
-                    <Text style={styles.heroSubtitle}>
+                    <Text style={[styles.heroSubtitle, { color: colors.text }]}>
                         Your learning journey, beautifully organized.
                     </Text>
                 </View>
 
                 {/* Profile Avatar Card */}
                 <View style={styles.avatarSection}>
-                    <View style={styles.avatarCard}>
-                        <View style={styles.avatarIconContainer}>
+                    <View style={[styles.avatarCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={[styles.avatarIconContainer, { backgroundColor: colors.iconBadge }]}>
                             {photoURL ? (
                                 <Image source={{ uri: photoURL }} style={styles.avatarImage} />
                             ) : (
-                                <MaterialIcons name="account-circle" size={70} color={organicTheme.dark} />
+                                <MaterialIcons name="account-circle" size={70} color={colors.text} />
                             )}
                         </View>
                         <View style={styles.avatarInfo}>
-                            <Text style={styles.avatarName}>{displayName}</Text>
-                            <Text style={styles.avatarEmail}>{email}</Text>
-                            <View style={styles.memberBadge}>
-                                <Feather name="calendar" size={12} color={organicTheme.dark} />
-                                <Text style={styles.memberSince}>Member since {creationDate}</Text>
+                            <Text style={[styles.avatarName, { color: colors.text }]}>{displayName}</Text>
+                            <Text style={[styles.avatarEmail, { color: colors.text }]}>{email}</Text>
+                            <View style={[styles.memberBadge, { backgroundColor: colors.iconBadge }]}>
+                                <Feather name="calendar" size={12} color={colors.text} />
+                                <Text style={[styles.memberSince, { color: colors.text }]}>Member since {creationDate}</Text>
                             </View>
                         </View>
                     </View>
@@ -117,121 +119,121 @@ export default function Profile() {
 
                 {/* Stats Section */}
                 <View style={styles.statsSection}>
-                    <Text style={styles.sectionTitle}>Your Progress</Text>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Your Progress</Text>
                     <View style={styles.statsRow}>
-                        <View style={[styles.statCard, { backgroundColor: organicTheme.green }]}>
-                            <View style={styles.iconBadge}>
-                                <AntDesign name="clock-circle" size={20} color={organicTheme.dark} />
+                        <View style={[styles.statCard, { backgroundColor: colors.green }]}>
+                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
+                                <AntDesign name="clock-circle" size={20} color={colors.text} />
                             </View>
-                            <Text style={styles.statNumber}>0</Text>
-                            <Text style={styles.statLabel}>Study Hours</Text>
+                            <Text style={[styles.statNumber, { color: colors.text }]}>0</Text>
+                            <Text style={[styles.statLabel, { color: colors.text }]}>Study Hours</Text>
                         </View>
 
-                        <View style={[styles.statCard, { backgroundColor: organicTheme.beige }]}>
-                            <View style={styles.iconBadge}>
-                                <MaterialIcons name="local-fire-department" size={20} color={organicTheme.dark} />
+                        <View style={[styles.statCard, { backgroundColor: colors.beige }]}>
+                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
+                                <MaterialIcons name="local-fire-department" size={20} color={colors.text} />
                             </View>
-                            <Text style={styles.statNumber}>0</Text>
-                            <Text style={styles.statLabel}>Day Streak</Text>
+                            <Text style={[styles.statNumber, { color: colors.text }]}>0</Text>
+                            <Text style={[styles.statLabel, { color: colors.text }]}>Day Streak</Text>
                         </View>
 
-                        <View style={[styles.statCard, { backgroundColor: organicTheme.blue }]}>
-                            <View style={styles.iconBadge}>
-                                <Ionicons name="trophy" size={20} color={organicTheme.dark} />
+                        <View style={[styles.statCard, { backgroundColor: colors.blue }]}>
+                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
+                                <Ionicons name="trophy" size={20} color={colors.text} />
                             </View>
-                            <Text style={styles.statNumber}>0</Text>
-                            <Text style={styles.statLabel}>Achievements</Text>
+                            <Text style={[styles.statNumber, { color: colors.text }]}>0</Text>
+                            <Text style={[styles.statLabel, { color: colors.text }]}>Achievements</Text>
                         </View>
                     </View>
                 </View>
 
                 {/* Account Info Section */}
                 <View style={styles.sectionContainer}>
-                    <Text style={styles.sectionTitle}>Account Information</Text>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Account Information</Text>
                     
-                    <View style={styles.infoCard}>
-                        <View style={styles.infoIconContainer}>
-                            <Feather name="user" size={18} color={organicTheme.dark} />
+                    <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={[styles.infoIconContainer, { backgroundColor: colors.iconBadge }]}>
+                            <Feather name="user" size={18} color={colors.text} />
                         </View>
                         <View style={styles.infoTextContainer}>
-                            <Text style={styles.infoLabel}>Full Name</Text>
-                            <Text style={styles.infoValue}>{displayName}</Text>
+                            <Text style={[styles.infoLabel, { color: colors.text }]}>Full Name</Text>
+                            <Text style={[styles.infoValue, { color: colors.text }]}>{displayName}</Text>
                         </View>
                     </View>
 
-                    <View style={styles.infoCard}>
-                        <View style={styles.infoIconContainer}>
-                            <Feather name="mail" size={18} color={organicTheme.dark} />
+                    <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={[styles.infoIconContainer, { backgroundColor: colors.iconBadge }]}>
+                            <Feather name="mail" size={18} color={colors.text} />
                         </View>
                         <View style={styles.infoTextContainer}>
-                            <Text style={styles.infoLabel}>Email</Text>
-                            <Text style={styles.infoValue}>{email}</Text>
+                            <Text style={[styles.infoLabel, { color: colors.text }]}>Email</Text>
+                            <Text style={[styles.infoValue, { color: colors.text }]}>{email}</Text>
                         </View>
                     </View>
 
-                    <View style={styles.infoCard}>
-                        <View style={styles.infoIconContainer}>
-                            <Feather name="calendar" size={18} color={organicTheme.dark} />
+                    <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={[styles.infoIconContainer, { backgroundColor: colors.iconBadge }]}>
+                            <Feather name="calendar" size={18} color={colors.text} />
                         </View>
                         <View style={styles.infoTextContainer}>
-                            <Text style={styles.infoLabel}>Member Since</Text>
-                            <Text style={styles.infoValue}>{creationDate}</Text>
+                            <Text style={[styles.infoLabel, { color: colors.text }]}>Member Since</Text>
+                            <Text style={[styles.infoValue, { color: colors.text }]}>{creationDate}</Text>
                         </View>
                     </View>
                 </View>
 
                 {/* Quick Actions Section */}
                 <View style={styles.sectionContainer}>
-                    <Text style={styles.sectionTitle}>Quick Actions</Text>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Quick Actions</Text>
                     
                     <View style={styles.actionsGrid}>
                         <OrganicCard 
                             title="Edit Profile"
-                            color={organicTheme.green}
+                            color={colors.green}
                             height={80}
                             width="48%"
                             borderRadius={20}
                             fontSize={15}
                             showArrow={false}
                             onPress={() => router.push('/editProfile')}
-                            icon={<Feather name="edit-2" size={18} color={organicTheme.dark} />}
+                            icon={<Feather name="edit-2" size={18} color={colors.text} />}
                         />
 
                         <OrganicCard 
                             title="Notifications"
-                            color={organicTheme.beige}
+                            color={colors.beige}
                             height={80}
                             width="48%"
                             borderRadius={20}
                             fontSize={15}
                             showArrow={false}
                             onPress={() => {}}
-                            icon={<Feather name="bell" size={18} color={organicTheme.dark} />}
+                            icon={<Feather name="bell" size={18} color={colors.text} />}
                         />
 
                         <OrganicCard 
                             title="Achievements"
-                            color={organicTheme.blue}
+                            color={colors.blue}
                             height={80}
                             width="48%"
                             borderRadius={20}
                             fontSize={15}
                             showArrow={false}
                             onPress={() => {}}
-                            icon={<Feather name="award" size={18} color={organicTheme.dark} />}
+                            icon={<Feather name="award" size={18} color={colors.text} />}
                         />
 
                         <OrganicCard 
                             title="Help & Support"
-                            color={organicTheme.charcoal}
-                            textColor={organicTheme.bone}
+                            color={isDark ? '#4A5568' : organicTheme.charcoal}
+                            textColor={isDark ? colors.text : organicTheme.bone}
                             height={80}
                             width="48%"
                             borderRadius={20}
                             fontSize={15}
                             showArrow={false}
                             onPress={() => {}}
-                            icon={<Feather name="help-circle" size={18} color={organicTheme.bone} />}
+                            icon={<Feather name="help-circle" size={18} color={isDark ? colors.text : organicTheme.bone} />}
                         />
                     </View>
                 </View>
