@@ -13,12 +13,13 @@ import { db } from '@/firebase/firebaseConfig';
 import { useEffect, useState, useRef } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { getInvitationDetails } from '@/components/getInvitationDetails';
-import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
+import { useTheme } from '../components/ThemeContext';
+import { scheduleNotificationIfEnabled } from '@/components/notificationSettings';
 
 interface Invitation {
   senderEmail: string;  
@@ -26,16 +27,6 @@ interface Invitation {
   status: 'pending' | 'accepted' | 'rejected';
   createdAt: number;  
 };
-
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldPlaySound: true, // 🔊 Play sound
-    shouldSetBadge: false,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
-});
-
 
 /**
  * Collaborative Pomodoro screen.
@@ -48,6 +39,7 @@ Notifications.setNotificationHandler({
  */
 export default function Pomodoro(){
     const insets = useSafeAreaInsets();
+    const { isDark, colors } = useTheme();
     const user = auth.currentUser;
     const email = user?.email;
     const lastStatus = useRef<string | null>(null);
@@ -433,7 +425,7 @@ export default function Pomodoro(){
             if (data?.status && previousStatus !== data.status && !isRestoringSession.current) {
                 // Friend stepped away (went to background)
                 if (data.status === 'paused' && data.pausedBy !== user?.email) {
-                    Notifications.scheduleNotificationAsync({
+                    scheduleNotificationIfEnabled({
                         content: {
                             title: "Friend Stepped Away",
                             body: `${data.receiverName || 'Friend'} stepped away. Session will end in 2 min.`,
@@ -445,7 +437,7 @@ export default function Pomodoro(){
                 
                 // Friend rejoined (came back from background)
                 if (previousStatus === 'paused' && data.status === 'started' && data.pausedBy !== user?.email) {
-                    Notifications.scheduleNotificationAsync({
+                    scheduleNotificationIfEnabled({
                         content: {
                             title: "Friend Returned",
                             body: `${data.receiverName || 'Friend'} has rejoined the session!`,
@@ -490,7 +482,7 @@ export default function Pomodoro(){
                     if (data.isPaused && data.pausedBy !== user?.email) {
                         // Friend paused - pause locally and notify
                         pauseTimer();
-                        await Notifications.scheduleNotificationAsync({
+                        await scheduleNotificationIfEnabled({
                             content: {
                                 title: "Session Paused",
                                 body: `${data.receiverName || 'Friend'} paused the session.`,
@@ -500,7 +492,7 @@ export default function Pomodoro(){
                     } else if (!data.isPaused && data.pausedBy === null) {
                         // Session resumed - notify if someone else resumed it
                         if (data.resumedBy && data.resumedBy !== user?.email) {
-                            await Notifications.scheduleNotificationAsync({
+                            await scheduleNotificationIfEnabled({
                                 content: {
                                     title: "Session Resumed",
                                     body: `${data.receiverName || 'Friend'} resumed the session.`,
@@ -521,7 +513,7 @@ export default function Pomodoro(){
                 }
                 
                 if (data && data.status === 'left') {
-                     await Notifications.scheduleNotificationAsync({
+                     await scheduleNotificationIfEnabled({
                         content: {
                             title: "Session Alert",
                             body: `${data.receiverName || 'Friend'} has left the session.`,
@@ -536,7 +528,7 @@ export default function Pomodoro(){
 
                 // 🛑 Handle session ended by friend (hold-to-end)
                 if (data && data.status === 'finished') {
-                    await Notifications.scheduleNotificationAsync({
+                    await scheduleNotificationIfEnabled({
                         content: {
                             title: "Session Ended",
                             body: `${data.receiverName || 'Friend'} ended the session.`,
@@ -571,7 +563,7 @@ export default function Pomodoro(){
             if (data?.status && previousStatus !== data.status && !isRestoringSession.current) {
                 // Host stepped away (went to background)
                 if (data.status === 'paused' && data.pausedBy !== user?.email) {
-                    Notifications.scheduleNotificationAsync({
+                    scheduleNotificationIfEnabled({
                         content: {
                             title: "Host Stepped Away",
                             body: `${data.senderName || 'Host'} stepped away. Session will end in 2 min.`,
@@ -583,7 +575,7 @@ export default function Pomodoro(){
                 
                 // Host rejoined (came back from background)
                 if (previousStatus === 'paused' && data.status === 'started' && data.pausedBy !== user?.email) {
-                    Notifications.scheduleNotificationAsync({
+                    scheduleNotificationIfEnabled({
                         content: {
                             title: "Host Returned",
                             body: `${data.senderName || 'Host'} has rejoined the session!`,
@@ -635,7 +627,7 @@ export default function Pomodoro(){
                     if (data.isPaused && data.pausedBy !== user?.email) {
                         // Host paused - pause locally and notify
                         pauseTimer();
-                        await Notifications.scheduleNotificationAsync({
+                        await scheduleNotificationIfEnabled({
                             content: {
                                 title: "Session Paused",
                                 body: `${data.senderName || 'Host'} paused the session.`,
@@ -645,7 +637,7 @@ export default function Pomodoro(){
                     } else if (!data.isPaused && data.pausedBy === null) {
                         // Session resumed - notify if someone else resumed it
                         if (data.resumedBy && data.resumedBy !== user?.email) {
-                            await Notifications.scheduleNotificationAsync({
+                            await scheduleNotificationIfEnabled({
                                 content: {
                                     title: "Session Resumed",
                                     body: `${data.senderName || 'Host'} resumed the session.`,
@@ -666,7 +658,7 @@ export default function Pomodoro(){
                 }
                 
                 if (data && data.status === 'left') {
-                    await Notifications.scheduleNotificationAsync({
+                    await scheduleNotificationIfEnabled({
                         content: {
                             title: "Session Alert",
                             body: `${data.senderName || 'Host'} has left the session.`,
@@ -681,7 +673,7 @@ export default function Pomodoro(){
 
                 // 🛑 Handle session ended by host (hold-to-end)
                 if (data && data.status === 'finished') {
-                    await Notifications.scheduleNotificationAsync({
+                    await scheduleNotificationIfEnabled({
                         content: {
                             title: "Session Ended",
                             body: `${data.senderName || 'Host'} ended the session.`,
@@ -923,34 +915,34 @@ const handleSyncedPause = async () => {
 
     return(
         <LinearGradient
-            colors={[organicTheme.bone, '#EAE6DA']}
+            colors={[colors.gradientStart, colors.gradientEnd]}
             style={{ flex: 1, paddingBottom: insets.bottom }}
         >
-            <StatusBar barStyle="dark-content" />
+            <StatusBar barStyle={colors.statusBar} />
             
             {/* Header Section */}
             <View style={styles.headerSection}>
-                <View style={styles.tagContainer}>
-                    <Text style={styles.tagText}>Focus Method</Text>
+                <View style={[styles.tagContainer, { borderColor: colors.tagBorder }]}>
+                    <Text style={[styles.tagText, { color: colors.text }]}>Focus Method</Text>
                 </View>
-                <Text style={styles.heroTitle}>
+                <Text style={[styles.heroTitle, { color: colors.text }]}>
                     Pomodoro 
                     <Text style={styles.heroTitleItalic}> flow.</Text>
                 </Text>
                 {hasJoined || isFriendReady ? (
                     hasJoined ? (
                         <View style={styles.sessionStatusContainer}>
-                            <MaterialIcons name="join-right" size={18} color={organicTheme.dark} />
-                            <Text style={styles.heroSubtitle}>You've joined the session with {hostName}</Text>
+                            <MaterialIcons name="join-right" size={18} color={colors.text} />
+                            <Text style={[styles.heroSubtitle, { color: colors.text }]}>You've joined the session with {hostName}</Text>
                         </View>
                     ) : (
                         <View style={styles.sessionStatusContainer}>
-                            <MaterialIcons name="join-left" size={18} color={organicTheme.dark} />
-                            <Text style={styles.heroSubtitle}>{friendName} has joined the session</Text>
+                            <MaterialIcons name="join-left" size={18} color={colors.text} />
+                            <Text style={[styles.heroSubtitle, { color: colors.text }]}>{friendName} has joined the session</Text>
                         </View>
                     )
                 ) : (
-                    <Text style={styles.heroSubtitle}>Stay focused, stay productive. Work in rhythms.</Text>
+                    <Text style={[styles.heroSubtitle, { color: colors.text }]}>Stay focused, stay productive. Work in rhythms.</Text>
                 )}
             </View>
 
@@ -958,9 +950,9 @@ const handleSyncedPause = async () => {
             {status === 'setup' && (
                 <View style={styles.contentContainer}>
                     {/* Timer Display Card */}
-                    <View style={styles.timerDisplayCard}>
+                    <View style={[styles.timerDisplayCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                         <View style={{ justifyContent: 'center', alignItems: 'center', flexDirection: 'row' }}>
-                            <Text style={styles.timerText}>{chosenLength}:00</Text>
+                            <Text style={[styles.timerText, { color: colors.text }]}>{chosenLength}:00</Text>
                             <LottieView
                                 source={require('../assets/animations/Loading sand clock.json')}
                                 autoPlay
@@ -970,16 +962,16 @@ const handleSyncedPause = async () => {
                     </View>
                      
                     {/* Info Card */}
-                    <View style={[styles.infoCard, {height: '40%'}]}>
+                    <View style={[styles.infoCard, {height: '40%', backgroundColor: colors.card, borderColor: colors.cardBorder}]}>
                         <ScrollView showsVerticalScrollIndicator={false}>
                             <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12}}>
-                                <View style={styles.iconBadge}>
-                                    <Ionicons name="information-circle" size={20} color={organicTheme.dark} />
+                                <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
+                                    <Ionicons name="information-circle" size={20} color={colors.text} />
                                 </View>
-                                <Text style={styles.cardTitle}>What is Pomodoro?</Text>
+                                <Text style={[styles.cardTitle, { color: colors.text }]}>What is Pomodoro?</Text>
                             </View>
-                            <Text style={styles.cardBodyBold}>Make it simple:</Text>
-                            <Text style={styles.cardBody}>
+                            <Text style={[styles.cardBodyBold, { color: colors.text }]}>Make it simple:</Text>
+                            <Text style={[styles.cardBody, { color: colors.text }]}>
                                 The Pomodoro Technique is a productivity method that breaks your day into 25-minute focus sessions called
                                 "Pomodoros" separated by 5-minute breaks or 50-minute with 10-minute breaks. {'\n\n'}To succeed, you must deconstruct large, intimidating projects into small, specific
                                 steps that fit into a single session, or bundle several minor tasks together into one block to avoid wasting time.
@@ -995,25 +987,25 @@ const handleSyncedPause = async () => {
                             title="25 min"
                             subtitle="5 min break"
                             onPress={() => setChosenLength(25)}
-                            color={chosenLength === 25 ? organicTheme.green : organicTheme.beige}
+                            color={chosenLength === 25 ? colors.green : colors.beige}
                             height={55}
                             width="48%"
                             borderRadius={16}
                             fontSize={14}
                             showArrow={false}
-                            icon={<Ionicons name="time" size={18} color={organicTheme.dark} />}
+                            icon={<Ionicons name="time" size={18} color={colors.text} />}
                         />
                         <OrganicCard 
                             title="50 min"
                             subtitle="10 min break"
                             onPress={() => setChosenLength(50)}
-                            color={chosenLength === 50 ? organicTheme.green : organicTheme.beige}
+                            color={chosenLength === 50 ? colors.green : colors.beige}
                             height={55}
                             width="48%"
                             borderRadius={16}
                             fontSize={14}
                             showArrow={false}
-                            icon={<Ionicons name="time" size={18} color={organicTheme.dark} />}
+                            icon={<Ionicons name="time" size={18} color={colors.text} />}
                         />
                     </View>
 
@@ -1022,23 +1014,23 @@ const handleSyncedPause = async () => {
                         <OrganicCard 
                             title="Invite Friend"
                             onPress={() => setOpen(true)}
-                            color={organicTheme.blue}
+                            color={colors.blue}
                             height={55}
                             borderRadius={20}
                             fontSize={16}
                             showArrow={false}
-                            icon={<MaterialCommunityIcons name="account-multiple-plus" size={20} color={organicTheme.dark} />}
+                            icon={<MaterialCommunityIcons name="account-multiple-plus" size={20} color={colors.text} />}
                         />
                         <OrganicCard 
                             title="Start Timer"
                             onPress={handleStartSession}
-                            color={organicTheme.charcoal}
-                            textColor={organicTheme.bone}
+                            color={isDark ? '#4A5568' : organicTheme.charcoal}
+                            textColor={isDark ? colors.text : organicTheme.bone}
                             height={55}
                             borderRadius={20}
                             fontSize={16}
                             showArrow={false}
-                            icon={<AntDesign name="hourglass" size={18} color={organicTheme.bone} />}
+                            icon={<AntDesign name="hourglass" size={18} color={isDark ? colors.text : organicTheme.bone} />}
                         />
                     </View>
                 </View>
@@ -1050,12 +1042,12 @@ const handleSyncedPause = async () => {
                     {status === 'break' ? (
                         <View style={{alignItems: 'center', justifyContent: 'center', width: '100%'}}>
                             {/* Break Timer Card */}
-                            <View style={styles.sessionTimerCard}>
-                                <View style={styles.statusBadge}>
-                                    <MaterialCommunityIcons name="coffee" size={20} color={organicTheme.dark} />
-                                    <Text style={styles.statusBadgeText}>Break Time {isPaused && '(Paused)'}</Text>
+                            <View style={[styles.sessionTimerCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                                <View style={[styles.statusBadge, { backgroundColor: colors.iconBadge }]}>
+                                    <MaterialCommunityIcons name="coffee" size={20} color={colors.text} />
+                                    <Text style={[styles.statusBadgeText, { color: colors.text }]}>Break Time {isPaused && '(Paused)'}</Text>
                                 </View>
-                                <Text style={styles.timerText}>{formattedMinutes}:{formattedSeconds}</Text>
+                                <Text style={[styles.timerText, { color: colors.text }]}>{formattedMinutes}:{formattedSeconds}</Text>
                             </View>
                             
                             {status === 'break' && points === 0 ? (
@@ -1080,7 +1072,7 @@ const handleSyncedPause = async () => {
                             
                             {/* Session Control Button */}
                             <Pressable onPress={onTap} onPressIn={onPressIn} onPressOut={onPressOut} style={{width: '100%'}}>
-                                <View style={styles.sessionControlButton}>
+                                <View style={[styles.sessionControlButton, { backgroundColor: isDark ? '#3A3F47' : organicTheme.dark }]}>
                                     <Animated.View style={[styles.holdFillBar, {width: holdFillWidth}]} />
                                     
                                     <View style={styles.sessionControlContent}>
@@ -1098,10 +1090,10 @@ const handleSyncedPause = async () => {
                     ) : (
                         <View style={{alignItems: 'center', justifyContent: 'center', width: '100%'}}>
                             {/* Session Timer Card */}
-                            <View style={styles.sessionTimerCard}>
-                                <View style={styles.statusBadgeWide}>
-                                    <MaterialCommunityIcons name="clock-check" size={18} color={organicTheme.dark} />
-                                    <Text style={styles.statusBadgeText}>
+                            <View style={[styles.sessionTimerCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                                <View style={[styles.statusBadgeWide, { backgroundColor: colors.beige }]}>
+                                    <MaterialCommunityIcons name="clock-check" size={18} color={colors.text} />
+                                    <Text style={[styles.statusBadgeText, { color: colors.text }]}>
                                         Session Until 30 Min Break: {chosenLength === 25 ? (
                                             <Text>{points}/4</Text>
                                         ) : (
@@ -1110,7 +1102,7 @@ const handleSyncedPause = async () => {
                                         {isPaused && ' (Paused)'}
                                     </Text>
                                 </View>
-                                <Text style={styles.timerText}>{formattedMinutes}:{formattedSeconds}</Text>
+                                <Text style={[styles.timerText, { color: colors.text }]}>{formattedMinutes}:{formattedSeconds}</Text>
                             </View>
                             
                             {currentAnimation && (
@@ -1124,7 +1116,7 @@ const handleSyncedPause = async () => {
                             
                             {/* Session Control Button */}
                             <Pressable onPress={onTap} onPressIn={onPressIn} onPressOut={onPressOut} style={{width: '100%'}}>
-                                <View style={styles.sessionControlButton}>
+                                <View style={[styles.sessionControlButton, { backgroundColor: isDark ? '#3A3F47' : organicTheme.dark }]}>
                                     <Animated.View style={[styles.holdFillBar, {width: holdFillWidth}]} />
                                     
                                     <View style={styles.sessionControlContent}>
@@ -1152,16 +1144,16 @@ const handleSyncedPause = async () => {
                     setOpen(!open)
                 }}
             >
-                <View style={styles.centeredView}>
-                    <View style={styles.modalView}>
-                        <Text style={styles.modalTitle}>Invite a Friend</Text>
-                        <View style={styles.inputContainer}>
+                <View style={[styles.centeredView, { backgroundColor: colors.modalOverlay }]}>
+                    <View style={[styles.modalView, { backgroundColor: isDark ? colors.gradientEnd : organicTheme.bone }]}>
+                        <Text style={[styles.modalTitle, { color: colors.text }]}>Invite a Friend</Text>
+                        <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
                             <TextInput
                                 value={receiver}
                                 onChangeText={setReceiver}
                                 placeholder='Enter Email of the Invitee'
-                                placeholderTextColor={'rgba(44, 62, 80, 0.4)'}
-                                style={styles.modalInput}
+                                placeholderTextColor={colors.placeholder}
+                                style={[styles.modalInput, { color: colors.text }]}
                             />
                         </View>
                         {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -1170,8 +1162,8 @@ const handleSyncedPause = async () => {
                             <OrganicCard 
                                 title='Cancel' 
                                 onPress={() => setOpen(false)} 
-                                color={organicTheme.beige}
-                                textColor={organicTheme.dark}
+                                color={colors.beige}
+                                textColor={colors.text}
                                 height={40}
                                 width={110}
                                 borderRadius={14}
@@ -1181,14 +1173,14 @@ const handleSyncedPause = async () => {
                             <OrganicCard 
                                 title='Invite' 
                                 onPress={handleInvite} 
-                                color={organicTheme.charcoal}
-                                textColor={organicTheme.bone}
+                                color={isDark ? '#4A5568' : organicTheme.charcoal}
+                                textColor={isDark ? colors.text : organicTheme.bone}
                                 height={40}
                                 width={110}
                                 borderRadius={14}
                                 fontSize={14}
                                 showArrow={false}
-                                icon={<MaterialCommunityIcons name="account-multiple-plus" size={18} color={organicTheme.bone} />}
+                                icon={<MaterialCommunityIcons name="account-multiple-plus" size={18} color={isDark ? colors.text : organicTheme.bone} />}
                             />
                         </View>
                     </View>
@@ -1204,9 +1196,9 @@ const handleSyncedPause = async () => {
                     setInvitationData(null);
                 }}
             >
-                <View style={styles.centeredView}>
-                    <View style={styles.modalView}>
-                        <Text style={styles.modalTitle}>
+                <View style={[styles.centeredView, { backgroundColor: colors.modalOverlay }]}>
+                    <View style={[styles.modalView, { backgroundColor: isDark ? colors.gradientEnd : organicTheme.bone }]}>
+                        <Text style={[styles.modalTitle, { color: colors.text }]}>
                             Start a session with {hostName}?
                         </Text>
                         
@@ -1214,7 +1206,7 @@ const handleSyncedPause = async () => {
                             <OrganicCard 
                                 title="Deny" 
                                 onPress={denyInvitation}
-                                color={organicTheme.beige}
+                                color={colors.beige}
                                 height={40}
                                 width={120}
                                 borderRadius={14}
@@ -1224,7 +1216,7 @@ const handleSyncedPause = async () => {
                             <OrganicCard 
                                 title="Accept" 
                                 onPress={acceptInvitation}
-                                color={organicTheme.green}
+                                color={colors.green}
                                 height={40}
                                 width={120}
                                 borderRadius={14}
