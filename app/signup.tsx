@@ -11,6 +11,7 @@ import { OrganicCard, organicTheme } from './(tabs)/main';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
+import { useTheme } from '../components/ThemeContext';
 
 /**
  * Sign-up screen.
@@ -26,6 +27,7 @@ export default function SignUp() {
   const [name, setName] = useState<string>("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const { isDark, colors } = useTheme();
 
   const [fontsLoaded] = useFonts({
     PlayfairDisplay_400Regular,
@@ -92,7 +94,7 @@ export default function SignUp() {
 
   return (
     <LinearGradient
-      colors={[organicTheme.bone, '#EAE6DA']}
+      colors={[colors.gradientStart, colors.gradientEnd]}
       style={styles.container}
     >
       <KeyboardAvoidingView
@@ -114,37 +116,37 @@ export default function SignUp() {
 
             {/* Header */}
             <View style={styles.headerSection}>
-              <Text style={styles.heroSubtitle}>
+              <Text style={[styles.heroSubtitle, { color: colors.text }]}>
                 Create an account and start cultivating your learning habits.
               </Text>
             </View>
 
             {/* Error message */}
             {error ? (
-              <View style={styles.errorContainer}>
-                <Text style={styles.errorText}>{error}</Text>
+              <View style={[styles.errorContainer, isDark && { backgroundColor: 'rgba(192, 57, 43, 0.15)', borderColor: 'rgba(192, 57, 43, 0.3)' }]}>
+                <Text style={[styles.errorText, isDark && { color: '#E74C3C' }]}>{error}</Text>
               </View>
             ) : null}
 
             {/* Input fields */}
             <View style={styles.inputSection}>
-              <View style={styles.inputContainer}>
-                <FontAwesome name="user" size={17} color={organicTheme.dark} style={styles.inputIcon} />
+              <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                <FontAwesome name="user" size={17} color={colors.text} style={styles.inputIcon} />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: colors.text }]}
                   placeholder="Full Name"
-                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  placeholderTextColor={colors.placeholder}
                   value={name}
                   onChangeText={setName}
                 />
               </View>
 
-              <View style={styles.inputContainer}>
-                <FontAwesome name="envelope" size={14} color={organicTheme.dark} style={styles.inputIcon} />
+              <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                <FontAwesome name="envelope" size={14} color={colors.text} style={styles.inputIcon} />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: colors.text }]}
                   placeholder="Email"
-                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  placeholderTextColor={colors.placeholder}
                   value={email}
                   onChangeText={setEmail}
                   keyboardType="email-address"
@@ -152,12 +154,12 @@ export default function SignUp() {
                 />
               </View>
 
-              <View style={styles.inputContainer}>
-                <FontAwesome name="lock" size={17} color={organicTheme.dark} style={styles.inputIcon} />
+              <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                <FontAwesome name="lock" size={17} color={colors.text} style={styles.inputIcon} />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: colors.text }]}
                   placeholder="Password"
-                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  placeholderTextColor={colors.placeholder}
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry={true}
@@ -168,13 +170,13 @@ export default function SignUp() {
             {/* Sign Up Button */}
             <View style={styles.buttonSection}>
               {loading ? (
-                <ActivityIndicator size="large" color={organicTheme.dark} />
+                <ActivityIndicator size="large" color={colors.text} />
               ) : (
                 <OrganicCard
                   title="Sign Up"
                   onPress={handleSignUp}
-                  color={organicTheme.charcoal}
-                  textColor={organicTheme.bone}
+                  color={isDark ? '#4A5568' : organicTheme.charcoal}
+                  textColor={isDark ? colors.text : organicTheme.bone}
                   height={50}
                   borderRadius={25}
                   fontSize={20}
