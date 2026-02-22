@@ -20,6 +20,7 @@ import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
+import { useTheme } from '../components/ThemeContext';
 
 /**
  * Active Recall workflow screen.
@@ -33,6 +34,7 @@ import { Lato_400Regular } from '@expo-google-fonts/lato';
  */
 export default function ActiveRecall(){
     const insets = useSafeAreaInsets();
+    const { isDark, colors } = useTheme();
     const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
     // Quiz configuration options exposed in setup UI.
     const questionOptions = ["10", "15", "20", "25", "30"];
@@ -564,7 +566,7 @@ const renderLegendComponent = () => {
             {pieData.map((item, index) => (
                 <View key={index} style={{ flexDirection: 'row', alignItems: 'center'}}>
                     {renderDot(item.color)}
-                    <Text style={{ color: organicTheme.dark, fontFamily: 'Lato_400Regular', fontSize: 13 }}>
+                    <Text style={{ color: colors.text, fontFamily: 'Lato_400Regular', fontSize: 13 }}>
                         {item.text}: {item.value}%
                     </Text>
                 </View>
@@ -579,20 +581,20 @@ const renderLegendComponent = () => {
     
     return(
         <LinearGradient
-            colors={[organicTheme.bone, '#EAE6DA']}
+            colors={[colors.gradientStart, colors.gradientEnd]}
             style={{ flex: 1, paddingBottom: insets.bottom }}
         >
             {/* Header */}
             {!isKeyboardVisible && (
                 <View style={styles.headerSection}>
-                    <View style={styles.tagContainer}>
-                        <Text style={styles.tagText}>Study Method</Text>
+                    <View style={[styles.tagContainer, { borderColor: colors.tagBorder }]}>
+                        <Text style={[styles.tagText, { color: colors.text }]}>Study Method</Text>
                     </View>
-                    <Text style={styles.heroTitle}>
+                    <Text style={[styles.heroTitle, { color: colors.text }]}>
                         Active
                         <Text style={styles.heroTitleItalic}> recall.</Text>
                     </Text>
-                    <Text style={styles.heroSubtitle}>
+                    <Text style={[styles.heroSubtitle, { color: colors.text }]}>
                         Test yourself, remember better.
                     </Text>
                 </View>
@@ -610,15 +612,15 @@ const renderLegendComponent = () => {
         {step === 0 && (
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
             <View style={styles.contentContainer}>
-                <View style={[styles.infoCard, { flex: 0, height: '60%' }]}>
+                <View style={[styles.infoCard, { flex: 0, height: '60%', backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                     <ScrollView showsVerticalScrollIndicator={false}>
                         <View style={{flexDirection: 'row',  alignItems: 'center', marginBottom: 12}}>
-                            <View style={styles.iconBadge}>
-                                <Ionicons name="information-circle" size={20} color={organicTheme.dark} />
+                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
+                                <Ionicons name="information-circle" size={20} color={colors.text} />
                             </View>
-                            <Text style={styles.cardTitle}>What is Active Recall</Text>
+                            <Text style={[styles.cardTitle, { color: colors.text }]}>What is Active Recall</Text>
                         </View>
-                        <Text style={styles.cardBody}>
+                        <Text style={[styles.cardBody, { color: colors.text }]}>
                             Active recall is a powerful study technique that involves deliberately retrieving information from a memory rather than passively re-reading or reviewing notes.
                             {'\n\n'}
                             It actively strengthens neural pathways, making information easier to recall in the future.
@@ -630,31 +632,31 @@ const renderLegendComponent = () => {
                     <OrganicCard
                         title={"Questions: " + numberofquestions}
                         onPress={cyclethroughquiz}
-                        color={organicTheme.green}
+                        color={colors.green}
                         height={50}
                         width="48%"
                         borderRadius={16}
                         fontSize={14}
                         showArrow={false}
-                        icon={<MaterialIcons name="quiz" size={18} color={organicTheme.dark} />}
+                        icon={<MaterialIcons name="quiz" size={18} color={colors.text} />}
                     />
                     <OrganicCard
                         title={"Diff: " + difficulty}
                         onPress={cyclethroughdifficulty}
-                        color={organicTheme.beige}
+                        color={colors.beige}
                         height={50}
                         width="48%"
                         borderRadius={16}
                         fontSize={14}
                         showArrow={false}
                         icon={difficulty === "Easy" ? (
-                            <MaterialCommunityIcons name="speedometer-slow" size={18} color={organicTheme.dark} />
+                            <MaterialCommunityIcons name="speedometer-slow" size={18} color={colors.text} />
                         ) : difficulty === "Medium" ? (
-                            <MaterialCommunityIcons name="speedometer-medium" size={18} color={organicTheme.dark} />
+                            <MaterialCommunityIcons name="speedometer-medium" size={18} color={colors.text} />
                         ) : difficulty === "Hard" ? (
-                            <MaterialCommunityIcons name="speedometer" size={18} color={organicTheme.dark} />
+                            <MaterialCommunityIcons name="speedometer" size={18} color={colors.text} />
                         ) : (
-                            <MaterialCommunityIcons name="brain" size={18} color={organicTheme.dark} />
+                            <MaterialCommunityIcons name="brain" size={18} color={colors.text} />
                         )}
                     />
                 </View>
@@ -665,12 +667,12 @@ const renderLegendComponent = () => {
                             <Text style={styles.errorText}>{error}</Text>
                         </View>
                     ) : null}
-                    <View style={styles.inputContainer}>
-                        <Octicons name="pencil" size={16} color={organicTheme.dark} style={{opacity: 0.5, marginRight: 12}} />
+                    <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                        <Octicons name="pencil" size={16} color={colors.text} style={{opacity: 0.5, marginRight: 12}} />
                         <TextInput
-                            style={styles.input}
+                            style={[styles.input, { color: colors.text }]}
                             placeholder='Enter topic (e.g. Photosynthesis)'
-                            placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                            placeholderTextColor={colors.placeholder}
                             value={prompt}
                             onChangeText={setPrompt}
                             editable={!loading}
@@ -678,19 +680,19 @@ const renderLegendComponent = () => {
                     </View>
 
                     {loading ? (
-                        <ActivityIndicator size='large' color={organicTheme.dark}/>
+                        <ActivityIndicator size='large' color={colors.text}/>
                     ) : (
                         <View style={{width: '90%'}}>
                             <OrganicCard
                                 title="Generate Topic"
                                 onPress={handleGenerate}
-                                color={organicTheme.charcoal}
-                                textColor={organicTheme.bone}
+                                color={isDark ? '#4A5568' : organicTheme.charcoal}
+                                textColor={isDark ? colors.text : organicTheme.bone}
                                 height={50}
                                 borderRadius={20}
                                 fontSize={17}
                                 showArrow={false}
-                                icon={<Ionicons name="sparkles" size={18} color={organicTheme.bone} />}
+                                icon={<Ionicons name="sparkles" size={18} color={isDark ? colors.text : organicTheme.bone} />}
                             />
                         </View>
                     )}
@@ -706,16 +708,16 @@ const renderLegendComponent = () => {
 
         {step === 1 && (
             <View style={styles.contentContainer}>
-                <Text style={styles.pageTitle}>Topic Summary</Text>
-                <View style={[styles.infoCard, { flex: 0, height: '65%'}]}>
+                <Text style={[styles.pageTitle, { color: colors.text }]}>Topic Summary</Text>
+                <View style={[styles.infoCard, { flex: 0, height: '65%', backgroundColor: colors.card, borderColor: colors.cardBorder}]}>
                     <ScrollView contentContainerStyle={{paddingBottom: 20}} showsVerticalScrollIndicator={false}>
                         <View style={{flexDirection: 'row', gap: 10, marginBottom: 12, alignItems: 'center'}}>
-                            <View style={styles.iconBadge}>
-                                <MaterialCommunityIcons name="file-document" size={18} color={organicTheme.dark} />
+                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
+                                <MaterialCommunityIcons name="file-document" size={18} color={colors.text} />
                             </View>
-                            <Text style={styles.cardTitle}>Study This Topic Summary</Text>
+                            <Text style={[styles.cardTitle, { color: colors.text }]}>Study This Topic Summary</Text>
                         </View>
-                        <Text style={[styles.cardBody, {fontSize: 17, lineHeight: 26}]}>
+                        <Text style={[styles.cardBody, {fontSize: 17, lineHeight: 26, color: colors.text}]}>
                             {summaryText}
                         </Text>
                     </ScrollView>
@@ -724,24 +726,24 @@ const renderLegendComponent = () => {
                     <OrganicCard
                         title="Restart"
                         onPress={handlerestart}
-                        color={organicTheme.beige}
+                        color={colors.beige}
                         height={50}
                         width="48%"
                         borderRadius={16}
                         fontSize={15}
                         showArrow={false}
-                        icon={<FontAwesome name="repeat" size={16} color={organicTheme.dark} />}
+                        icon={<FontAwesome name="repeat" size={16} color={colors.text} />}
                     />
                     <OrganicCard
                         title="Take Quiz"
                         onPress={handlenext}
-                        color={organicTheme.green}
+                        color={colors.green}
                         height={50}
                         width="48%"
                         borderRadius={16}
                         fontSize={15}
                         showArrow={false}
-                        icon={<MaterialIcons name="quiz" size={18} color={organicTheme.dark} />}
+                        icon={<MaterialIcons name="quiz" size={18} color={colors.text} />}
                     />
                 </View>
 
@@ -754,16 +756,16 @@ const renderLegendComponent = () => {
     <View style={{ flex: 1, width: '100%', alignItems: 'center' }}>
         <View style={{ flex: 1, alignItems: 'center', width: '100%', justifyContent: 'flex-start', gap: 18, marginTop: 20 }}>
             <View style={{ width: '85%', alignItems: 'center', gap: 10 }}>
-                <View style={styles.progressContainer}>
+                <View style={[styles.progressContainer, { backgroundColor: colors.progressBg }]}>
                     <View style={[styles.progressBar, { width: `${((currentQuestionIndex + 1) / questions.length) * 100}%` }]} />
                 </View>
-                <Text style={styles.progressText}>
+                <Text style={[styles.progressText, { color: colors.text }]}>
                     Question {currentQuestionIndex + 1} of {questions.length}
                 </Text>
             </View>
 
-            <View style={[styles.infoCard, { flex: 0, minHeight: 180, justifyContent: 'center' }]}>
-                <Text style={{ fontSize: 16, fontFamily: 'Lato_400Regular', color: organicTheme.dark, lineHeight: 24 }}>
+            <View style={[styles.infoCard, { flex: 0, minHeight: 180, justifyContent: 'center', backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                <Text style={{ fontSize: 16, fontFamily: 'Lato_400Regular', color: colors.text, lineHeight: 24 }}>
                     {questions[currentQuestionIndex]}
                 </Text> 
             </View>
@@ -773,14 +775,14 @@ const renderLegendComponent = () => {
                 </View>
             ) : null}
 
-            <View style={styles.inputContainer}>
-                <SimpleLineIcons name="pencil" size={14} color={organicTheme.dark} style={{opacity: 0.5, marginRight: 12}} />
+            <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                <SimpleLineIcons name="pencil" size={14} color={colors.text} style={{opacity: 0.5, marginRight: 12}} />
                 <TextInput 
                     value={answer} 
                     onChangeText={setAnswer} 
-                    style={styles.input} 
+                    style={[styles.input, { color: colors.text }]} 
                     placeholder='Type your answer here...' 
-                    placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                    placeholderTextColor={colors.placeholder}
                 />
             </View>
         </View>
@@ -788,13 +790,13 @@ const renderLegendComponent = () => {
             <OrganicCard
                 title="Submit Answer"
                 onPress={handlequestion}
-                color={organicTheme.charcoal}
-                textColor={organicTheme.bone}
+                color={isDark ? '#4A5568' : organicTheme.charcoal}
+                textColor={isDark ? colors.text : organicTheme.bone}
                 height={50}
                 borderRadius={20}
                 fontSize={17}
                 showArrow={false}
-                icon={<Ionicons name="checkmark-circle-outline" size={20} color={organicTheme.bone} />}
+                icon={<Ionicons name="checkmark-circle-outline" size={20} color={isDark ? colors.text : organicTheme.bone} />}
             />
         </View>
     </View>
@@ -804,31 +806,31 @@ const renderLegendComponent = () => {
 
 {step === 3 && (
         <View style={[styles.contentContainer, {justifyContent: 'flex-start'}]}>
-            <Text style={styles.pageTitle}>Explanation Exam</Text>
-            <View style={[styles.infoCard, {flex: 0, height: '55%'}]}>
+            <Text style={[styles.pageTitle, { color: colors.text }]}>Explanation Exam</Text>
+            <View style={[styles.infoCard, {flex: 0, height: '55%', backgroundColor: colors.card, borderColor: colors.cardBorder}]}>
                 <ScrollView showsVerticalScrollIndicator={false}>
                     <View style={{gap: 15}}>
                         <View style={{flexDirection: 'row', gap: 10, alignItems: 'center'}}>
-                            <View style={styles.iconBadge}>
-                                <MaterialCommunityIcons name="account-voice" size={20} color={organicTheme.dark} />
+                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
+                                <MaterialCommunityIcons name="account-voice" size={20} color={colors.text} />
                             </View>
-                            <Text style={styles.cardTitle}>Speak Your Mind</Text>
+                            <Text style={[styles.cardTitle, { color: colors.text }]}>Speak Your Mind</Text>
                         </View>
-                        <Text style={styles.cardBody}>
+                        <Text style={[styles.cardBody, { color: colors.text }]}>
                             Explain <Text style={{textDecorationLine: 'underline', fontFamily: 'PlayfairDisplay_400Regular_Italic'}}>{prompt}</Text> out loud in your own words.
                         </Text>
                         
                         {weaknessesToUseForExplaining.length > 0 && (
-                            <View style={styles.focusCard}>
-                                <FontAwesome6 name="circle-exclamation" size={18} color={organicTheme.dark} />
-                                <Text style={[styles.cardBody, {fontSize: 15, flex: 1}]}>
+                            <View style={[styles.focusCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.5)' }]}>
+                                <FontAwesome6 name="circle-exclamation" size={18} color={colors.text} />
+                                <Text style={[styles.cardBody, {fontSize: 15, flex: 1, color: colors.text}]}>
                                     Focus specifically on: {'\n\n'}{weaknessesToUseForExplaining.join(' & ')}
                                 </Text>
                             </View>
                         )}
-                        <View style={styles.focusCard}>
-                            <Ionicons name="information-circle-outline" size={20} color={organicTheme.dark} />
-                            <Text style={[styles.cardBody, {fontSize: 14, fontStyle: 'italic', flex: 1, opacity: 0.7}]}>
+                        <View style={[styles.focusCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.5)' }]}>
+                            <Ionicons name="information-circle-outline" size={20} color={colors.text} />
+                            <Text style={[styles.cardBody, {fontSize: 14, fontStyle: 'italic', flex: 1, opacity: 0.7, color: colors.text}]}>
                                 An AI will analyze your explanation for clarity and accuracy. Try to speak for at least 1 minute.
                             </Text>
                         </View>
@@ -839,8 +841,8 @@ const renderLegendComponent = () => {
                 <OrganicCard
                     title="Start Recording"
                     onPress={startrecordingstep}
-                    color={organicTheme.charcoal}
-                    textColor={organicTheme.bone}
+                    color={isDark ? '#4A5568' : organicTheme.charcoal}
+                    textColor={isDark ? colors.text : organicTheme.bone}
                     height={50}
                     borderRadius={20}
                     fontSize={17}
@@ -853,14 +855,14 @@ const renderLegendComponent = () => {
 
     {step === 4 && (
         <View style={[styles.contentContainer, {justifyContent: 'flex-start'}]}>
-            <View style={[styles.infoCard, {flex: 0, height: '50%', alignItems: 'center', justifyContent: 'center'}]}>
+            <View style={[styles.infoCard, {flex: 0, height: '50%', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderColor: colors.cardBorder}]}>
                 <View style={styles.timerContainer}>
-                    <View style={{backgroundColor: 'rgba(255,255,255,0.5)', borderRadius: 50, padding: 20}}>
+                    <View style={{backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.5)', borderRadius: 50, padding: 20}}>
                         <FontAwesome name="microphone" size={45} color="#E74C3C" />
                     </View>
-                    <Text style={styles.timerLabel}>Recording...</Text>
-                    <Text style={styles.timerText}>{secondsLeft}</Text>
-                    <Text style={{fontSize: 16, fontFamily: 'Lato_400Regular', color: organicTheme.dark, opacity: 0.6}}>Seconds left</Text>
+                    <Text style={[styles.timerLabel, { color: colors.text }]}>Recording...</Text>
+                    <Text style={[styles.timerText, { color: colors.text }]}>{secondsLeft}</Text>
+                    <Text style={{fontSize: 16, fontFamily: 'Lato_400Regular', color: colors.text, opacity: 0.6}}>Seconds left</Text>
                 </View>
             </View>
             
@@ -868,14 +870,14 @@ const renderLegendComponent = () => {
             <View style={{ marginTop: 30 }}>
                 {pressed ? (
                     <View style={{alignItems: 'center', gap: 10}}>
-                        <ActivityIndicator size="large" color={organicTheme.dark} />
-                        <Text style={[styles.progressText, {fontSize: 18, fontFamily: 'PlayfairDisplay_400Regular_Italic'}]}>Evaluating Your Score</Text>
+                        <ActivityIndicator size="large" color={colors.text} />
+                        <Text style={[styles.progressText, {fontSize: 18, fontFamily: 'PlayfairDisplay_400Regular_Italic', color: colors.text}]}>Evaluating Your Score</Text>
                     </View>
                 ) : (
                     <View style={{ flexDirection: 'row', gap: 15 }}>
-                        <Animated.Text style={[styles.pulsingDot, { transform: [{ translateY: dot1 }] }]}>•</Animated.Text>
-                        <Animated.Text style={[styles.pulsingDot, { transform: [{ translateY: dot2 }] }]}>•</Animated.Text>
-                        <Animated.Text style={[styles.pulsingDot, { transform: [{ translateY: dot3 }] }]}>•</Animated.Text>
+                        <Animated.Text style={[styles.pulsingDot, { color: colors.charcoal, transform: [{ translateY: dot1 }] }]}>•</Animated.Text>
+                        <Animated.Text style={[styles.pulsingDot, { color: colors.charcoal, transform: [{ translateY: dot2 }] }]}>•</Animated.Text>
+                        <Animated.Text style={[styles.pulsingDot, { color: colors.charcoal, transform: [{ translateY: dot3 }] }]}>•</Animated.Text>
                     </View>
                 )}
             </View>
@@ -884,8 +886,8 @@ const renderLegendComponent = () => {
                 <OrganicCard
                     title="Stop & Evaluate"
                     onPress={stopRecordingstep}
-                    color={organicTheme.charcoal}
-                    textColor={organicTheme.bone}
+                    color={isDark ? '#4A5568' : organicTheme.charcoal}
+                    textColor={isDark ? colors.text : organicTheme.bone}
                     height={50}
                     borderRadius={20}
                     fontSize={17}
@@ -902,10 +904,10 @@ const renderLegendComponent = () => {
     {step === 5 && (
     <ScrollView contentContainerStyle={{alignItems:'center', paddingBottom: 30, gap: 16, paddingTop: 10}} showsVerticalScrollIndicator={false}>
 
-        <Text style={styles.pageTitle}>Your Results</Text>
+        <Text style={[styles.pageTitle, { color: colors.text }]}>Your Results</Text>
         
 
-        <View style={[styles.infoCard, { flex: 0, alignItems: 'center', paddingVertical: 20 }]}>
+        <View style={[styles.infoCard, { flex: 0, alignItems: 'center', paddingVertical: 20, backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
             <PieChart
                 data={pieData}
                 donut
@@ -913,16 +915,16 @@ const renderLegendComponent = () => {
                 sectionAutoFocus
                 radius={100}
                 innerRadius={65}
-                innerCircleColor={organicTheme.bone}
-                innerCircleBorderColor={organicTheme.dark}
+                innerCircleColor={isDark ? colors.gradientEnd : organicTheme.bone}
+                innerCircleBorderColor={colors.text}
                 innerCircleBorderWidth={0.5}
                 centerLabelComponent={() => {
                     return (
                         <View style={{justifyContent: 'center', alignItems: 'center'}}>
-                            <Text style={{fontSize: 32, fontFamily: 'PlayfairDisplay_400Regular', color: organicTheme.dark}}>
+                            <Text style={{fontSize: 32, fontFamily: 'PlayfairDisplay_400Regular', color: colors.text}}>
                                 {Math.round(overallScore)}%
                             </Text>
-                            <Text style={{fontSize: 12, color: organicTheme.dark, fontFamily: 'Lato_400Regular'}}>Overall</Text>
+                            <Text style={{fontSize: 12, color: colors.text, fontFamily: 'Lato_400Regular'}}>Overall</Text>
                         </View>
                     );
                 }}
@@ -932,23 +934,23 @@ const renderLegendComponent = () => {
             
 
 
-        <View style={[styles.infoCard, { flex: 0, minHeight: 180 }]}>
+        <View style={[styles.infoCard, { flex: 0, minHeight: 180, backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
             <ScrollView showsVerticalScrollIndicator={false}>
                 <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12}}>
-                    <View style={styles.iconBadge}>
-                        <Ionicons name="bulb" size={18} color={organicTheme.dark} />
+                    <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
+                        <Ionicons name="bulb" size={18} color={colors.text} />
                     </View>
-                    <Text style={styles.cardTitle}>Areas to Improve</Text>
+                    <Text style={[styles.cardTitle, { color: colors.text }]}>Areas to Improve</Text>
                 </View>
-                <Text style={styles.coachText}>
+                <Text style={[styles.coachText, { color: colors.text }]}>
                     {finalScores.toImprove || "Great job! No specific areas to improve detected."}
                 </Text>
 
                 {finalScores.weaknesses && finalScores.weaknesses.length > 0 && (
                     <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 15}}>
                         {finalScores.weaknesses.map((weakness, index) => (
-                            <View key={index} style={styles.weaknessTag}>
-                                <Text style={styles.weaknessText}>{weakness}</Text>
+                            <View key={index} style={[styles.weaknessTag, { backgroundColor: isDark ? 'rgba(46,74,62,0.5)' : 'rgba(212, 226, 212, 0.5)', borderColor: colors.tagBorder }]}>
+                                <Text style={[styles.weaknessText, { color: colors.text }]}>{weakness}</Text>
                             </View>
                         ))}
                     </View>
@@ -956,7 +958,7 @@ const renderLegendComponent = () => {
             </ScrollView>
 
             {answerlist.length === 0 && (
-                <Text style={{fontFamily: 'Lato_400Regular', color: organicTheme.dark, opacity: 0.5}}>No data yet</Text>
+                <Text style={{fontFamily: 'Lato_400Regular', color: colors.text, opacity: 0.5}}>No data yet</Text>
             )}
         </View>
 
@@ -964,13 +966,13 @@ const renderLegendComponent = () => {
             <OrganicCard
                 title="Finish Session"
                 onPress={handlerestart}
-                color={organicTheme.charcoal}
-                textColor={organicTheme.bone}
+                color={isDark ? '#4A5568' : organicTheme.charcoal}
+                textColor={isDark ? colors.text : organicTheme.bone}
                 height={50}
                 borderRadius={20}
                 fontSize={17}
                 showArrow={false}
-                icon={<Ionicons name="home" size={18} color={organicTheme.bone} />}
+                icon={<Ionicons name="home" size={18} color={isDark ? colors.text : organicTheme.bone} />}
             />
         </View>
     </ScrollView>
