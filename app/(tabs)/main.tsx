@@ -8,6 +8,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { MaterialCommunityIcons, AntDesign, MaterialIcons, Feather } from '@expo/vector-icons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
+import { useTheme } from '../../components/ThemeContext';
 
 
 // --- 1. NEW ORGANIC PALETTE ---
@@ -60,7 +61,9 @@ const darkenColor = (hex: string, amount: number = 0.15): string => {
 
 const DEPTH = 3.5;
 
-export const OrganicCard = ({ title, subtitle, icon, color, textColor = organicTheme.dark, onPress, height, width, paddingVertical, paddingHorizontal, borderRadius, fontSize, showArrow = true }: OrganicCardProps) => {
+export const OrganicCard = ({ title, subtitle, icon, color, textColor, onPress, height, width, paddingVertical, paddingHorizontal, borderRadius, fontSize, showArrow = true }: OrganicCardProps) => {
+  const { colors: themeColors } = useTheme();
+  const resolvedTextColor = textColor ?? themeColors.text;
   const resolvedRadius = borderRadius ?? 40;
   const shadowColor = darkenColor(color, 0.15);
 
@@ -108,8 +111,8 @@ export const OrganicCard = ({ title, subtitle, icon, color, textColor = organicT
           {!showArrow && icon ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
               {icon}
-              <Text style={[styles.cardTitle, { color: textColor, ...(fontSize !== undefined && { fontSize }) }]}>{title}</Text>
-              {subtitle ? <Text style={[styles.cardSubtitle, { color: textColor }]}>{subtitle}</Text> : null}
+              <Text style={[styles.cardTitle, { color: resolvedTextColor, ...(fontSize !== undefined && { fontSize }) }]}>{title}</Text>
+              {subtitle ? <Text style={[styles.cardSubtitle, { color: resolvedTextColor }]}>{subtitle}</Text> : null}
             </View>
           ) : (
             <>
@@ -121,12 +124,12 @@ export const OrganicCard = ({ title, subtitle, icon, color, textColor = organicT
                       {icon}
                     </View>
                   ) : <View />}
-                  {showArrow && <Feather name="arrow-up-right" size={20} color={textColor} style={{ opacity: 0.6 }} />}
+                  {showArrow && <Feather name="arrow-up-right" size={20} color={resolvedTextColor} style={{ opacity: 0.6 }} />}
                 </View>
               )}
               <View>
-                <Text style={[styles.cardTitle, { color: textColor, ...(fontSize !== undefined && { fontSize }) }]}>{title}</Text>
-                {subtitle ? <Text style={[styles.cardSubtitle, { color: textColor }]}>{subtitle}</Text> : null}
+                <Text style={[styles.cardTitle, { color: resolvedTextColor, ...(fontSize !== undefined && { fontSize }) }]}>{title}</Text>
+                {subtitle ? <Text style={[styles.cardSubtitle, { color: resolvedTextColor }]}>{subtitle}</Text> : null}
               </View>
             </>
           )}
@@ -152,6 +155,7 @@ export const OrganicCard = ({ title, subtitle, icon, color, textColor = organicT
 export default function Main() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { isDark, colors } = useTheme();
 
   // Load typography used across this screen.
   const [fontsLoaded] = useFonts({
@@ -178,10 +182,10 @@ export default function Main() {
 
     return (
             <LinearGradient
-                colors={[organicTheme.bone, '#EAE6DA']}
+                colors={[colors.gradientStart, colors.gradientEnd]}
                 style={styles.container}>
 
-                  <StatusBar barStyle="dark-content" />
+                  <StatusBar barStyle={colors.statusBar} />
 
                   <View style={styles.scrollContent}
                   >
@@ -189,24 +193,24 @@ export default function Main() {
                   <View style={styles.headerSection}>
         
                   
-            <View style={styles.tagContainer}>
+            <View style={[styles.tagContainer, { borderColor: colors.tagBorder }]}>
               {/* Display different welcome messages based on user state */}
               {user ? (
                 // Check if this is user's first login
                 creationTime === lastSigninTime ? (
                   <View style={{flexDirection: 'row'}}>
-                    <Text style={styles.tagText}>Welcome to Focus Space</Text>
-                    <Text style={[styles.tagText, {textDecorationLine: 'underline'}]}> {user}</Text>
+                    <Text style={[styles.tagText, { color: colors.text }]}>Welcome to Focus Space</Text>
+                    <Text style={[styles.tagText, { color: colors.text, textDecorationLine: 'underline'}]}> {user}</Text>
                   </View>
                   
                 ) : (
                   <View style={{flexDirection: 'row'}}>
-                    <Text style={styles.tagText}>Welcome Back</Text>
-                    <Text style={[styles.tagText, {textDecorationLine: 'underline'}]}> {user}</Text>
+                    <Text style={[styles.tagText, { color: colors.text }]}>Welcome Back</Text>
+                    <Text style={[styles.tagText, { color: colors.text, textDecorationLine: 'underline'}]}> {user}</Text>
                   </View>
                 )
               ) : (
-                <Text style={styles.tagText}>Welcome Back</Text>
+                <Text style={[styles.tagText, { color: colors.text }]}>Welcome Back</Text>
               )}
 
               
@@ -214,11 +218,11 @@ export default function Main() {
             </View>
 
             <View style={{justifyContent: 'center', }}>
-            <Text style={styles.heroTitle}>
+            <Text style={[styles.heroTitle, { color: colors.text }]}>
                 Unlock your{'\n'}
                  <Text style={styles.heroTitleItalic}>mind's potential.</Text>
             </Text>
-            <Text style={styles.heroSubtitle}>
+            <Text style={[styles.heroSubtitle, { color: colors.text }]}>
                 Transform the way you learn by working with your mind, not against it. Discover a space built for deep concentration and effortless skill mastery.
             </Text>
         </View>
@@ -227,45 +231,47 @@ export default function Main() {
             
             {/* Study method buttons container */}
             <View style={styles.gridContainer}>
-              <Text style={styles.sectionTitle}>Methods</Text>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Methods</Text>
               
             <OrganicCard 
             title="Active Recall"
             subtitle="Strengthen memory through active retrieval."
-            color={organicTheme.green}
+            color={colors.green}
             height={120}
             onPress={() => router.push('/activeRecall')}
-            icon={<MaterialCommunityIcons name="brain" size={25} color={organicTheme.dark} />}
+            textColor={colors.text}
+            icon={<MaterialCommunityIcons name="brain" size={25} color={colors.text} />}
           />
 
           {/* Card 2: Pomodoro (Beige) */}
           <OrganicCard 
             title="Pomodoro Flow"
             subtitle="Balanced cycles of focus and rest."
-            color={organicTheme.beige}
+            color={colors.beige}
             height={120}
             onPress={() => router.push('/pomodoro')}
-            icon={<AntDesign name="hourglass" size={20} color={organicTheme.dark} />}
+            textColor={colors.text}
+            icon={<AntDesign name="hourglass" size={20} color={colors.text} />}
           />
 
-          {/* Row for smaller cards if you want variety, or stack them all */}
           {/* Card 3: Spaced Repetition (Soft Blue) */}
           <OrganicCard 
             title="Spaced Repetition (Coming Soon)"
             subtitle="The science of long-term retention.."
-            color={organicTheme.blue}
+            color={colors.blue}
             height={120}
-            icon={<MaterialIcons name="repeat" size={20} color={organicTheme.dark} />}
+            textColor={colors.text}
+            icon={<MaterialIcons name="repeat" size={20} color={colors.text} />}
           />
 
            {/* Card 4: Deep Work (Charcoal - Dark Mode Card) */}
            <OrganicCard 
             title="Deep Work (Coming Soon)"
             subtitle="Pure concentration for demanding tasks."
-            color={organicTheme.charcoal}
+            color={isDark ? '#4A5568' : organicTheme.charcoal}
             height={120}
-            textColor={organicTheme.bone} // Light text for dark card
-            icon={<MaterialIcons name="waves" size={20} color={organicTheme.bone} />}
+            textColor={isDark ? colors.text : organicTheme.bone}
+            icon={<MaterialIcons name="waves" size={20} color={isDark ? colors.text : organicTheme.bone} />}
           />
             </View>
             </View>
