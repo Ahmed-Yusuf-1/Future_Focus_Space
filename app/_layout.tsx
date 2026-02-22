@@ -20,6 +20,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 // Splash screen control for smooth app loading
 import * as SplashScreen from 'expo-splash-screen';
+import { Asset } from 'expo-asset';
 // React hooks
 import { useEffect, useState, useCallback } from 'react';
 // Firebase authentication instance
@@ -31,8 +32,11 @@ import LottieView from 'lottie-react-native';
 import {View} from 'react-native';
 // Custom hook for handling push notifications
 import { usePushNotifications } from '@/components/usePushNotifications';
+import { useInactivityReengagement } from '@/components/useInactivityReengagement';
 // Global hamburger menu component
 import HamburgerMenu from '@/components/HamburgerMenu';
+// Dark mode theme provider
+import { ThemeProvider } from '@/components/ThemeContext';
 
 // Prevent the splash screen from auto-hiding until we're ready
 SplashScreen.preventAutoHideAsync();
@@ -51,6 +55,7 @@ export default function Layout(){
   const [user, setUser] = useState<User | null>(null);
   // Tracks whether Firebase auth has finished initializing
   const [authInitialized, setAuthInitialized] = useState(false);
+  const [assetsLoaded, setAssetsLoaded] = useState(false);
   // Ensures minimum loading animation display time for better UX
   const [minLoadingComplete, setMinLoadingComplete] = useState(false);
   
@@ -73,9 +78,45 @@ export default function Layout(){
     return () => clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    const preloadAssets = async () => {
+      try {
+        await Asset.loadAsync([
+          require('../assets/animations/Splash animations/hour glass.json'),
+          require('../assets/animations/Loading sand clock.json'),
+          require('../assets/animations/Business team.json'),
+          require('../assets/animations/Education.json'),
+          require('../assets/animations/Coworkers make break.json'),
+          require('../assets/animations/Learning.json'),
+          require('../assets/animations/STudy3.json'),
+          require('../assets/animations/Study.json'),
+          require('../assets/animations/Teaching study Two girls with books and a skateboard..json'),
+          require('../assets/animations/break animations/break.json'),
+          require('../assets/animations/break animations/Home.json'),
+          require('../assets/animations/break animations/relax (1).json'),
+          require('../assets/animations/break animations/Relax (2).json'),
+          require('../assets/animations/break animations/Relax.json'),
+          require('../assets/animations/break animations/walk.json'),
+          require('../assets/animations/Tree.json'),
+          require('../assets/images/icon.png'),
+          require('../assets/images/splash-icon.png'),
+          require('../assets/sounds/session time.mp3'),
+          require('../assets/sounds/break time.mp3'),
+          require('../assets/sounds/long break time.wav'),
+        ]);
+      } catch {
+      } finally {
+        setAssetsLoaded(true);
+      }
+    };
+
+    preloadAssets();
+  }, []);
+
   // Initialize push notifications for the current user
   // This hook handles token registration and notification listeners
   usePushNotifications(user);
+  useInactivityReengagement(user, segments.join('/'));
 
   /**
    * Authentication State Listener Effect
@@ -100,11 +141,13 @@ export default function Layout(){
    * Hides the native splash screen once fonts are loaded (or if there's an error)
    * This prevents showing unstyled text before custom fonts are ready
    */
+  const appBootReady = (!!loaded || !!error) && authInitialized && minLoadingComplete && assetsLoaded;
+
   useEffect(() => {
-    if (loaded || error){
+    if (appBootReady) {
       SplashScreen.hideAsync();
     }
-  }, [loaded, error]);
+  }, [appBootReady]);
 
   /**
    * Navigation Guard Effect
@@ -119,7 +162,7 @@ export default function Layout(){
     // - Auth must be initialized to know user state
     // - Minimum loading time must pass for smooth UX
     // - Navigation must be ready to accept route changes
-    if (!loaded || !authInitialized || !minLoadingComplete || !navigationState?.key) return;
+    if (!appBootReady || !navigationState?.key) return;
 
     // Check if user is currently on an authentication page (signin or signup)
     const inAuthGroup = segments[0] === 'signin' || segments[0] === 'signup';
@@ -144,11 +187,11 @@ export default function Layout(){
         router.replace('/signin');        // Not authenticated -> go to sign in
       }
     }
-  }, [user, authInitialized, loaded, segments, navigationState?.key, minLoadingComplete]);
+  }, [user, appBootReady, segments, navigationState?.key]);
 
   // Determine if the app is still in a loading state
   // True if: fonts not loaded OR auth not initialized OR minimum display time not met
-  const isLoading = !loaded || !authInitialized || !minLoadingComplete;
+  const isLoading = !appBootReady;
 
   /**
    * Loading State UI
@@ -191,6 +234,7 @@ export default function Layout(){
     currentSegment === 'signup';
 
   return (
+  <ThemeProvider>
   <SafeAreaProvider>
     {/* Stack Navigator - manages screen transitions and navigation history */}
     <Stack>
@@ -211,7 +255,8 @@ export default function Layout(){
     {/* Hamburger menu overlay — only on authenticated screens */}
     {!isAuthScreen && user && <HamburgerMenu />}
     {/* Status bar with dark text for light backgrounds */}
-    <StatusBar style="dark" />
+    <StatusBar style="auto" />
   </SafeAreaProvider>
+  </ThemeProvider>
   );
 }
