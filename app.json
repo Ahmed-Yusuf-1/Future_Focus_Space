@@ -43,6 +43,14 @@
       "expo-web-browser",
       "expo-font",
       [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/long break time.wav"
+          ]
+        }
+      ],
+      [
         "expo-audio",
         {
           "microphonePermission": "Allow Focus Space to access your microphone."
