@@ -28,6 +28,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 // Custom Google Fonts for elegant typography
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
+import { useTheme } from '../../components/ThemeContext';
 
 /**
  * Main Calendar component that renders the study calendar page.
@@ -36,6 +37,7 @@ import { Lato_400Regular } from '@expo-google-fonts/lato';
 export default function Calendar() {
     // Get safe area insets for proper padding on devices with notches
     const insets = useSafeAreaInsets();
+    const { isDark, colors } = useTheme();
     
     // ============================================
     // STATE MANAGEMENT
@@ -158,12 +160,13 @@ export default function Calendar() {
                     {/* Day number with conditional styling for today/selected */}
                     <View style={[
                         styles.dayNumber,
-                        today && styles.todayHighlight,     // Green highlight for today
-                        selected && styles.selectedDay      // Dark highlight for selection
+                        today && [styles.todayHighlight, { backgroundColor: colors.green, borderColor: colors.charcoal }],
+                        selected && [styles.selectedDay, { backgroundColor: colors.charcoal }]
                     ]}>
                         <Text style={[
                             styles.dayText,
-                            (today || selected) && styles.highlightedText  // Light text on highlighted days
+                            { color: colors.text },
+                            (today || selected) && [styles.highlightedText, { color: isDark ? '#1A1D21' : organicTheme.bone }]
                         ]}>
                             {day}
                         </Text>
@@ -171,7 +174,7 @@ export default function Calendar() {
                     {/* Activity indicator dots - shows days with study sessions */}
                     {/* TODO: Replace hardcoded dates with actual session data */}
                     {(day === 5 || day === 12 || day === 18 || day === 25) && (
-                        <View style={styles.activityDot} />
+                        <View style={[styles.activityDot, { backgroundColor: colors.charcoal }]} />
                     )}
                 </TouchableOpacity>
             );
@@ -206,10 +209,10 @@ export default function Calendar() {
 
     return (
         <LinearGradient
-            colors={[organicTheme.bone, '#EAE6DA']}
+            colors={[colors.gradientStart, colors.gradientEnd]}
             style={styles.container}
         >
-            <StatusBar barStyle="dark-content" />
+            <StatusBar barStyle={colors.statusBar} />
             <ScrollView 
                 style={styles.scrollView}
                 showsVerticalScrollIndicator={false}
@@ -217,31 +220,31 @@ export default function Calendar() {
             >
                 {/* Header Section */}
                 <View style={[styles.headerSection, { paddingTop: insets.top + 20 }]}>
-                    <View style={styles.tagContainer}>
-                        <Text style={styles.tagText}>Your Schedule</Text>
+                    <View style={[styles.tagContainer, { borderColor: colors.tagBorder }]}>
+                        <Text style={[styles.tagText, { color: colors.text }]}>Your Schedule</Text>
                     </View>
-                    <Text style={styles.heroTitle}>
+                    <Text style={[styles.heroTitle, { color: colors.text }]}>
                         Study
                         <Text style={styles.heroTitleItalic}> Calendar</Text>
                     </Text>
-                    <Text style={styles.heroSubtitle}>
+                    <Text style={[styles.heroSubtitle, { color: colors.text }]}>
                         Track your study sessions and maintain consistent learning habits.
                     </Text>
                 </View>
 
                 {/* Calendar Card */}
                 <View style={styles.calendarContainer}>
-                    <View style={styles.calendarCard}>
+                    <View style={[styles.calendarCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                         {/* Month Navigation */}
                         <View style={styles.monthHeader}>
-                            <TouchableOpacity onPress={previousMonth} style={styles.navButton}>
-                                <AntDesign name="left" size={20} color={organicTheme.dark} />
+                            <TouchableOpacity onPress={previousMonth} style={[styles.navButton, { backgroundColor: colors.iconBadge }]}>
+                                <AntDesign name="left" size={20} color={colors.text} />
                             </TouchableOpacity>
-                            <Text style={styles.monthText}>
+                            <Text style={[styles.monthText, { color: colors.text }]}>
                                 {monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}
                             </Text>
-                            <TouchableOpacity onPress={nextMonth} style={styles.navButton}>
-                                <AntDesign name="right" size={20} color={organicTheme.dark} />
+                            <TouchableOpacity onPress={nextMonth} style={[styles.navButton, { backgroundColor: colors.iconBadge }]}>
+                                <AntDesign name="right" size={20} color={colors.text} />
                             </TouchableOpacity>
                         </View>
 
@@ -249,7 +252,7 @@ export default function Calendar() {
                         <View style={styles.dayNamesRow}>
                             {dayNames.map((name) => (
                                 <View key={name} style={styles.dayNameCell}>
-                                    <Text style={styles.dayNameText}>{name}</Text>
+                                    <Text style={[styles.dayNameText, { color: colors.text }]}>{name}</Text>
                                 </View>
                             ))}
                         </View>
@@ -264,18 +267,18 @@ export default function Calendar() {
                 {/* Legend */}
                 <View style={styles.legendContainer}>
                     <View style={styles.legendItem}>
-                        <View style={[styles.legendDot, { backgroundColor: organicTheme.charcoal }]} />
-                        <Text style={styles.legendText}>Study Session</Text>
+                        <View style={[styles.legendDot, { backgroundColor: colors.charcoal }]} />
+                        <Text style={[styles.legendText, { color: colors.text }]}>Study Session</Text>
                     </View>
                     <View style={styles.legendItem}>
-                        <View style={[styles.legendDot, { backgroundColor: organicTheme.green, borderWidth: 2, borderColor: organicTheme.charcoal }]} />
-                        <Text style={styles.legendText}>Today</Text>
+                        <View style={[styles.legendDot, { backgroundColor: colors.green, borderWidth: 2, borderColor: colors.charcoal }]} />
+                        <Text style={[styles.legendText, { color: colors.text }]}>Today</Text>
                     </View>
                 </View>
 
                 {/* Study Sessions for Selected Date */}
                 <View style={styles.sectionContainer}>
-                    <Text style={styles.sectionTitle}>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>
                         {selectedDate.toLocaleDateString('en-US', { 
                             month: 'long', 
                             day: 'numeric', 
@@ -284,61 +287,61 @@ export default function Calendar() {
                     </Text>
 
                     {studySessions.map((session, index) => (
-                        <View key={session.id} style={styles.sessionCard}>
-                            <View style={styles.sessionIconContainer}>
+                        <View key={session.id} style={[styles.sessionCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                            <View style={[styles.sessionIconContainer, { backgroundColor: colors.iconBadge }]}>
                                 {session.type === 'pomodoro' ? (
-                                    <AntDesign name="hourglass" size={22} color={organicTheme.dark} />
+                                    <AntDesign name="hourglass" size={22} color={colors.text} />
                                 ) : (
-                                    <MaterialIcons name="psychology" size={22} color={organicTheme.dark} />
+                                    <MaterialIcons name="psychology" size={22} color={colors.text} />
                                 )}
                             </View>
                             <View style={styles.sessionDetails}>
-                                <Text style={styles.sessionTitle}>{session.title}</Text>
+                                <Text style={[styles.sessionTitle, { color: colors.text }]}>{session.title}</Text>
                                 <View style={styles.sessionMeta}>
-                                    <AntDesign name="clock-circle" size={12} color={organicTheme.dark} style={{ opacity: 0.6 }} />
-                                    <Text style={styles.sessionTime}>{session.time}</Text>
-                                    <Text style={styles.sessionDuration}>• {session.duration}</Text>
+                                    <AntDesign name="clock-circle" size={12} color={colors.text} style={{ opacity: 0.6 }} />
+                                    <Text style={[styles.sessionTime, { color: colors.text }]}>{session.time}</Text>
+                                    <Text style={[styles.sessionDuration, { color: colors.text }]}>• {session.duration}</Text>
                                 </View>
                             </View>
-                            <MaterialIcons name="chevron-right" size={24} color={organicTheme.dark} style={{ opacity: 0.4 }} />
+                            <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
                         </View>
                     ))}
 
                     {studySessions.length === 0 && (
-                        <View style={styles.emptyStateCard}>
-                            <MaterialIcons name="event-available" size={48} color={organicTheme.dark} style={{ opacity: 0.3 }} />
-                            <Text style={styles.emptyStateText}>No study sessions scheduled</Text>
-                            <Text style={styles.emptyStateSubtext}>Start a study session to track your progress</Text>
+                        <View style={[styles.emptyStateCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                            <MaterialIcons name="event-available" size={48} color={colors.text} style={{ opacity: 0.3 }} />
+                            <Text style={[styles.emptyStateText, { color: colors.text }]}>No study sessions scheduled</Text>
+                            <Text style={[styles.emptyStateSubtext, { color: colors.text }]}>Start a study session to track your progress</Text>
                         </View>
                     )}
                 </View>
 
                 {/* Stats Summary */}
                 <View style={styles.statsContainer}>
-                    <Text style={styles.sectionTitle}>This Month</Text>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>This Month</Text>
                     <View style={styles.statsRow}>
-                        <View style={[styles.miniStatCard, { backgroundColor: organicTheme.green }]}>
-                            <View style={styles.iconBadge}>
-                                <MaterialIcons name="event-available" size={20} color={organicTheme.dark} />
+                        <View style={[styles.miniStatCard, { backgroundColor: colors.green }]}>
+                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
+                                <MaterialIcons name="event-available" size={20} color={colors.text} />
                             </View>
-                            <Text style={styles.miniStatNumber}>12</Text>
-                            <Text style={styles.miniStatLabel}>Study Days</Text>
+                            <Text style={[styles.miniStatNumber, { color: colors.text }]}>12</Text>
+                            <Text style={[styles.miniStatLabel, { color: colors.text }]}>Study Days</Text>
                         </View>
 
-                        <View style={[styles.miniStatCard, { backgroundColor: organicTheme.beige }]}>
-                            <View style={styles.iconBadge}>
-                                <AntDesign name="clock-circle" size={20} color={organicTheme.dark} />
+                        <View style={[styles.miniStatCard, { backgroundColor: colors.beige }]}>
+                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
+                                <AntDesign name="clock-circle" size={20} color={colors.text} />
                             </View>
-                            <Text style={styles.miniStatNumber}>48h</Text>
-                            <Text style={styles.miniStatLabel}>Total Time</Text>
+                            <Text style={[styles.miniStatNumber, { color: colors.text }]}>48h</Text>
+                            <Text style={[styles.miniStatLabel, { color: colors.text }]}>Total Time</Text>
                         </View>
 
-                        <View style={[styles.miniStatCard, { backgroundColor: organicTheme.blue }]}>
-                            <View style={styles.iconBadge}>
-                                <Ionicons name="trending-up" size={20} color={organicTheme.dark} />
+                        <View style={[styles.miniStatCard, { backgroundColor: colors.blue }]}>
+                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
+                                <Ionicons name="trending-up" size={20} color={colors.text} />
                             </View>
-                            <Text style={styles.miniStatNumber}>4h</Text>
-                            <Text style={styles.miniStatLabel}>Daily Avg</Text>
+                            <Text style={[styles.miniStatNumber, { color: colors.text }]}>4h</Text>
+                            <Text style={[styles.miniStatLabel, { color: colors.text }]}>Daily Avg</Text>
                         </View>
                     </View>
                 </View>
