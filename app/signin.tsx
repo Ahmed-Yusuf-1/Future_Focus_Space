@@ -11,6 +11,7 @@ import { OrganicCard, organicTheme } from './(tabs)/main';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
+import { useTheme } from '../components/ThemeContext';
 
 /**
  * Sign-in screen.
@@ -26,6 +27,7 @@ export default function Signin() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const { isDark, colors } = useTheme();
 
   const [fontsLoaded] = useFonts({
     PlayfairDisplay_400Regular,
@@ -105,7 +107,7 @@ export default function Signin() {
 
   return (
     <LinearGradient
-      colors={[organicTheme.bone, '#EAE6DA']}
+      colors={[colors.gradientStart, colors.gradientEnd]}
       style={styles.container}
     >
       <KeyboardAvoidingView
@@ -129,26 +131,26 @@ export default function Signin() {
 
             {/* Header - zIndex 1 to stay above animation */}
             <View style={[styles.headerSection, { zIndex: 1 }]}>
-              <Text style={styles.heroSubtitle}>
+              <Text style={[styles.heroSubtitle, { color: colors.text }]}>
                 Sign in to continue your learning journey.
               </Text>
             </View>
 
             {/* Error message */}
             {error ? (
-              <View style={[styles.errorContainer, { zIndex: 1 }]}>
-                <Text style={styles.errorText}>{error}</Text>
+              <View style={[styles.errorContainer, { zIndex: 1 }, isDark && { backgroundColor: 'rgba(192, 57, 43, 0.15)', borderColor: 'rgba(192, 57, 43, 0.3)' }]}>
+                <Text style={[styles.errorText, isDark && { color: '#E74C3C' }]}>{error}</Text>
               </View>
             ) : null}
 
             {/* Input fields */}
             <View style={[styles.inputSection, { zIndex: 1 }]}>
-              <View style={styles.inputContainer}>
-                <FontAwesome name="envelope" size={14} color={organicTheme.dark} style={styles.inputIcon} />
+              <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                <FontAwesome name="envelope" size={14} color={colors.text} style={styles.inputIcon} />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: colors.text }]}
                   placeholder="Email"
-                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  placeholderTextColor={colors.placeholder}
                   value={email}
                   onChangeText={setEmail}
                   keyboardType="email-address"
@@ -156,12 +158,12 @@ export default function Signin() {
                 />
               </View>
 
-              <View style={styles.inputContainer}>
-                <FontAwesome name="lock" size={17} color={organicTheme.dark} style={styles.inputIcon} />
+              <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                <FontAwesome name="lock" size={17} color={colors.text} style={styles.inputIcon} />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: colors.text }]}
                   placeholder="Password"
-                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  placeholderTextColor={colors.placeholder}
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry={true}
@@ -172,13 +174,13 @@ export default function Signin() {
             {/* Sign In Button */}
             <View style={[styles.buttonSection, { zIndex: 1 }]}>
               {loading ? (
-                <ActivityIndicator size="large" color={organicTheme.dark} />
+                <ActivityIndicator size="large" color={colors.text} />
               ) : (
                 <OrganicCard
                   title="Sign In"
                   onPress={handlesignin}
-                  color={organicTheme.charcoal}
-                  textColor={organicTheme.bone}
+                  color={isDark ? '#4A5568' : organicTheme.charcoal}
+                  textColor={isDark ? colors.text : organicTheme.bone}
                   height={50}
                   borderRadius={25}
                   fontSize={20}
@@ -190,11 +192,11 @@ export default function Signin() {
 
             {/* Sign Up Link */}
             <View style={[styles.footerSection, { zIndex: 1 }]}>
-              <Text style={styles.footerText}>
+              <Text style={[styles.footerText, { color: colors.text }]}>
                 Don't have an account?
               </Text>
               <Pressable onPress={handlesignup}>
-                <Text style={styles.footerLink}> Sign Up</Text>
+                <Text style={[styles.footerLink, { color: colors.text }]}> Sign Up</Text>
               </Pressable>
             </View>
 
