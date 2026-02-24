@@ -6,13 +6,17 @@
  */
 
 import { Tabs } from 'expo-router';
+import { useTheme } from '@/components/ThemeContext';
 
 export default function TabLayout() {
+  const { colors } = useTheme();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarStyle: { display: 'none' },
+        sceneStyle: { backgroundColor: colors.gradientStart },
       }}
     >
       <Tabs.Screen name="main" />
