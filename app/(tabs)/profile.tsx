@@ -68,7 +68,7 @@ export default function Profile() {
 
     // Don't render anything until fonts are loaded to prevent FOUT (Flash of Unstyled Text)
     if (!fontsLoaded) {
-        return null;
+        return <View style={{ flex: 1, backgroundColor: colors.gradientStart }} />;
     }
 
     return (
