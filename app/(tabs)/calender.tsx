@@ -204,7 +204,7 @@ export default function Calendar() {
     ];
 
     if (!fontsLoaded) {
-        return null;
+        return <View style={{ flex: 1, backgroundColor: colors.gradientStart }} />;
     }
 
     return (
