@@ -22,6 +22,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OrganicCard, organicTheme } from './main';
 // Firebase authentication instance
 import { auth } from '../../firebase/firebaseConfig';
+// Theme context for dark mode
+import { useTheme } from '../../components/ThemeContext';
 // Firebase sign out method for logout functionality
 import { signOut } from 'firebase/auth';
 // Expo Router for navigation after logout
@@ -33,6 +35,15 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 // Custom Google Fonts
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
+import * as Notifications from 'expo-notifications';
+import { doc, setDoc } from 'firebase/firestore';
+import { db } from '../../firebase/firebaseConfig';
+import {
+    getNotificationsEnabled,
+    setNotificationsEnabled as persistNotificationsEnabled,
+    getSoundEffectsEnabled,
+    setSoundEffectsEnabled as persistSoundEffectsEnabled,
+} from '../../components/notificationSettings';
 
 /**
  * Main Settings component that renders the settings page.
@@ -55,8 +66,8 @@ export default function Settings() {
     // Toggle state for sound effects on timers and notifications (default: enabled)
     const [soundEnabled, setSoundEnabled] = useState(true);
     
-    // Toggle state for dark mode theme (default: disabled)
-    const [darkModeEnabled, setDarkModeEnabled] = useState(false);
+    // Dark mode from ThemeContext
+    const { isDark, toggleTheme, colors } = useTheme();
     
     // Toggle state for auto-starting break timers (default: enabled)
     const [autoBreakEnabled, setAutoBreakEnabled] = useState(true);
@@ -67,6 +78,40 @@ export default function Settings() {
         PlayfairDisplay_400Regular_Italic, // Italic variant
         Lato_400Regular,                   // Sans-serif for body
     });
+
+    React.useEffect(() => {
+        const loadPreferences = async () => {
+            const [notificationsPref, soundPref] = await Promise.all([
+                getNotificationsEnabled(),
+                getSoundEffectsEnabled(),
+            ]);
+            setNotificationsEnabled(notificationsPref);
+            setSoundEnabled(soundPref);
+        };
+        loadPreferences();
+    }, []);
+
+    const handleNotificationsToggle = async (enabled: boolean) => {
+        setNotificationsEnabled(enabled);
+        await persistNotificationsEnabled(enabled);
+
+        if (!enabled) {
+            await Notifications.cancelAllScheduledNotificationsAsync();
+            const currentUser = auth.currentUser;
+            if (currentUser) {
+                await setDoc(doc(db, 'users', currentUser.uid), { pushToken: null }, { merge: true });
+            }
+        }
+    };
+
+    const handleSoundToggle = async (enabled: boolean) => {
+        setSoundEnabled(enabled);
+        await persistSoundEffectsEnabled(enabled);
+
+        if (!enabled) {
+            await Notifications.cancelAllScheduledNotificationsAsync();
+        }
+    };
 
     /**
      * Handle user logout
@@ -87,15 +132,15 @@ export default function Settings() {
 
     // Wait for fonts to load before rendering
     if (!fontsLoaded) {
-        return null;
+        return <View style={{ flex: 1, backgroundColor: colors.gradientStart }} />;
     }
 
     return (
         <LinearGradient
-            colors={[organicTheme.bone, '#EAE6DA']}
+            colors={[colors.gradientStart, colors.gradientEnd]}
             style={styles.container}
         >
-            <StatusBar barStyle="dark-content" />
+            <StatusBar barStyle={colors.statusBar} />
             <ScrollView 
                 style={styles.scrollView}
                 showsVerticalScrollIndicator={false}
@@ -103,160 +148,160 @@ export default function Settings() {
             >
                 {/* Header Section */}
                 <View style={[styles.headerSection, { paddingTop: insets.top + 20 }]}>
-                    <View style={styles.tagContainer}>
-                        <Text style={styles.tagText}>Preferences</Text>
+                    <View style={[styles.tagContainer, { borderColor: colors.tagBorder }]}>
+                        <Text style={[styles.tagText, { color: colors.text }]}>Preferences</Text>
                     </View>
-                    <Text style={styles.heroTitle}>
+                    <Text style={[styles.heroTitle, { color: colors.text }]}>
                         Your
                         <Text style={styles.heroTitleItalic}> Settings</Text>
                     </Text>
-                    <Text style={styles.heroSubtitle}>
+                    <Text style={[styles.heroSubtitle, { color: colors.text }]}>
                         Customize your learning experience to match your style.
                     </Text>
                 </View>
 
                 {/* General Settings */}
                 <View style={styles.sectionContainer}>
-                    <Text style={styles.sectionTitle}>General</Text>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>General</Text>
 
-                    <View style={styles.settingCard}>
-                        <View style={styles.settingIconContainer}>
-                            <Ionicons name="notifications-outline" size={20} color={organicTheme.dark} />
+                    <View style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
+                            <Ionicons name="notifications-outline" size={20} color={colors.text} />
                         </View>
                         <View style={styles.settingTextContainer}>
-                            <Text style={styles.settingLabel}>Notifications</Text>
-                            <Text style={styles.settingDescription}>Enable push notifications</Text>
+                            <Text style={[styles.settingLabel, { color: colors.text }]}>Notifications</Text>
+                            <Text style={[styles.settingDescription, { color: colors.text }]}>Enable push notifications</Text>
                         </View>
                         <Switch
                             value={notificationsEnabled}
-                            onValueChange={setNotificationsEnabled}
-                            trackColor={{ false: 'rgba(44, 62, 80, 0.1)', true: organicTheme.green }}
-                            thumbColor={notificationsEnabled ? organicTheme.charcoal : '#f4f3f4'}
+                            onValueChange={handleNotificationsToggle}
+                            trackColor={{ false: colors.switchTrackOff, true: colors.green }}
+                            thumbColor={notificationsEnabled ? colors.charcoal : '#f4f3f4'}
                         />
                     </View>
 
-                    <View style={styles.settingCard}>
-                        <View style={styles.settingIconContainer}>
-                            <Ionicons name="volume-high-outline" size={20} color={organicTheme.dark} />
+                    <View style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
+                            <Ionicons name="volume-high-outline" size={20} color={colors.text} />
                         </View>
                         <View style={styles.settingTextContainer}>
-                            <Text style={styles.settingLabel}>Sound Effects</Text>
-                            <Text style={styles.settingDescription}>Timer and notification sounds</Text>
+                            <Text style={[styles.settingLabel, { color: colors.text }]}>Sound Effects</Text>
+                            <Text style={[styles.settingDescription, { color: colors.text }]}>Timer and sounds</Text>
                         </View>
                         <Switch
                             value={soundEnabled}
-                            onValueChange={setSoundEnabled}
-                            trackColor={{ false: 'rgba(44, 62, 80, 0.1)', true: organicTheme.green }}
-                            thumbColor={soundEnabled ? organicTheme.charcoal : '#f4f3f4'}
+                            onValueChange={handleSoundToggle}
+                            trackColor={{ false: colors.switchTrackOff, true: colors.green }}
+                            thumbColor={soundEnabled ? colors.charcoal : '#f4f3f4'}
                         />
                     </View>
 
-                    <View style={styles.settingCard}>
-                        <View style={styles.settingIconContainer}>
-                            <Ionicons name="moon-outline" size={20} color={organicTheme.dark} />
+                    <View style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
+                            <Ionicons name="moon-outline" size={20} color={colors.text} />
                         </View>
                         <View style={styles.settingTextContainer}>
-                            <Text style={styles.settingLabel}>Dark Mode</Text>
-                            <Text style={styles.settingDescription}>Switch to dark theme</Text>
+                            <Text style={[styles.settingLabel, { color: colors.text }]}>Dark Mode</Text>
+                            <Text style={[styles.settingDescription, { color: colors.text }]}>Switch to dark theme</Text>
                         </View>
                         <Switch
-                            value={darkModeEnabled}
-                            onValueChange={setDarkModeEnabled}
-                            trackColor={{ false: 'rgba(44, 62, 80, 0.1)', true: organicTheme.green }}
-                            thumbColor={darkModeEnabled ? organicTheme.charcoal : '#f4f3f4'}
+                            value={isDark}
+                            onValueChange={toggleTheme}
+                            trackColor={{ false: colors.switchTrackOff, true: colors.green }}
+                            thumbColor={isDark ? colors.charcoal : '#f4f3f4'}
                         />
                     </View>
                 </View>
 
                 {/* Study Settings */}
                 <View style={styles.sectionContainer}>
-                    <Text style={styles.sectionTitle}>Study Settings</Text>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Study Settings</Text>
 
-                    <View style={styles.settingCard}>
-                        <View style={styles.settingIconContainer}>
-                            <MaterialIcons name="free-breakfast" size={20} color={organicTheme.dark} />
+                    <View style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
+                            <MaterialIcons name="free-breakfast" size={20} color={colors.text} />
                         </View>
                         <View style={styles.settingTextContainer}>
-                            <Text style={styles.settingLabel}>Auto Start Breaks</Text>
-                            <Text style={styles.settingDescription}>Automatically start break timers</Text>
+                            <Text style={[styles.settingLabel, { color: colors.text }]}>Auto Start Breaks</Text>
+                            <Text style={[styles.settingDescription, { color: colors.text }]}>Automatically start break timers</Text>
                         </View>
                         <Switch
                             value={autoBreakEnabled}
                             onValueChange={setAutoBreakEnabled}
-                            trackColor={{ false: 'rgba(44, 62, 80, 0.1)', true: organicTheme.green }}
-                            thumbColor={autoBreakEnabled ? organicTheme.charcoal : '#f4f3f4'}
+                            trackColor={{ false: colors.switchTrackOff, true: colors.green }}
+                            thumbColor={autoBreakEnabled ? colors.charcoal : '#f4f3f4'}
                         />
                     </View>
 
-                    <TouchableOpacity style={styles.settingCard}>
-                        <View style={styles.settingIconContainer}>
-                            <Ionicons name="timer-outline" size={20} color={organicTheme.dark} />
+                    <TouchableOpacity style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
+                            <Ionicons name="timer-outline" size={20} color={colors.text} />
                         </View>
                         <View style={styles.settingTextContainer}>
-                            <Text style={styles.settingLabel}>Timer Duration</Text>
-                            <Text style={styles.settingDescription}>Set default timer length</Text>
+                            <Text style={[styles.settingLabel, { color: colors.text }]}>Timer Duration</Text>
+                            <Text style={[styles.settingDescription, { color: colors.text }]}>Set default timer length</Text>
                         </View>
-                        <MaterialIcons name="chevron-right" size={24} color={organicTheme.dark} style={{ opacity: 0.4 }} />
+                        <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={styles.settingCard}>
-                        <View style={styles.settingIconContainer}>
-                            <MaterialIcons name="psychology" size={20} color={organicTheme.dark} />
+                    <TouchableOpacity style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
+                            <MaterialIcons name="psychology" size={20} color={colors.text} />
                         </View>
                         <View style={styles.settingTextContainer}>
-                            <Text style={styles.settingLabel}>Study Goals</Text>
-                            <Text style={styles.settingDescription}>Set daily and weekly goals</Text>
+                            <Text style={[styles.settingLabel, { color: colors.text }]}>Study Goals</Text>
+                            <Text style={[styles.settingDescription, { color: colors.text }]}>Set daily and weekly goals</Text>
                         </View>
-                        <MaterialIcons name="chevron-right" size={24} color={organicTheme.dark} style={{ opacity: 0.4 }} />
+                        <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
                     </TouchableOpacity>
                 </View>
 
                 {/* Account & Support */}
                 <View style={styles.sectionContainer}>
-                    <Text style={styles.sectionTitle}>Account & Support</Text>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Account & Support</Text>
 
-                    <TouchableOpacity style={styles.settingCard}>
-                        <View style={styles.settingIconContainer}>
-                            <Feather name="user" size={20} color={organicTheme.dark} />
+                    <TouchableOpacity style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
+                            <Feather name="user" size={20} color={colors.text} />
                         </View>
                         <View style={styles.settingTextContainer}>
-                            <Text style={styles.settingLabel}>Account Settings</Text>
-                            <Text style={styles.settingDescription}>Manage your account</Text>
+                            <Text style={[styles.settingLabel, { color: colors.text }]}>Account Settings</Text>
+                            <Text style={[styles.settingDescription, { color: colors.text }]}>Manage your account</Text>
                         </View>
-                        <MaterialIcons name="chevron-right" size={24} color={organicTheme.dark} style={{ opacity: 0.4 }} />
+                        <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={styles.settingCard}>
-                        <View style={styles.settingIconContainer}>
-                            <Feather name="shield" size={20} color={organicTheme.dark} />
+                    <TouchableOpacity style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
+                            <Feather name="shield" size={20} color={colors.text} />
                         </View>
                         <View style={styles.settingTextContainer}>
-                            <Text style={styles.settingLabel}>Privacy & Security</Text>
-                            <Text style={styles.settingDescription}>Control your data</Text>
+                            <Text style={[styles.settingLabel, { color: colors.text }]}>Privacy & Security</Text>
+                            <Text style={[styles.settingDescription, { color: colors.text }]}>Control your data</Text>
                         </View>
-                        <MaterialIcons name="chevron-right" size={24} color={organicTheme.dark} style={{ opacity: 0.4 }} />
+                        <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={styles.settingCard}>
-                        <View style={styles.settingIconContainer}>
-                            <Feather name="help-circle" size={20} color={organicTheme.dark} />
+                    <TouchableOpacity style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
+                            <Feather name="help-circle" size={20} color={colors.text} />
                         </View>
                         <View style={styles.settingTextContainer}>
-                            <Text style={styles.settingLabel}>Help & Support</Text>
-                            <Text style={styles.settingDescription}>Get help and contact us</Text>
+                            <Text style={[styles.settingLabel, { color: colors.text }]}>Help & Support</Text>
+                            <Text style={[styles.settingDescription, { color: colors.text }]}>Get help and contact us</Text>
                         </View>
-                        <MaterialIcons name="chevron-right" size={24} color={organicTheme.dark} style={{ opacity: 0.4 }} />
+                        <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={styles.settingCard}>
-                        <View style={styles.settingIconContainer}>
-                            <Feather name="info" size={20} color={organicTheme.dark} />
+                    <TouchableOpacity style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
+                            <Feather name="info" size={20} color={colors.text} />
                         </View>
                         <View style={styles.settingTextContainer}>
-                            <Text style={styles.settingLabel}>About</Text>
-                            <Text style={styles.settingDescription}>App version and info</Text>
+                            <Text style={[styles.settingLabel, { color: colors.text }]}>About</Text>
+                            <Text style={[styles.settingDescription, { color: colors.text }]}>App version and info</Text>
                         </View>
-                        <MaterialIcons name="chevron-right" size={24} color={organicTheme.dark} style={{ opacity: 0.4 }} />
+                        <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
                     </TouchableOpacity>
                 </View>
 
@@ -264,14 +309,14 @@ export default function Settings() {
                 <View style={styles.logoutContainer}>
                     <OrganicCard 
                         title="Log Out"
-                        color={organicTheme.charcoal}
-                        textColor={organicTheme.bone}
+                        color={isDark ? colors.charcoal : organicTheme.charcoal}
+                        textColor={isDark ? colors.textOnDark : organicTheme.bone}
                         height={55}
                         borderRadius={20}
                         fontSize={17}
                         showArrow={false}
                         onPress={handleLogout}
-                        icon={<MaterialIcons name="logout" size={20} color={organicTheme.bone} />}
+                        icon={<MaterialIcons name="logout" size={20} color={isDark ? colors.textOnDark : organicTheme.bone} />}
                     />
                 </View>
             </ScrollView>
