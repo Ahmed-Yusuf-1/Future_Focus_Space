@@ -4,7 +4,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import {useRouter} from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {auth} from '../../firebase/firebaseConfig';
-import * as SplashScreen from 'expo-splash-screen';
 import { MaterialCommunityIcons, AntDesign, MaterialIcons, Feather } from '@expo/vector-icons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
@@ -40,9 +39,6 @@ interface OrganicCardProps {
   fontSize?: number;
   showArrow?: boolean;
 }
-
-// Prevent splash screen from auto-hiding
-SplashScreen.preventAutoHideAsync();
 
 /**
  * A reusable 3D-styled button component with press animation
@@ -169,15 +165,8 @@ export default function Main() {
   const creationTime = auth.currentUser?.metadata?.creationTime;
   const lastSigninTime = auth.currentUser?.metadata?.lastSignInTime;
 
-  // Keep splash visible until fonts are ready to avoid layout/font flash.
-  useEffect(() => {
-    if (fontsLoaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [fontsLoaded]);
-
   if (!fontsLoaded) {
-    return null; 
+    return <View style={{ flex: 1, backgroundColor: colors.gradientStart }} />;
   }
 
     return (
