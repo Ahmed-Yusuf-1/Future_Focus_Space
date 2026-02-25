@@ -2,6 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, Dimensions } from 'react-native';
 import LottieView from 'lottie-react-native';
 import { organicTheme } from '../app/(tabs)/main';
+import { useTheme } from './ThemeContext';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -33,6 +34,7 @@ export const FocusSpaceLogo: React.FC<FocusSpaceLogoProps> = ({
   speed = .35,
 }) => {
   const animationRef = useRef<LottieView>(null);
+  const { colors } = useTheme();
   const animationSize = SCREEN_WIDTH * animationScale;
   const fontSize = SCREEN_WIDTH * fontScale;
   const marginBottom = SCREEN_HEIGHT * 0.06;
@@ -68,8 +70,8 @@ export const FocusSpaceLogo: React.FC<FocusSpaceLogoProps> = ({
       
       {/* Text in center - this determines the actual layout height */}
       <View style={styles.textContainer}>
-        <Text style={[styles.focusText, { fontSize }]}>Focus</Text>
-        <Text style={[styles.spaceText, { fontSize: fontSize * 0.95, marginTop: fontSize * -0.1 }]}>    Space</Text>
+        <Text style={[styles.focusText, { fontSize, color: colors.charcoal }]}>Focus</Text>
+        <Text style={[styles.spaceText, { fontSize: fontSize * 0.95, marginTop: fontSize * -0.1, color: colors.charcoal }]}>    Space</Text>
       </View>
     </View>
   );
