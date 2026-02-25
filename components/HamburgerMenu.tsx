@@ -21,6 +21,7 @@ import {
   useFonts,
   PlayfairDisplay_400Regular_Italic,
 } from '@expo-google-fonts/playfair-display';
+import { useTheme } from './ThemeContext';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const DRAWER_WIDTH = SCREEN_WIDTH * 0.7;
@@ -44,6 +45,7 @@ export default function HamburgerMenu() {
   const router = useRouter();
   const segments = useSegments();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { isDark, colors } = useTheme();
 
   const slideAnim = useRef(new Animated.Value(0)).current;
 
@@ -88,12 +90,12 @@ export default function HamburgerMenu() {
       {/* Hamburger button — top right with rounded border */}
       <Pressable
         onPress={() => setMenuOpen((prev) => !prev)}
-        style={[styles.hamburgerBtn, { top: insets.top + 10 }]}
+        style={[styles.hamburgerBtn, { top: insets.top + 10, backgroundColor: colors.hamburgerBg, borderColor: colors.hamburgerBorder }]}
       >
         <FontAwesome
           name={menuOpen ? 'times' : 'bars'}
           size={20}
-          color="#2C3E50"
+          color={colors.hamburgerIcon}
         />
       </Pressable>
 
@@ -120,6 +122,7 @@ export default function HamburgerMenu() {
             paddingTop: insets.top + 24,
             paddingBottom: insets.bottom + 20,
             transform: [{ translateX: drawerTranslateX }],
+            backgroundColor: colors.drawerBg,
           },
         ]}
       >
