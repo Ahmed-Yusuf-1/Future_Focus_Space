@@ -72,7 +72,7 @@ export default function Layout(){
   useEffect(() => {
     const timer = setTimeout(() => {
       setMinLoadingComplete(true);
-    }, 2000);
+    });
 
     // Cleanup: clear timer if component unmounts
     return () => clearTimeout(timer);

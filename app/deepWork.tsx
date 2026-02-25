@@ -1,10 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { useTheme } from '../components/ThemeContext';
 
 export default function DeepWorkPage() {
+  const { colors } = useTheme();
   return (
-    <View style={styles.container}>
-      <Text style={styles.text}>Hello Deep Work</Text>
+    <View style={[styles.container, { backgroundColor: colors.gradientStart }]}>
+      <Text style={[styles.text, { color: colors.text }]}>Hello Deep Work</Text>
     </View>
   );
 }
