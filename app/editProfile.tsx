@@ -21,6 +21,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { OrganicCard, organicTheme } from './(tabs)/main';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
+import { useTheme } from '../components/ThemeContext';
 import {
   EmailAuthProvider,
   reauthenticateWithCredential,
@@ -38,6 +39,7 @@ const nameRegex = /^[a-zA-Z\s'-]{1,50}$/;
 export default function EditProfile() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { isDark, colors } = useTheme();
 
   const [fontsLoaded] = useFonts({
     PlayfairDisplay_400Regular,
@@ -306,16 +308,16 @@ export default function EditProfile() {
 
   if (!user) {
     return (
-      <LinearGradient colors={[organicTheme.bone, '#EAE6DA']} style={styles.container}>
+      <LinearGradient colors={[colors.gradientStart, colors.gradientEnd]} style={styles.container}>
         <View style={[styles.emptyState, { paddingTop: insets.top + 40 }]}> 
-          <Text style={styles.emptyTitle}>You are not signed in.</Text>
-          <Text style={styles.emptySubtitle}>Sign in to edit your profile information.</Text>
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>You are not signed in.</Text>
+          <Text style={[styles.emptySubtitle, { color: colors.text }]}>Sign in to edit your profile information.</Text>
           <View style={{ width: '100%', marginTop: 20 }}>
             <OrganicCard
               title="Back to Sign In"
               onPress={() => router.replace('/signin')}
-              color={organicTheme.charcoal}
-              textColor={organicTheme.bone}
+              color={isDark ? '#4A5568' : organicTheme.charcoal}
+              textColor={isDark ? colors.text : organicTheme.bone}
               height={52}
               borderRadius={22}
               fontSize={17}
@@ -329,8 +331,8 @@ export default function EditProfile() {
   }
 
   return (
-    <LinearGradient colors={[organicTheme.bone, '#EAE6DA']} style={styles.container}>
-      <StatusBar barStyle="dark-content" />
+    <LinearGradient colors={[colors.gradientStart, colors.gradientEnd]} style={styles.container}>
+      <StatusBar barStyle={colors.statusBar as any} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
@@ -343,134 +345,134 @@ export default function EditProfile() {
             contentContainerStyle={{ paddingBottom: 40 }}
           >
             <View style={[styles.headerSection, { paddingTop: insets.top + 20 }]}>
-              <View style={styles.tagContainer}>
-                <Text style={styles.tagText}>Edit Profile</Text>
+              <View style={[styles.tagContainer, { borderColor: colors.tagBorder }]}>
+                <Text style={[styles.tagText, { color: colors.text }]}>Edit Profile</Text>
               </View>
-              <Text style={styles.heroTitle}>
+              <Text style={[styles.heroTitle, { color: colors.text }]}>
                 Update your
                 <Text style={styles.heroTitleItalic}> details</Text>
               </Text>
-              <Text style={styles.heroSubtitle}>
+              <Text style={[styles.heroSubtitle, { color: colors.text }]}>
                 Keep your account information current and secure.
               </Text>
             </View>
 
             {error ? (
-              <View style={styles.errorContainer}>
-                <Text style={styles.errorText}>{error}</Text>
+              <View style={[styles.errorContainer, isDark && { backgroundColor: 'rgba(192, 57, 43, 0.15)', borderColor: 'rgba(192, 57, 43, 0.3)' }]}>
+                <Text style={[styles.errorText, isDark && { color: '#E74C3C' }]}>{error}</Text>
               </View>
             ) : null}
 
             {success ? (
-              <View style={styles.successContainer}>
-                <Text style={styles.successText}>{success}</Text>
+              <View style={[styles.successContainer, isDark && { backgroundColor: 'rgba(39, 174, 96, 0.15)', borderColor: 'rgba(39, 174, 96, 0.3)' }]}>
+                <Text style={[styles.successText, isDark && { color: '#2ECC71' }]}>{success}</Text>
               </View>
             ) : null}
 
             <View style={styles.sectionContainer}>
-              <Text style={styles.sectionTitle}>Basic Information</Text>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Basic Information</Text>
 
               <View style={styles.photoSection}>
-                <View style={styles.photoPreviewWrap}>
+                <View style={[styles.photoPreviewWrap, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                   {previewImageUri ? (
                     <Image source={{ uri: previewImageUri }} style={styles.photoPreview} />
                   ) : (
-                    <Feather name="user" size={38} color={organicTheme.dark} />
+                    <Feather name="user" size={38} color={colors.text} />
                   )}
                 </View>
                 <View style={{ flex: 1 }}>
                   <OrganicCard
                     title="Choose from Gallery"
                     onPress={handlePickProfilePhoto}
-                    color={organicTheme.blue}
+                    color={colors.blue}
                     height={48}
                     borderRadius={18}
                     fontSize={14}
                     showArrow={false}
-                    icon={<Feather name="image" size={16} color={organicTheme.dark} />}
+                    icon={<Feather name="image" size={16} color={isDark ? colors.text : organicTheme.dark} />}
                     paddingVertical={0}
                   />
                 </View>
               </View>
 
-              <View style={styles.inputContainer}>
-                <Feather name="user" size={16} color={organicTheme.dark} style={styles.inputIcon} />
+              <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                <Feather name="user" size={16} color={colors.text} style={styles.inputIcon} />
                 <TextInput
                   value={displayName}
                   onChangeText={setDisplayName}
                   placeholder="Full Name"
-                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
-                  style={styles.input}
+                  placeholderTextColor={colors.placeholder}
+                  style={[styles.input, { color: colors.text }]}
                 />
               </View>
 
-              <View style={styles.inputContainer}>
-                <Feather name="mail" size={16} color={organicTheme.dark} style={styles.inputIcon} />
+              <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                <Feather name="mail" size={16} color={colors.text} style={styles.inputIcon} />
                 <TextInput
                   value={email}
                   onChangeText={setEmail}
                   placeholder="Email"
-                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  placeholderTextColor={colors.placeholder}
                   keyboardType="email-address"
                   autoCapitalize="none"
-                  style={styles.input}
+                  style={[styles.input, { color: colors.text }]}
                 />
               </View>
 
-              <View style={styles.inputContainer}>
-                <Feather name="image" size={16} color={organicTheme.dark} style={styles.inputIcon} />
+              <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                <Feather name="image" size={16} color={colors.text} style={styles.inputIcon} />
                 <TextInput
                   value={photoURL}
                   onChangeText={setPhotoURL}
                   placeholder="Photo URL (optional)"
-                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  placeholderTextColor={colors.placeholder}
                   autoCapitalize="none"
-                  style={styles.input}
+                  style={[styles.input, { color: colors.text }]}
                 />
               </View>
             </View>
 
             <View style={styles.sectionContainer}>
-              <Text style={styles.sectionTitle}>Security</Text>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Security</Text>
 
-              <View style={styles.inputContainer}>
-                <Feather name="shield" size={16} color={organicTheme.dark} style={styles.inputIcon} />
+              <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                <Feather name="shield" size={16} color={colors.text} style={styles.inputIcon} />
                 <TextInput
                   value={currentPassword}
                   onChangeText={setCurrentPassword}
                   placeholder="Current Password (required for email/password changes)"
-                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  placeholderTextColor={colors.placeholder}
                   secureTextEntry
-                  style={styles.input}
+                  style={[styles.input, { color: colors.text }]}
                 />
               </View>
 
-              <View style={styles.inputContainer}>
-                <Feather name="lock" size={16} color={organicTheme.dark} style={styles.inputIcon} />
+              <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                <Feather name="lock" size={16} color={colors.text} style={styles.inputIcon} />
                 <TextInput
                   value={newPassword}
                   onChangeText={setNewPassword}
                   placeholder="New Password (optional)"
-                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  placeholderTextColor={colors.placeholder}
                   secureTextEntry
-                  style={styles.input}
+                  style={[styles.input, { color: colors.text }]}
                 />
               </View>
 
-              <View style={styles.inputContainer}>
-                <Feather name="check-circle" size={16} color={organicTheme.dark} style={styles.inputIcon} />
+              <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+                <Feather name="check-circle" size={16} color={colors.text} style={styles.inputIcon} />
                 <TextInput
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
                   placeholder="Confirm New Password"
-                  placeholderTextColor="rgba(44, 62, 80, 0.4)"
+                  placeholderTextColor={colors.placeholder}
                   secureTextEntry
-                  style={styles.input}
+                  style={[styles.input, { color: colors.text }]}
                 />
               </View>
 
               {!hasPasswordProvider ? (
-                <Text style={styles.helperText}>
+                <Text style={[styles.helperText, { color: colors.text }]}>
                   You signed in with a provider account. If email or password update fails, sign in again and retry.
                 </Text>
               ) : null}
@@ -478,13 +480,13 @@ export default function EditProfile() {
 
             <View style={styles.actionSection}>
               {saving ? (
-                <ActivityIndicator size="large" color={organicTheme.dark} />
+                <ActivityIndicator size="large" color={colors.text} />
               ) : (
                 <OrganicCard
                   title="Save Changes"
                   onPress={handleSave}
-                  color={organicTheme.charcoal}
-                  textColor={organicTheme.bone}
+                  color={isDark ? '#4A5568' : organicTheme.charcoal}
+                  textColor={isDark ? colors.text : organicTheme.bone}
                   height={54}
                   borderRadius={24}
                   fontSize={19}
@@ -497,7 +499,7 @@ export default function EditProfile() {
                 <OrganicCard
                   title="Back to Profile"
                   onPress={() => router.back()}
-                  color={organicTheme.green}
+                  color={colors.green}
                   height={52}
                   borderRadius={22}
                   fontSize={17}
