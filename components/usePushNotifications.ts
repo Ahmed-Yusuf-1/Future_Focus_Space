@@ -7,22 +7,55 @@ import { doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase/firebaseConfig';
 import { router } from 'expo-router';
 import { User } from 'firebase/auth';
+import {
+  getNotificationsEnabled,
+  subscribeNotificationsEnabled,
+  getSoundEffectsEnabled,
+} from './notificationSettings';
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
+  handleNotification: async () => {
+    const [enabled, soundEnabled] = await Promise.all([
+      getNotificationsEnabled(),
+      getSoundEffectsEnabled(),
+    ]);
+    return {
+      shouldPlaySound: enabled && soundEnabled,
+      shouldSetBadge: false,
+      shouldShowBanner: enabled,
+      shouldShowList: enabled,
+    };
+  },
 });
 
 export function usePushNotifications(user: User | null) {
   // 2. Create a "Ref" to remember the last notification we handled
   const lastHandledResponseId = useRef<string | null>(null);
+  const notificationsEnabledRef = useRef<boolean>(true);
+
+  useEffect(() => {
+    let mounted = true;
+
+    getNotificationsEnabled().then(enabled => {
+      if (mounted) {
+        notificationsEnabledRef.current = enabled;
+      }
+    });
+
+    const unsubscribe = subscribeNotificationsEnabled(enabled => {
+      notificationsEnabledRef.current = enabled;
+    });
+
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
+      if (!notificationsEnabledRef.current) return;
+
       // 3. Get the unique ID of this specific notification event
       const notificationId = response.notification.request.identifier;
 
@@ -57,9 +90,39 @@ export function usePushNotifications(user: User | null) {
 
   // Registration Effect (Kept separate as per previous fix)
   useEffect(() => {
-    if (user) {
-        registerForPushNotificationsAsync();
-    }
+    const syncPushRegistration = async () => {
+      if (!user) return;
+
+      const enabled = await getNotificationsEnabled();
+      notificationsEnabledRef.current = enabled;
+
+      if (!enabled) {
+        await setDoc(doc(db, 'users', user.uid), { pushToken: null }, { merge: true });
+        return;
+      }
+
+      registerForPushNotificationsAsync();
+    };
+
+    syncPushRegistration();
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+
+    const unsubscribe = subscribeNotificationsEnabled(async enabled => {
+      notificationsEnabledRef.current = enabled;
+
+      if (!enabled) {
+        await setDoc(doc(db, 'users', user.uid), { pushToken: null }, { merge: true });
+        await Notifications.cancelAllScheduledNotificationsAsync();
+        return;
+      }
+
+      await registerForPushNotificationsAsync();
+    });
+
+    return unsubscribe;
   }, [user]);
 
   async function registerForPushNotificationsAsync() {
