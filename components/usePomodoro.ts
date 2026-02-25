@@ -1,6 +1,9 @@
 import { useEffect, useState, useRef, useCallback } from "react";
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAudioPlayer } from 'expo-audio';
+import * as Notifications from 'expo-notifications';
+import { getNotificationsEnabled, getSoundEffectsEnabled, scheduleNotificationIfEnabled } from './notificationSettings';
 
 const TIMER_STATE_KEY = 'pomodoroTimerState';
 const SESSION_CONNECTION_KEYS = ['activeSessionId', 'userRole', 'pauseTimeStamp'];
@@ -14,6 +17,9 @@ let appSessionActive = false;
 const sessionTime = require('../assets/sounds/session time.mp3');
 const breakTime =  require('../assets/sounds/break time.mp3');
 const longBreakTime  =  require('../assets/sounds/long break time.wav');
+const POMODORO_COMPLETE_SOUND_FILE = 'long break time.wav';
+const POMODORO_COMPLETE_CHANNEL_ID = 'pomodoro-complete';
+const POMODORO_COMPLETE_SILENT_CHANNEL_ID = 'pomodoro-complete-silent';
 
 // Export a function to check if this is a fresh app start (for use in other components)
 export function isAppSessionActive(): boolean {
@@ -40,6 +46,90 @@ export function usePomodoro() {
     const [isPaused, setIsPaused] = useState(false);
     const [isRestored, setIsRestored] = useState(false);
     const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const appStateRef = useRef(AppState.currentState);
+    const backgroundedAtRef = useRef<number | null>(null);
+    const completionNotificationIdRef = useRef<string | null>(null);
+
+    const playIfSoundEnabled = useCallback(async (player: ReturnType<typeof useAudioPlayer>) => {
+        const soundEnabled = await getSoundEffectsEnabled();
+        if (!soundEnabled) return;
+        player.play();
+        player.seekTo(0);
+    }, []);
+
+    const cancelCompletionNotification = useCallback(async () => {
+        if (completionNotificationIdRef.current) {
+            try {
+                await Notifications.cancelScheduledNotificationAsync(completionNotificationIdRef.current);
+            } catch {
+            }
+            completionNotificationIdRef.current = null;
+        }
+    }, []);
+
+    const scheduleCompletionNotification = useCallback(async () => {
+        if (status !== 'session' && status !== 'break') return;
+        if (isPaused) return;
+        if (timeLeft === null || timeLeft <= 0) return;
+
+        const notificationsEnabled = await getNotificationsEnabled();
+        if (!notificationsEnabled) {
+            await cancelCompletionNotification();
+            return;
+        }
+
+        const soundEnabled = await getSoundEffectsEnabled();
+
+        const { status: permissionStatus } = await Notifications.getPermissionsAsync();
+        if (permissionStatus !== 'granted') return;
+
+        await cancelCompletionNotification();
+
+        const triggerSeconds = Math.max(1, Math.ceil(timeLeft / 1000));
+        const title = status === 'session' ? 'Pomodoro session complete' : 'Break complete';
+        const body = status === 'session'
+            ? 'Your focus session ended. Time for a break.'
+            : 'Break is over. Jump back into your next focus session.';
+
+        const notificationId = await scheduleNotificationIfEnabled({
+            content: {
+                title,
+                body,
+                channelId: soundEnabled ? POMODORO_COMPLETE_CHANNEL_ID : POMODORO_COMPLETE_SILENT_CHANNEL_ID,
+                sound: soundEnabled ? POMODORO_COMPLETE_SOUND_FILE : false,
+                data: { type: 'pomodoro-timer-complete' },
+            },
+            trigger: {
+                type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+                seconds: triggerSeconds,
+                repeats: false,
+            },
+        });
+
+        completionNotificationIdRef.current = notificationId;
+    }, [status, isPaused, timeLeft, cancelCompletionNotification]);
+
+    useEffect(() => {
+        if (AppState.currentState === 'active') {
+            cancelCompletionNotification();
+        }
+    }, [cancelCompletionNotification]);
+
+    useEffect(() => {
+        Notifications.setNotificationChannelAsync(POMODORO_COMPLETE_CHANNEL_ID, {
+            name: 'Pomodoro Complete',
+            importance: Notifications.AndroidImportance.HIGH,
+            sound: POMODORO_COMPLETE_SOUND_FILE,
+            vibrationPattern: [0, 250, 250, 250],
+        });
+
+        Notifications.setNotificationChannelAsync(POMODORO_COMPLETE_SILENT_CHANNEL_ID, {
+            name: 'Pomodoro Complete Silent',
+            importance: Notifications.AndroidImportance.HIGH,
+            sound: null,
+            vibrationPattern: [0, 250, 250, 250],
+        });
+    }, []);
 
     // Handle session restoration on mount
     useEffect(() => {
@@ -143,6 +233,7 @@ export function usePomodoro() {
 
     useEffect(() => {
         if (timeLeft === 0) {
+            cancelCompletionNotification();
             if (status === 'session') {
                 const pointsToAdd = chosenLength === 25 ? 1 : 2;
                 const newTotalPoints = points + pointsToAdd;
@@ -151,23 +242,20 @@ export function usePomodoro() {
                     setPoints(0);
                     setTimeLeft(.1 * 60 * 1000);
                     setStatus('break');
-                    longBreakTimeplay.play();
-                    longBreakTimeplay.seekTo(0)
+                    playIfSoundEnabled(longBreakTimeplay);
                 } else {
                     setPoints(newTotalPoints);
                     setTimeLeft((chosenLength === 25 ? .1 : .1) * 60 * 1000);
                     setStatus('break');
-                    breakTimeplay.play();
-                    breakTimeplay.seekTo(0)
+                    playIfSoundEnabled(breakTimeplay);
                 }
             } else if (status === 'break') {
                 setStatus('session');
-                sessionTimeplay.play();
-                sessionTimeplay.seekTo(0);
+                playIfSoundEnabled(sessionTimeplay);
                 setTimeLeft(chosenLength * 60 * 1000);
             }
         }
-    }, [timeLeft, status, points, chosenLength]);
+    }, [timeLeft, status, points, chosenLength, cancelCompletionNotification, playIfSoundEnabled]);
 
     useEffect(() => {
         if ((status === 'session' || status === 'break') && !isPaused) {
@@ -181,6 +269,56 @@ export function usePomodoro() {
             return () => clearInterval(intervalId);
         }
     }, [status, isPaused]);
+
+    useEffect(() => {
+        if (status === 'setup' || isPaused || timeLeft === null || timeLeft <= 0) {
+            cancelCompletionNotification();
+        }
+    }, [status, isPaused, timeLeft, cancelCompletionNotification]);
+
+    useEffect(() => {
+        const subscription = AppState.addEventListener('change', async nextAppState => {
+            const previousState = appStateRef.current;
+            appStateRef.current = nextAppState;
+
+            if (previousState === 'active' && nextAppState.match(/inactive|background/)) {
+                if ((status === 'session' || status === 'break') && !isPaused && timeLeft !== null && timeLeft > 0) {
+                    backgroundedAtRef.current = Date.now();
+                }
+                await scheduleCompletionNotification();
+            }
+
+            if (previousState.match(/inactive|background/) && nextAppState === 'active') {
+                await cancelCompletionNotification();
+
+                if (
+                    backgroundedAtRef.current !== null &&
+                    (status === 'session' || status === 'break') &&
+                    !isPaused &&
+                    timeLeft !== null &&
+                    timeLeft > 0
+                ) {
+                    const elapsedInBackground = Date.now() - backgroundedAtRef.current;
+                    setTimeLeft(prev => {
+                        if (prev === null) return prev;
+                        return Math.max(0, prev - elapsedInBackground);
+                    });
+                }
+
+                backgroundedAtRef.current = null;
+            }
+        });
+
+        return () => {
+            subscription.remove();
+        };
+    }, [scheduleCompletionNotification, cancelCompletionNotification]);
+
+    useEffect(() => {
+        return () => {
+            cancelCompletionNotification();
+        };
+    }, [cancelCompletionNotification]);
 
     const startTimer = () => {
         setStatus('session');
