@@ -7,6 +7,7 @@ import { Text, View } from './Themed';
 
 import Colors from '@/constants/Colors';
 
+// Reusable Expo starter helper that points users to the current screen file.
 export default function EditScreenInfo({ path }: { path: string }) {
   return (
     <View>
@@ -46,6 +47,7 @@ export default function EditScreenInfo({ path }: { path: string }) {
   );
 }
 
+// Basic styles for the edit-screen info card and help link.
 const styles = StyleSheet.create({
   getStartedContainer: {
     alignItems: 'center',
