@@ -34,8 +34,10 @@ import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { auth, db, storage, storageAppspotFallback } from '../firebase/firebaseConfig';
 import { emailregex, passwordregex } from '@/components/regex';
 
+// Allows common real-name characters while preventing overly long names.
 const nameRegex = /^[a-zA-Z\s'-]{1,50}$/;
 
+// Profile management screen for updating display name, email, password, and avatar.
 export default function EditProfile() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -67,6 +69,7 @@ export default function EditProfile() {
 
   const previewImageUri = selectedImageUri || photoURL || user?.photoURL || '';
 
+  // Converts a local image URI into a Blob so Firebase Storage can upload it.
   const uriToBlob = (uri: string): Promise<Blob> =>
     new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
@@ -77,6 +80,7 @@ export default function EditProfile() {
       xhr.send(null);
     });
 
+  // Opens gallery picker and stores a local URI preview for the new profile image.
   const handlePickProfilePhoto = async () => {
     setError('');
     setSuccess('');
@@ -101,6 +105,7 @@ export default function EditProfile() {
     }
   };
 
+  // Uploads selected profile image to Firebase Storage and returns a public download URL.
   const uploadProfileImage = async (uid: string, localUri: string): Promise<string> => {
     const primaryBucket = (storage.app.options as { storageBucket?: string }).storageBucket;
     if (!primaryBucket) {
@@ -144,6 +149,7 @@ export default function EditProfile() {
     return downloadUrl;
   };
 
+  // Validates form inputs, reauthenticates when required, and persists profile changes.
   const handleSave = async () => {
     Keyboard.dismiss();
     setError('');

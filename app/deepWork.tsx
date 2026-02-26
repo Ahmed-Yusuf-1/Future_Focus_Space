@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../components/ThemeContext';
 
+// Placeholder screen for the Deep Work module.
 export default function DeepWorkPage() {
   const { colors } = useTheme();
   return (
@@ -11,6 +12,7 @@ export default function DeepWorkPage() {
   );
 }
 
+// Minimal centered layout used by placeholder screens.
 const styles = StyleSheet.create({
   container: {
     flex: 1,
