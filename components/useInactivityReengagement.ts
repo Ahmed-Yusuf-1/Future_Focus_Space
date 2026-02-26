@@ -7,11 +7,13 @@ import { db } from '@/firebase/firebaseConfig';
 import { INACTIVITY_REENGAGEMENT_SECONDS } from '@/constants/Engagement';
 import { getNotificationsEnabled, getSoundEffectsEnabled, scheduleNotificationIfEnabled } from './notificationSettings';
 
+// Notification metadata and platform channel identifiers for re-engagement reminders.
 const INACTIVITY_NOTIFICATION_TYPE = 'inactivity-reengagement';
 const REENGAGEMENT_CHANNEL_ID = 'reengagement';
 const REENGAGEMENT_SILENT_CHANNEL_ID = 'reengagement-silent';
 const LAST_ACTIVE_THROTTLE_MS = 60 * 1000;
 
+// Candidate notification copy rotated to reduce repetition.
 const REENGAGEMENT_MESSAGES = [
   {
     title: 'Ready to focus again?',
@@ -27,14 +29,17 @@ const REENGAGEMENT_MESSAGES = [
   },
 ];
 
+// Selects one random reminder message for the next notification.
 function getRandomMessage() {
   return REENGAGEMENT_MESSAGES[Math.floor(Math.random() * REENGAGEMENT_MESSAGES.length)];
 }
 
+// Tracks app state and schedules a reminder when the user is inactive.
 export function useInactivityReengagement(user: User | null, activityKey: string) {
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
   const lastActiveWriteRef = useRef<number>(0);
 
+  // Removes any previously scheduled inactivity reminders.
   const cancelInactivityNotifications = useCallback(async () => {
     const scheduled = await Notifications.getAllScheduledNotificationsAsync();
     const inactivityIds = scheduled
@@ -64,6 +69,7 @@ export function useInactivityReengagement(user: User | null, activityKey: string
     );
   }, [user]);
 
+  // Schedules a one-time reminder after the configured inactivity window.
   const scheduleInactivityNotification = useCallback(async () => {
     const notificationsEnabled = await getNotificationsEnabled();
     if (!notificationsEnabled) {
