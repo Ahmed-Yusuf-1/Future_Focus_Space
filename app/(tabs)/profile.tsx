@@ -49,6 +49,9 @@ export default function Profile() {
     const displayName = user?.displayName || 'User';  // User's display name
     const email = user?.email || 'email@example.com';  // User's email address
     const photoURL = user?.photoURL || '';
+    const hasName = !!user?.displayName;
+    const hasEmail = !!user?.email;
+    const hasPhoto = !!user?.photoURL;
     
     // Format the account creation date for display (e.g., "Jan 2024")
     const creationDate = user?.metadata?.creationTime 
@@ -57,6 +60,35 @@ export default function Profile() {
             year: 'numeric' 
           })
         : 'N/A';
+
+        const accountCreatedAt = user?.metadata?.creationTime ? new Date(user.metadata.creationTime) : null;
+        const daysSinceJoin = accountCreatedAt
+                ? Math.max(1, Math.floor((Date.now() - accountCreatedAt.getTime()) / (1000 * 60 * 60 * 24)))
+                : 0;
+
+        const profileStrength = Math.round(((Number(hasName) + Number(hasEmail) + Number(hasPhoto)) / 3) * 100);
+        const isNewMember = daysSinceJoin > 0 && daysSinceJoin <= 14;
+
+        const recommendation = profileStrength < 100
+                ? {
+                        title: 'Complete your profile',
+                        subtitle: 'Add missing details to get better personalization and reminders.',
+                        cta: 'Update Profile',
+                        action: () => router.push('/editProfile' as any),
+                    }
+                : isNewMember
+                ? {
+                        title: 'Build your learning rhythm',
+                        subtitle: 'Start with Active Recall to lock in today\'s key ideas quickly.',
+                        cta: 'Start Active Recall',
+                        action: () => router.push('/activeRecall' as any),
+                    }
+                : {
+                        title: 'Maintain your momentum',
+                        subtitle: 'Run one focused Pomodoro block to keep consistency high.',
+                        cta: 'Start Pomodoro',
+                        action: () => router.push('/pomodoro' as any),
+                    };
 
     // Load custom Google Fonts asynchronously
     // Returns fontsLoaded boolean to track loading state
@@ -80,7 +112,7 @@ export default function Profile() {
             <ScrollView 
                 style={styles.scrollView}
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ paddingBottom: 40 }}
+                contentContainerStyle={{ paddingBottom: 10 }}
             >
                 {/* Header Section */}
                 <View style={[styles.headerSection, { paddingTop: insets.top + 20 }]}>
@@ -147,50 +179,50 @@ export default function Profile() {
                     </View>
                 </View>
 
-                {/* Account Info Section */}
+                {/* Personalized Insights Section */}
                 <View style={styles.sectionContainer}>
-                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Account Information</Text>
-                    
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Personal Insights</Text>
+
                     <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                         <View style={[styles.infoIconContainer, { backgroundColor: colors.iconBadge }]}>
-                            <Feather name="user" size={18} color={colors.text} />
+                            <Feather name="bar-chart-2" size={18} color={colors.text} />
                         </View>
                         <View style={styles.infoTextContainer}>
-                            <Text style={[styles.infoLabel, { color: colors.text }]}>Full Name</Text>
-                            <Text style={[styles.infoValue, { color: colors.text }]}>{displayName}</Text>
+                            <Text style={[styles.infoLabel, { color: colors.text }]}>Profile Strength</Text>
+                            <Text style={[styles.infoValue, { color: colors.text }]}>{profileStrength}% complete</Text>
+                            <Text style={[styles.infoHint, { color: colors.text }]}>Member for {daysSinceJoin || 'N/A'} day{daysSinceJoin === 1 ? '' : 's'} • Joined {creationDate}</Text>
                         </View>
                     </View>
 
                     <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                         <View style={[styles.infoIconContainer, { backgroundColor: colors.iconBadge }]}>
-                            <Feather name="mail" size={18} color={colors.text} />
+                            <Feather name="zap" size={18} color={colors.text} />
                         </View>
                         <View style={styles.infoTextContainer}>
-                            <Text style={[styles.infoLabel, { color: colors.text }]}>Email</Text>
-                            <Text style={[styles.infoValue, { color: colors.text }]}>{email}</Text>
-                        </View>
-                    </View>
+                            <Text style={[styles.infoLabel, { color: colors.text }]}>Recommended Next Step</Text>
+                            <Text style={[styles.infoValue, { color: colors.text }]}>{recommendation.title}</Text>
+                            <Text style={[styles.infoHint, { color: colors.text }]}>{recommendation.subtitle}</Text>
 
-                    <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-                        <View style={[styles.infoIconContainer, { backgroundColor: colors.iconBadge }]}>
-                            <Feather name="calendar" size={18} color={colors.text} />
-                        </View>
-                        <View style={styles.infoTextContainer}>
-                            <Text style={[styles.infoLabel, { color: colors.text }]}>Member Since</Text>
-                            <Text style={[styles.infoValue, { color: colors.text }]}>{creationDate}</Text>
+                            <TouchableOpacity
+                                onPress={recommendation.action}
+                                style={[styles.recommendationButton, { backgroundColor: colors.iconBadge }]}
+                            >
+                                <Text style={[styles.recommendationButtonText, { color: colors.text }]}>{recommendation.cta}</Text>
+                                <Feather name="arrow-up-right" size={14} color={colors.text} />
+                            </TouchableOpacity>
                         </View>
                     </View>
                 </View>
 
                 {/* Quick Actions Section */}
                 <View style={styles.sectionContainer}>
-                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Quick Actions</Text>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Account & Achievements</Text>
                     
                     <View style={styles.actionsGrid}>
                         <OrganicCard 
                             title="Edit Profile"
                             color={colors.green}
-                            height={80}
+                            height={70}
                             width="48%"
                             borderRadius={20}
                             fontSize={15}
@@ -200,21 +232,9 @@ export default function Profile() {
                         />
 
                         <OrganicCard 
-                            title="Notifications"
-                            color={colors.beige}
-                            height={80}
-                            width="48%"
-                            borderRadius={20}
-                            fontSize={15}
-                            showArrow={false}
-                            onPress={() => {}}
-                            icon={<Feather name="bell" size={18} color={colors.text} />}
-                        />
-
-                        <OrganicCard 
                             title="Achievements"
                             color={colors.blue}
-                            height={80}
+                            height={70}
                             width="48%"
                             borderRadius={20}
                             fontSize={15}
@@ -223,18 +243,7 @@ export default function Profile() {
                             icon={<Feather name="award" size={18} color={colors.text} />}
                         />
 
-                        <OrganicCard 
-                            title="Help & Support"
-                            color={isDark ? '#4A5568' : organicTheme.charcoal}
-                            textColor={isDark ? colors.text : organicTheme.bone}
-                            height={80}
-                            width="48%"
-                            borderRadius={20}
-                            fontSize={15}
-                            showArrow={false}
-                            onPress={() => {}}
-                            icon={<Feather name="help-circle" size={18} color={isDark ? colors.text : organicTheme.bone} />}
-                        />
+                        
                     </View>
                 </View>
             </ScrollView>
@@ -326,7 +335,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: 'rgba(44, 62, 80, 0.08)',
         borderRadius: 24,
-        padding: 20,
+        padding: 15,
         flexDirection: 'row',
         alignItems: 'center',
     },
@@ -385,17 +394,17 @@ const styles = StyleSheet.create({
     // Container for progress statistics
     statsSection: {
         paddingHorizontal: 24,
-        marginBottom: 10,
+        marginBottom: 7,
     },
     statsRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        gap: 12,
+        gap: 10,
     },
     statCard: {
         flex: 1,
         borderRadius: 20,
-        padding: 14,
+        padding: 10,
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -434,7 +443,7 @@ const styles = StyleSheet.create({
         fontSize: 18,
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
         color: organicTheme.dark,
-        marginBottom: 15,
+        marginBottom: 12,
     },
     // Info cards
     infoCard: {
@@ -442,10 +451,10 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: 'rgba(44, 62, 80, 0.08)',
         borderRadius: 18,
-        padding: 16,
+        padding: 12,
         flexDirection: 'row',
         alignItems: 'center',
-        marginBottom: 12,
+        marginBottom: 10,
     },
     infoIconContainer: {
         width: 40,
@@ -473,6 +482,28 @@ const styles = StyleSheet.create({
         color: organicTheme.dark,
         marginTop: 2,
     },
+    infoHint: {
+        fontSize: 12,
+        fontFamily: 'Lato_400Regular',
+        color: organicTheme.dark,
+        opacity: 0.7,
+        marginTop: 6,
+        lineHeight: 18,
+    },
+    recommendationButton: {
+        marginTop: 12,
+        borderRadius: 10,
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    recommendationButtonText: {
+        fontSize: 12,
+        fontFamily: 'Lato_400Regular',
+    },
     
     // ============================================
     // QUICK ACTIONS GRID STYLES
@@ -483,6 +514,6 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         flexWrap: 'wrap',
         justifyContent: 'space-between',
-        gap: 12,
+        gap: 10,
     },
 });
