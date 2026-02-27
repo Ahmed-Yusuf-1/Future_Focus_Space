@@ -69,9 +69,6 @@ export default function Settings() {
     // Dark mode from ThemeContext
     const { isDark, toggleTheme, colors } = useTheme();
     
-    // Toggle state for auto-starting break timers (default: enabled)
-    const [autoBreakEnabled, setAutoBreakEnabled] = useState(true);
-
     // Load custom Google Fonts asynchronously
     const [fontsLoaded] = useFonts({
         PlayfairDisplay_400Regular,       // Serif font for headings
@@ -217,21 +214,19 @@ export default function Settings() {
                 <View style={styles.sectionContainer}>
                     <Text style={[styles.sectionTitle, { color: colors.text }]}>Study Settings</Text>
 
-                    <View style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                    <TouchableOpacity
+                        style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
+                        onPress={() => router.push('/autoStartTimers')}
+                    >
                         <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
                             <MaterialIcons name="free-breakfast" size={20} color={colors.text} />
                         </View>
                         <View style={styles.settingTextContainer}>
-                            <Text style={[styles.settingLabel, { color: colors.text }]}>Auto Start Breaks</Text>
-                            <Text style={[styles.settingDescription, { color: colors.text }]}>Automatically start break timers</Text>
+                            <Text style={[styles.settingLabel, { color: colors.text }]}>Auto Start Timers</Text>
+                            <Text style={[styles.settingDescription, { color: colors.text }]}>Choose auto-start for session and break phases</Text>
                         </View>
-                        <Switch
-                            value={autoBreakEnabled}
-                            onValueChange={setAutoBreakEnabled}
-                            trackColor={{ false: colors.switchTrackOff, true: colors.green }}
-                            thumbColor={autoBreakEnabled ? colors.charcoal : '#f4f3f4'}
-                        />
-                    </View>
+                        <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
+                    </TouchableOpacity>
 
                     <TouchableOpacity style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                         <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
