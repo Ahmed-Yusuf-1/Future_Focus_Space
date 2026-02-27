@@ -318,7 +318,7 @@ export default function EditProfile() {
         <View style={[styles.emptyState, { paddingTop: insets.top + 40 }]}> 
           <Text style={[styles.emptyTitle, { color: colors.text }]}>You are not signed in.</Text>
           <Text style={[styles.emptySubtitle, { color: colors.text }]}>Sign in to edit your profile information.</Text>
-          <View style={{ width: '100%', marginTop: 20 }}>
+          <View style={{ width: '100%', marginTop: 15 }}>
             <OrganicCard
               title="Back to Sign In"
               onPress={() => router.replace('/signin')}
@@ -348,7 +348,7 @@ export default function EditProfile() {
             style={styles.scrollView}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingBottom: 40 }}
+            contentContainerStyle={{ paddingBottom: 10 }}
           >
             <View style={[styles.headerSection, { paddingTop: insets.top + 20 }]}>
               <View style={[styles.tagContainer, { borderColor: colors.tagBorder }]}>
@@ -501,7 +501,7 @@ export default function EditProfile() {
                 />
               )}
 
-              <View style={{ marginTop: 12 }}>
+              <View style={{ marginTop: 10 }}>
                 <OrganicCard
                   title="Back to Profile"
                   onPress={() => router.back()}
@@ -539,7 +539,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 50,
-    marginBottom: 16,
+    marginBottom: 12,
   },
   tagText: {
     fontSize: 12,
@@ -606,7 +606,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 16,
     height: 52,
-    marginBottom: 12,
+    marginBottom: 8,
   },
   inputIcon: {
     marginRight: 12,
