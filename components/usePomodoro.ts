@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAudioPlayer } from 'expo-audio';
 import * as Notifications from 'expo-notifications';
 import { getNotificationsEnabled, getSoundEffectsEnabled, scheduleNotificationIfEnabled } from './notificationSettings';
+import { getAutoStartBreakEnabled, getAutoStartSessionEnabled } from './autoStartSettings';
 
 const TIMER_STATE_KEY = 'pomodoroTimerState';
 const SESSION_CONNECTION_KEYS = ['activeSessionId', 'userRole', 'pauseTimeStamp'];
@@ -62,6 +63,45 @@ export function usePomodoro() {
             console.error('Error saving Pomodoro total minutes:', e);
         }
     }, []);
+
+    const transitionSessionToBreak = useCallback(() => {
+        const pointsToAdd = chosenLength === 25 ? 1 : 2;
+        const newTotalPoints = points + pointsToAdd;
+
+        if (newTotalPoints >= 4) {
+            setPoints(0);
+            setTimeLeft(.1 * 60 * 1000);
+            setStatus('break');
+            setIsPaused(false);
+            playIfSoundEnabled(longBreakTimeplay);
+        } else {
+            setPoints(newTotalPoints);
+            setTimeLeft((chosenLength === 25 ? .1 : .1) * 60 * 1000);
+            setStatus('break');
+            setIsPaused(false);
+            playIfSoundEnabled(breakTimeplay);
+        }
+    }, [chosenLength, points, playIfSoundEnabled]);
+
+    const transitionBreakToSession = useCallback(() => {
+        setStatus('session');
+        setIsPaused(false);
+        playIfSoundEnabled(sessionTimeplay);
+        setTimeLeft(chosenLength * 60 * 1000);
+    }, [chosenLength, playIfSoundEnabled]);
+
+    const advanceAfterCompletion = useCallback(() => {
+        if (timeLeft !== 0) return;
+
+        if (status === 'session') {
+            transitionSessionToBreak();
+            return;
+        }
+
+        if (status === 'break') {
+            transitionBreakToSession();
+        }
+    }, [timeLeft, status, transitionSessionToBreak, transitionBreakToSession]);
 
     const playIfSoundEnabled = useCallback(async (player: ReturnType<typeof useAudioPlayer>) => {
         const soundEnabled = await getSoundEffectsEnabled();
@@ -251,33 +291,50 @@ export function usePomodoro() {
 
         if (timeLeft === 0) {
             cancelCompletionNotification();
-            if (status === 'session') {
-                if (!completionTrackedRef.current) {
-                    completionTrackedRef.current = true;
-                    addCompletedSessionMinutes(chosenLength);
-                }
+            let cancelled = false;
 
-                const pointsToAdd = chosenLength === 25 ? 1 : 2;
-                const newTotalPoints = points + pointsToAdd;
+            const handleCompletion = async () => {
+                if (status === 'session') {
+                    if (!completionTrackedRef.current) {
+                        completionTrackedRef.current = true;
+                        addCompletedSessionMinutes(chosenLength);
+                    }
 
-                if (newTotalPoints >= 4) {
-                    setPoints(0);
-                    setTimeLeft(.1 * 60 * 1000);
-                    setStatus('break');
-                    playIfSoundEnabled(longBreakTimeplay);
-                } else {
-                    setPoints(newTotalPoints);
-                    setTimeLeft((chosenLength === 25 ? .1 : .1) * 60 * 1000);
-                    setStatus('break');
-                    playIfSoundEnabled(breakTimeplay);
+                    const autoStartBreak = await getAutoStartBreakEnabled();
+                    if (cancelled) return;
+
+                    if (autoStartBreak) {
+                        transitionSessionToBreak();
+                    } else {
+                        setIsPaused(true);
+                    }
+                } else if (status === 'break') {
+                    const autoStartSession = await getAutoStartSessionEnabled();
+                    if (cancelled) return;
+
+                    if (autoStartSession) {
+                        transitionBreakToSession();
+                    } else {
+                        setIsPaused(true);
+                    }
                 }
-            } else if (status === 'break') {
-                setStatus('session');
-                playIfSoundEnabled(sessionTimeplay);
-                setTimeLeft(chosenLength * 60 * 1000);
-            }
+            };
+
+            handleCompletion();
+
+            return () => {
+                cancelled = true;
+            };
         }
-    }, [timeLeft, status, points, chosenLength, cancelCompletionNotification, playIfSoundEnabled, addCompletedSessionMinutes]);
+    }, [
+        timeLeft,
+        status,
+        chosenLength,
+        cancelCompletionNotification,
+        addCompletedSessionMinutes,
+        transitionSessionToBreak,
+        transitionBreakToSession,
+    ]);
 
     useEffect(() => {
         if ((status === 'session' || status === 'break') && !isPaused) {
@@ -382,6 +439,7 @@ export function usePomodoro() {
         togglePause,
         resetTimer,
         setStatus,
-        setPoints
+        setPoints,
+        advanceAfterCompletion,
     };
 }
