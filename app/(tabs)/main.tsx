@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   },
   headerSection: {
     marginTop: 40,
-    marginBottom: 40,
+    marginBottom: 30,
   },
   tagContainer: {
     borderWidth: 1,
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
     marginLeft: 5,
   },
   gridContainer: {
-    gap: 16,
+    gap: 15,
   },
   // --- Card Styles ---
   cardContainer: {

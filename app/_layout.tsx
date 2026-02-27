@@ -15,7 +15,7 @@ import { Stack, useRouter, useSegments, useRootNavigationState } from 'expo-rout
 // Status bar styling
 import { StatusBar } from 'expo-status-bar';
 // Safe area context for handling notches and system UI
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 // Custom font loading hook
 import { useFonts } from 'expo-font';
 // Splash screen control for smooth app loading
@@ -236,22 +236,24 @@ export default function Layout(){
   return (
   <ThemeProvider>
   <SafeAreaProvider>
-    {/* Stack Navigator - manages screen transitions and navigation history */}
-    <Stack>
-      {/* Index/Landing page - typically redirects based on auth state */}
-      <Stack.Screen name='index' options={{headerShown: false}}/>
-      {/* Authentication screens */}
-      <Stack.Screen name='signin' options={{headerShown: false}}/>
-      <Stack.Screen name='signup'options={{headerShown: false}}/>
-      {/* Main tabbed interface (home, calendar, profile, settings) */}
-      <Stack.Screen name='(tabs)'options={{headerShown: false}}/>
-      {/* Feature screens accessible from main app */}
-      <Stack.Screen name='activeRecall'options={{headerShown: false}}/>
-      <Stack.Screen name='pomodoro'options={{headerShown: false}}/>
-      <Stack.Screen name='spacedRepetition'options={{headerShown: false}}/>
-      <Stack.Screen name='deepWork'options={{headerShown: false}}/>
-      <Stack.Screen name='editProfile'options={{headerShown: false}}/>
-    </Stack>
+    <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
+      {/* Stack Navigator - manages screen transitions and navigation history */}
+      <Stack>
+        {/* Index/Landing page - typically redirects based on auth state */}
+        <Stack.Screen name='index' options={{headerShown: false}}/>
+        {/* Authentication screens */}
+        <Stack.Screen name='signin' options={{headerShown: false}}/>
+        <Stack.Screen name='signup'options={{headerShown: false}}/>
+        {/* Main tabbed interface (home, calendar, profile, settings) */}
+        <Stack.Screen name='(tabs)'options={{headerShown: false}}/>
+        {/* Feature screens accessible from main app */}
+        <Stack.Screen name='activeRecall'options={{headerShown: false}}/>
+        <Stack.Screen name='pomodoro'options={{headerShown: false}}/>
+        <Stack.Screen name='spacedRepetition'options={{headerShown: false}}/>
+        <Stack.Screen name='deepWork'options={{headerShown: false}}/>
+        <Stack.Screen name='editProfile'options={{headerShown: false}}/>
+      </Stack>
+    </SafeAreaView>
     {/* Hamburger menu overlay — only on authenticated screens */}
     {!isAuthScreen && user && <HamburgerMenu />}
     {/* Status bar with dark text for light backgrounds */}
