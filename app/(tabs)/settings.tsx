@@ -258,18 +258,8 @@ export default function Settings() {
 
                 {/* Account & Support */}
                 <View style={styles.sectionContainer}>
-                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Account & Support</Text>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Privacy & Support</Text>
 
-                    <TouchableOpacity style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-                        <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
-                            <Feather name="user" size={20} color={colors.text} />
-                        </View>
-                        <View style={styles.settingTextContainer}>
-                            <Text style={[styles.settingLabel, { color: colors.text }]}>Account Settings</Text>
-                            <Text style={[styles.settingDescription, { color: colors.text }]}>Manage your account</Text>
-                        </View>
-                        <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
-                    </TouchableOpacity>
 
                     <TouchableOpacity style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                         <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
