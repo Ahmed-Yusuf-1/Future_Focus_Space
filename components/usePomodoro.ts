@@ -7,6 +7,7 @@ import { getNotificationsEnabled, getSoundEffectsEnabled, scheduleNotificationIf
 
 const TIMER_STATE_KEY = 'pomodoroTimerState';
 const SESSION_CONNECTION_KEYS = ['activeSessionId', 'userRole', 'pauseTimeStamp'];
+export const POMODORO_TOTAL_MINUTES_KEY = 'pomodoroTotalMinutes';
 
 // Global flag that lives in memory only - gets cleared when app is killed
 // This is used to distinguish between:
@@ -49,6 +50,18 @@ export function usePomodoro() {
     const appStateRef = useRef(AppState.currentState);
     const backgroundedAtRef = useRef<number | null>(null);
     const completionNotificationIdRef = useRef<string | null>(null);
+    const completionTrackedRef = useRef(false);
+
+    const addCompletedSessionMinutes = useCallback(async (minutesToAdd: number) => {
+        try {
+            const savedMinutes = await AsyncStorage.getItem(POMODORO_TOTAL_MINUTES_KEY);
+            const currentTotalMinutes = savedMinutes ? Number(savedMinutes) : 0;
+            const nextTotalMinutes = currentTotalMinutes + minutesToAdd;
+            await AsyncStorage.setItem(POMODORO_TOTAL_MINUTES_KEY, nextTotalMinutes.toString());
+        } catch (e) {
+            console.error('Error saving Pomodoro total minutes:', e);
+        }
+    }, []);
 
     const playIfSoundEnabled = useCallback(async (player: ReturnType<typeof useAudioPlayer>) => {
         const soundEnabled = await getSoundEffectsEnabled();
@@ -232,9 +245,18 @@ export function usePomodoro() {
     }, [status, timeLeft, chosenLength, points, isPaused, isRestored, saveTimerState]);
 
     useEffect(() => {
+        if (status !== 'session' || timeLeft !== 0) {
+            completionTrackedRef.current = false;
+        }
+
         if (timeLeft === 0) {
             cancelCompletionNotification();
             if (status === 'session') {
+                if (!completionTrackedRef.current) {
+                    completionTrackedRef.current = true;
+                    addCompletedSessionMinutes(chosenLength);
+                }
+
                 const pointsToAdd = chosenLength === 25 ? 1 : 2;
                 const newTotalPoints = points + pointsToAdd;
 
@@ -255,7 +277,7 @@ export function usePomodoro() {
                 setTimeLeft(chosenLength * 60 * 1000);
             }
         }
-    }, [timeLeft, status, points, chosenLength, cancelCompletionNotification, playIfSoundEnabled]);
+    }, [timeLeft, status, points, chosenLength, cancelCompletionNotification, playIfSoundEnabled, addCompletedSessionMinutes]);
 
     useEffect(() => {
         if ((status === 'session' || status === 'break') && !isPaused) {
