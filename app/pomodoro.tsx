@@ -20,6 +20,8 @@ import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../components/ThemeContext';
 import { scheduleNotificationIfEnabled } from '@/components/notificationSettings';
+import { getAutoStartBreakEnabled, getAutoStartSessionEnabled } from '@/components/autoStartSettings';
+import { useIsFocused } from '@react-navigation/native';
 
 interface Invitation {
   senderEmail: string;  
@@ -72,7 +74,8 @@ export default function Pomodoro(){
         togglePause,
         pauseTimer,
         resumeTimer,
-        resetTimer
+        resetTimer,
+        advanceAfterCompletion,
     } = usePomodoro();
     const totalDurationInput = chosenLength * 60 * 1000;
     const longbreak = 30 * 60 * 1000;
@@ -105,6 +108,9 @@ export default function Pomodoro(){
 
     const [currentAnimation, setCurrentAnimation] = useState<any>(undefined);
     const [currentBreakAnimation, setCurrentBreakAnimation] = useState<any>(undefined);
+    const [autoStartSessionEnabled, setAutoStartSessionEnabled] = useState(true);
+    const [autoStartBreakEnabled, setAutoStartBreakEnabled] = useState(true);
+    const isFocused = useIsFocused();
 
     // Load Fonts
     const [fontsLoaded] = useFonts({
@@ -299,6 +305,28 @@ export default function Pomodoro(){
             setCurrentBreakAnimation(randomBreakAnimation);
         }
     }, [status]);
+
+    useEffect(() => {
+        if (!isFocused) return;
+
+        const loadAutoStartSettings = async () => {
+            const [autoSession, autoBreak] = await Promise.all([
+                getAutoStartSessionEnabled(),
+                getAutoStartBreakEnabled(),
+            ]);
+            setAutoStartSessionEnabled(autoSession);
+            setAutoStartBreakEnabled(autoBreak);
+        };
+
+        loadAutoStartSettings();
+    }, [isFocused]);
+
+    const showManualTransitionButton =
+        timeLeft === 0 &&
+        ((status === 'session' && !autoStartBreakEnabled) ||
+            (status === 'break' && !autoStartSessionEnabled));
+
+    const manualTransitionLabel = status === 'session' ? 'Take a break' : 'Start a session';
 
     const handleInvite = async () =>{
         if (!receiver) return false;
@@ -1069,9 +1097,22 @@ const handleSyncedPause = async () => {
                                 />
                             )
                             )}
+
+                            {showManualTransitionButton && (
+                                    <OrganicCard
+                                    title={manualTransitionLabel}
+                                    color={colors.green}
+                                    height={50}
+                                    width="70%"
+                                    borderRadius={20}
+                                    fontSize={15}
+                                    showArrow={false}
+                                    onPress={advanceAfterCompletion}>
+                                    </OrganicCard>
+                            )}
                             
                             {/* Session Control Button */}
-                            <Pressable onPress={onTap} onPressIn={onPressIn} onPressOut={onPressOut} style={{width: '100%'}}>
+                            <Pressable onPress={onTap} onPressIn={onPressIn} onPressOut={onPressOut} style={{width: '100%', marginTop: 10}}>
                                 <View style={[styles.sessionControlButton, { backgroundColor: isDark ? '#3A3F47' : organicTheme.dark }]}>
                                     <Animated.View style={[styles.holdFillBar, {width: holdFillWidth}]} />
                                     
@@ -1113,9 +1154,22 @@ const handleSyncedPause = async () => {
                                     resizeMode="contain"
                                 />
                             )}
+
+                            {showManualTransitionButton && (
+                                <OrganicCard
+                                    title={manualTransitionLabel}
+                                    color={colors.green}
+                                    height={50}
+                                    width="70%"
+                                    borderRadius={20}
+                                    fontSize={15}
+                                    showArrow={false}
+                                    onPress={advanceAfterCompletion}>
+                                    </OrganicCard>
+                            )}
                             
                             {/* Session Control Button */}
-                            <Pressable onPress={onTap} onPressIn={onPressIn} onPressOut={onPressOut} style={{width: '100%'}}>
+                            <Pressable onPress={onTap} onPressIn={onPressIn} onPressOut={onPressOut} style={{width: '100%', marginTop: 10}}>
                                 <View style={[styles.sessionControlButton, { backgroundColor: isDark ? '#3A3F47' : organicTheme.dark }]}>
                                     <Animated.View style={[styles.holdFillBar, {width: holdFillWidth}]} />
                                     
@@ -1428,6 +1482,18 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         zIndex: 1,
         fontFamily: 'Lato_400Regular',
+    },
+    manualTransitionButton: {
+        width: '100%',
+        borderRadius: 16,
+        paddingVertical: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    manualTransitionButtonText: {
+        fontFamily: 'Lato_400Regular',
+        fontSize: 16,
+        fontWeight: '600',
     },
     // Modals
     centeredView: {
