@@ -10,7 +10,7 @@
  * The design follows an organic, soft aesthetic with glass-morphism effects.
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 // React Native core UI components for building the interface
 import { Text, View, StyleSheet, ScrollView, StatusBar, TouchableOpacity, Image } from 'react-native';
@@ -28,6 +28,9 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Feather from '@expo/vector-icons/Feather';
 import { useTheme } from '../../components/ThemeContext';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { POMODORO_TOTAL_MINUTES_KEY } from '../../components/usePomodoro';
+import { useIsFocused } from '@react-navigation/native';
 // Custom Google Fonts for elegant typography
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
@@ -41,6 +44,7 @@ export default function Profile() {
     const insets = useSafeAreaInsets();
     const router = useRouter();
     const { isDark, colors } = useTheme();
+    const isFocused = useIsFocused();
     
     // Retrieve the currently authenticated user from Firebase
     const user = auth.currentUser;
@@ -97,6 +101,23 @@ export default function Profile() {
         PlayfairDisplay_400Regular_Italic, // Italic variant for emphasis
         Lato_400Regular,                   // Clean sans-serif for body text
     });
+    const [pomodoroHours, setPomodoroHours] = useState(0);
+
+    useEffect(() => {
+        if (!isFocused) return;
+
+        const loadPomodoroHours = async () => {
+            try {
+                const savedMinutes = await AsyncStorage.getItem(POMODORO_TOTAL_MINUTES_KEY);
+                const totalMinutes = savedMinutes ? Number(savedMinutes) : 0;
+                setPomodoroHours(totalMinutes / 60);
+            } catch {
+                setPomodoroHours(0);
+            }
+        };
+
+        loadPomodoroHours();
+    }, [isFocused]);
 
     // Don't render anything until fonts are loaded to prevent FOUT (Flash of Unstyled Text)
     if (!fontsLoaded) {
@@ -157,8 +178,8 @@ export default function Profile() {
                             <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
                                 <AntDesign name="clock-circle" size={20} color={colors.text} />
                             </View>
-                            <Text style={[styles.statNumber, { color: colors.text }]}>0</Text>
-                            <Text style={[styles.statLabel, { color: colors.text }]}>Study Hours</Text>
+                            <Text style={[styles.statNumber, { color: colors.text }]}>{pomodoroHours.toFixed(1)}</Text>
+                            <Text style={[styles.statLabel, { color: colors.text }]}>Pomodoro Hours</Text>
                         </View>
 
                         <View style={[styles.statCard, { backgroundColor: colors.beige }]}>
