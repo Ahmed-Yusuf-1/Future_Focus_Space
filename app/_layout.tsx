@@ -36,10 +36,15 @@ import { useInactivityReengagement } from '@/components/useInactivityReengagemen
 // Global hamburger menu component
 import HamburgerMenu from '@/components/HamburgerMenu';
 // Dark mode theme provider
-import { ThemeProvider } from '@/components/ThemeContext';
+import { ThemeProvider, useTheme } from '@/components/ThemeContext';
 
 // Prevent the splash screen from auto-hiding until we're ready
 SplashScreen.preventAutoHideAsync();
+
+function ThemedStatusBar() {
+  const { isDark } = useTheme();
+  return <StatusBar style={isDark ? 'light' : 'dark'} />;
+}
 
 export default function Layout(){
   // Load custom fonts used throughout the app
@@ -257,7 +262,7 @@ export default function Layout(){
     {/* Hamburger menu overlay — only on authenticated screens */}
     {!isAuthScreen && user && <HamburgerMenu />}
     {/* Status bar with dark text for light backgrounds */}
-    <StatusBar style="auto" />
+    <ThemedStatusBar />
   </SafeAreaProvider>
   </ThemeProvider>
   );

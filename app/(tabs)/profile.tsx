@@ -176,7 +176,7 @@ export default function Profile() {
                     <View style={styles.statsRow}>
                         <View style={[styles.statCard, { backgroundColor: colors.green }]}>
                             <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
-                                <AntDesign name="clock-circle" size={20} color={colors.text} />
+                                <AntDesign name="clock-circle" size={15} color={colors.text} />
                             </View>
                             <Text style={[styles.statNumber, { color: colors.text }]}>{pomodoroHours.toFixed(1)}</Text>
                             <Text style={[styles.statLabel, { color: colors.text }]}>Pomodoro Hours</Text>
@@ -184,7 +184,7 @@ export default function Profile() {
 
                         <View style={[styles.statCard, { backgroundColor: colors.beige }]}>
                             <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
-                                <MaterialIcons name="local-fire-department" size={20} color={colors.text} />
+                                <MaterialIcons name="local-fire-department" size={15} color={colors.text} />
                             </View>
                             <Text style={[styles.statNumber, { color: colors.text }]}>0</Text>
                             <Text style={[styles.statLabel, { color: colors.text }]}>Day Streak</Text>
@@ -192,7 +192,7 @@ export default function Profile() {
 
                         <View style={[styles.statCard, { backgroundColor: colors.blue }]}>
                             <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
-                                <Ionicons name="trophy" size={20} color={colors.text} />
+                                <Ionicons name="trophy" size={15} color={colors.text} />
                             </View>
                             <Text style={[styles.statNumber, { color: colors.text }]}>0</Text>
                             <Text style={[styles.statLabel, { color: colors.text }]}>Achievements</Text>
@@ -243,7 +243,7 @@ export default function Profile() {
                         <OrganicCard 
                             title="Edit Profile"
                             color={colors.green}
-                            height={70}
+                            height={60}
                             width="48%"
                             borderRadius={20}
                             fontSize={15}
@@ -255,7 +255,7 @@ export default function Profile() {
                         <OrganicCard 
                             title="Achievements"
                             color={colors.blue}
-                            height={70}
+                            height={60}
                             width="48%"
                             borderRadius={20}
                             fontSize={15}
@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
         borderRadius: 12,
     },
     statNumber: {
-        fontSize: 24,
+        fontSize: 22,
         fontFamily: 'PlayfairDisplay_400Regular',
         fontWeight: 'bold',
         color: organicTheme.dark,
@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
     },
     // Label text describing each statistic
     statLabel: {
-        fontSize: 11,
+        fontSize: 10,
         fontFamily: 'Lato_400Regular',
         color: organicTheme.dark,
         marginTop: 4,
