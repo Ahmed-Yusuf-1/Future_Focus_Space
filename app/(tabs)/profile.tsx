@@ -133,7 +133,6 @@ export default function Profile() {
             <ScrollView 
                 style={styles.scrollView}
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ paddingBottom: 10 }}
             >
                 {/* Header Section */}
                 <View style={[styles.headerSection, { paddingTop: insets.top + 20 }]}>
@@ -323,14 +322,14 @@ const styles = StyleSheet.create({
         color: organicTheme.dark,
     },
     heroTitle: {
-        fontSize: 40,
+        fontSize: 30,
         fontFamily: 'PlayfairDisplay_400Regular',
         color: organicTheme.dark,
-        lineHeight: 50,
+        lineHeight: 30,
     },
     heroTitleItalic: {
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
-        fontSize: 40,
+        fontSize: 30,
     },
     // Smaller descriptive text below the main title
     heroSubtitle: {
