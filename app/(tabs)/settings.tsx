@@ -222,19 +222,8 @@ export default function Settings() {
                             <MaterialIcons name="free-breakfast" size={20} color={colors.text} />
                         </View>
                         <View style={styles.settingTextContainer}>
-                            <Text style={[styles.settingLabel, { color: colors.text }]}>Auto Start Timers</Text>
-                            <Text style={[styles.settingDescription, { color: colors.text }]}>Choose auto-start for session and break phases</Text>
-                        </View>
-                        <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
-                    </TouchableOpacity>
-
-                    <TouchableOpacity style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-                        <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
-                            <Ionicons name="timer-outline" size={20} color={colors.text} />
-                        </View>
-                        <View style={styles.settingTextContainer}>
-                            <Text style={[styles.settingLabel, { color: colors.text }]}>Timer Duration</Text>
-                            <Text style={[styles.settingDescription, { color: colors.text }]}>Set default timer length</Text>
+                            <Text style={[styles.settingLabel, { color: colors.text }]}>Pomodoro Settings</Text>
+                            <Text style={[styles.settingDescription, { color: colors.text }]}>Configure settings to your liking</Text>
                         </View>
                         <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
                     </TouchableOpacity>

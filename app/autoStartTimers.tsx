@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Switch, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Switch, StatusBar, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -10,6 +10,11 @@ import {
   setAutoStartBreakEnabled,
   setAutoStartSessionEnabled,
 } from '@/components/autoStartSettings';
+import {
+  getDefaultPomodoroDuration,
+  setDefaultPomodoroDuration,
+  PomodoroDefaultDuration,
+} from '@/components/pomodoroSettings';
 import { organicTheme } from './(tabs)/main';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
@@ -19,6 +24,7 @@ export default function AutoStartTimers() {
   const { colors } = useTheme();
   const [autoSessionEnabled, setAutoSessionEnabled] = useState(true);
   const [autoBreakEnabled, setAutoBreakEnabledState] = useState(true);
+  const [defaultDuration, setDefaultDuration] = useState<PomodoroDefaultDuration>(25);
 
   const [fontsLoaded] = useFonts({
     PlayfairDisplay_400Regular,
@@ -32,9 +38,11 @@ export default function AutoStartTimers() {
         getAutoStartSessionEnabled(),
         getAutoStartBreakEnabled(),
       ]);
+      const duration = await getDefaultPomodoroDuration();
 
       setAutoSessionEnabled(sessionEnabled);
       setAutoBreakEnabledState(breakEnabled);
+      setDefaultDuration(duration);
     };
 
     loadSettings();
@@ -48,6 +56,11 @@ export default function AutoStartTimers() {
   const handleBreakToggle = async (enabled: boolean) => {
     setAutoBreakEnabledState(enabled);
     await setAutoStartBreakEnabled(enabled);
+  };
+
+  const handleDefaultDurationSelect = async (duration: PomodoroDefaultDuration) => {
+    const normalized = await setDefaultPomodoroDuration(duration);
+    setDefaultDuration(normalized);
   };
 
   if (!fontsLoaded) {
@@ -69,6 +82,44 @@ export default function AutoStartTimers() {
         </View>
 
         <View style={styles.sectionContainer}>
+          <View style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}> 
+            <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}> 
+              <MaterialIcons name="timer" size={20} color={colors.text} />
+            </View>
+            <View style={styles.settingTextContainer}>
+              <Text style={[styles.settingLabel, { color: colors.text }]}>Default Session Length</Text>
+              <Text style={[styles.settingDescription, { color: colors.text }]}>Choose the default for new Pomodoro sessions</Text>
+
+              <View style={styles.durationOptionsRow}>
+                <TouchableOpacity
+                  onPress={() => handleDefaultDurationSelect(25)}
+                  style={[
+                    styles.durationOptionButton,
+                    {
+                      backgroundColor: defaultDuration === 25 ? colors.green : colors.iconBadge,
+                      borderColor: colors.cardBorder,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.durationOptionLabel, { color: colors.text }]}>25 min</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => handleDefaultDurationSelect(50)}
+                  style={[
+                    styles.durationOptionButton,
+                    {
+                      backgroundColor: defaultDuration === 50 ? colors.green : colors.iconBadge,
+                      borderColor: colors.cardBorder,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.durationOptionLabel, { color: colors.text }]}>50 min</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+
           <View style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}> 
             <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}> 
               <MaterialIcons name="play-circle-outline" size={20} color={colors.text} />
@@ -166,5 +217,23 @@ const styles = StyleSheet.create({
     opacity: 0.7,
     marginTop: 2,
     lineHeight: 17,
+  },
+  durationOptionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 12,
+  },
+  durationOptionButton: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  durationOptionLabel: {
+    fontSize: 13,
+    fontFamily: 'Lato_400Regular',
+    fontWeight: '600',
   },
 });
