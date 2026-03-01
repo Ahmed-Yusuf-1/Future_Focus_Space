@@ -31,6 +31,7 @@ import { useTheme } from '../../components/ThemeContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { POMODORO_TOTAL_MINUTES_KEY } from '../../components/usePomodoro';
 import { useIsFocused } from '@react-navigation/native';
+import { getLaunchStreak } from '../../components/launchStreak';
 // Custom Google Fonts for elegant typography
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
@@ -102,22 +103,28 @@ export default function Profile() {
         Lato_400Regular,                   // Clean sans-serif for body text
     });
     const [pomodoroHours, setPomodoroHours] = useState(0);
+    const [dayStreak, setDayStreak] = useState(0);
 
     useEffect(() => {
         if (!isFocused) return;
 
-        const loadPomodoroHours = async () => {
+        const loadProfileStats = async () => {
             try {
-                const savedMinutes = await AsyncStorage.getItem(POMODORO_TOTAL_MINUTES_KEY);
+                const [savedMinutes, storedStreak] = await Promise.all([
+                    AsyncStorage.getItem(POMODORO_TOTAL_MINUTES_KEY),
+                    getLaunchStreak(user?.uid),
+                ]);
                 const totalMinutes = savedMinutes ? Number(savedMinutes) : 0;
                 setPomodoroHours(totalMinutes / 60);
+                setDayStreak(storedStreak);
             } catch {
                 setPomodoroHours(0);
+                setDayStreak(0);
             }
         };
 
-        loadPomodoroHours();
-    }, [isFocused]);
+        loadProfileStats();
+    }, [isFocused, user?.uid]);
 
     // Don't render anything until fonts are loaded to prevent FOUT (Flash of Unstyled Text)
     if (!fontsLoaded) {
@@ -185,7 +192,7 @@ export default function Profile() {
                             <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
                                 <MaterialIcons name="local-fire-department" size={15} color={colors.text} />
                             </View>
-                            <Text style={[styles.statNumber, { color: colors.text }]}>0</Text>
+                            <Text style={[styles.statNumber, { color: colors.text }]}>{dayStreak}</Text>
                             <Text style={[styles.statLabel, { color: colors.text }]}>Day Streak</Text>
                         </View>
 

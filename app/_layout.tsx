@@ -37,6 +37,7 @@ import { useInactivityReengagement } from '@/components/useInactivityReengagemen
 import HamburgerMenu from '@/components/HamburgerMenu';
 // Dark mode theme provider
 import { ThemeProvider, useTheme } from '@/components/ThemeContext';
+import { recordDailyLaunch } from '@/components/launchStreak';
 
 // Prevent the splash screen from auto-hiding until we're ready
 SplashScreen.preventAutoHideAsync();
@@ -140,6 +141,12 @@ export default function Layout(){
     // Cleanup: unsubscribe from auth listener when component unmounts
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    if (!authInitialized) return;
+
+    recordDailyLaunch(user?.uid);
+  }, [authInitialized, user?.uid]);
  
   /**
    * Splash Screen Visibility Effect
