@@ -984,7 +984,7 @@ const handleSyncedPause = async () => {
                             <LottieView
                                 source={require('../assets/animations/Loading sand clock.json')}
                                 autoPlay
-                                style={{width: 55, height: 55}}
+                                style={{width: 55, height: 55, marginTop: 25}}
                             />
                         </View>
                     </View>

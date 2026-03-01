@@ -5,6 +5,7 @@ import { useAudioPlayer } from 'expo-audio';
 import * as Notifications from 'expo-notifications';
 import { getNotificationsEnabled, getSoundEffectsEnabled, scheduleNotificationIfEnabled } from './notificationSettings';
 import { getAutoStartBreakEnabled, getAutoStartSessionEnabled } from './autoStartSettings';
+import { getDefaultPomodoroDuration } from './pomodoroSettings';
 
 const TIMER_STATE_KEY = 'pomodoroTimerState';
 const SESSION_CONNECTION_KEYS = ['activeSessionId', 'userRole', 'pauseTimeStamp'];
@@ -43,7 +44,7 @@ export function usePomodoro() {
     const longBreakTimeplay = useAudioPlayer(longBreakTime);
     const [status, setStatus] = useState('setup');
     const [timeLeft, setTimeLeft] = useState<number | null>(null);
-    const [chosenLength, setChosenLength] = useState(.1);
+    const [chosenLength, setChosenLength] = useState(25);
     const [points, setPoints] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const [isRestored, setIsRestored] = useState(false);
@@ -62,6 +63,13 @@ export function usePomodoro() {
         } catch (e) {
             console.error('Error saving Pomodoro total minutes:', e);
         }
+    }, []);
+
+    const playIfSoundEnabled = useCallback(async (player: ReturnType<typeof useAudioPlayer>) => {
+        const soundEnabled = await getSoundEffectsEnabled();
+        if (!soundEnabled) return;
+        player.play();
+        player.seekTo(0);
     }, []);
 
     const transitionSessionToBreak = useCallback(() => {
@@ -103,13 +111,6 @@ export function usePomodoro() {
         }
     }, [timeLeft, status, transitionSessionToBreak, transitionBreakToSession]);
 
-    const playIfSoundEnabled = useCallback(async (player: ReturnType<typeof useAudioPlayer>) => {
-        const soundEnabled = await getSoundEffectsEnabled();
-        if (!soundEnabled) return;
-        player.play();
-        player.seekTo(0);
-    }, []);
-
     const cancelCompletionNotification = useCallback(async () => {
         if (completionNotificationIdRef.current) {
             try {
@@ -148,7 +149,6 @@ export function usePomodoro() {
             content: {
                 title,
                 body,
-                channelId: soundEnabled ? POMODORO_COMPLETE_CHANNEL_ID : POMODORO_COMPLETE_SILENT_CHANNEL_ID,
                 sound: soundEnabled ? POMODORO_COMPLETE_SOUND_FILE : false,
                 data: { type: 'pomodoro-timer-complete' },
             },
@@ -156,6 +156,7 @@ export function usePomodoro() {
                 type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
                 seconds: triggerSeconds,
                 repeats: false,
+                channelId: soundEnabled ? POMODORO_COMPLETE_CHANNEL_ID : POMODORO_COMPLETE_SILENT_CHANNEL_ID,
             },
         });
 
@@ -188,6 +189,7 @@ export function usePomodoro() {
     useEffect(() => {
         const handleAppStart = async () => {
             try {
+                const defaultDuration = await getDefaultPomodoroDuration();
                 const savedState = await AsyncStorage.getItem(TIMER_STATE_KEY);
                 
                 if (savedState) {
@@ -198,6 +200,7 @@ export function usePomodoro() {
                         await AsyncStorage.removeItem(TIMER_STATE_KEY);
                         // Also clear session connection data so pomodoro.tsx doesn't restore stale session
                         await AsyncStorage.multiRemove(SESSION_CONNECTION_KEYS);
+                        setChosenLength(defaultDuration);
                         appSessionActive = true; // Mark that app session is now active
                     } else {
                         // Navigation within app - restore the session
@@ -227,6 +230,7 @@ export function usePomodoro() {
                         // App was killed - also clear any stale session connection data
                         await AsyncStorage.multiRemove(SESSION_CONNECTION_KEYS);
                     }
+                    setChosenLength(defaultDuration);
                     appSessionActive = true;
                 }
             } catch (e) {
