@@ -233,7 +233,7 @@ export default function Settings() {
                             <MaterialIcons name="psychology" size={20} color={colors.text} />
                         </View>
                         <View style={styles.settingTextContainer}>
-                            <Text style={[styles.settingLabel, { color: colors.text }]}>Study Goals</Text>
+                            <Text style={[styles.settingLabel, { color: colors.text }]}>Study Goals <Text style={{fontFamily: 'PlayfairDisplay_400Regular_Italic', fontSize: 15}}>(Coming soon)</Text></Text>
                             <Text style={[styles.settingDescription, { color: colors.text }]}>Set daily and weekly goals</Text>
                         </View>
                         <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />

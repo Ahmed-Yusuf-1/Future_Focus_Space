@@ -553,6 +553,7 @@ export default function Pomodoro(){
 
                 // 🛑 Handle session ended by friend (hold-to-end)
                 if (data && data.status === 'finished') {
+                    pauseTimer();
                     await scheduleNotificationIfEnabled({
                         content: {
                             title: "Session Ended",
@@ -697,6 +698,7 @@ export default function Pomodoro(){
 
                 // 🛑 Handle session ended by host (hold-to-end)
                 if (data && data.status === 'finished') {
+                    pauseTimer();
                     await scheduleNotificationIfEnabled({
                         content: {
                             title: "Session Ended",
@@ -871,6 +873,7 @@ export default function Pomodoro(){
 
 
     const endSession = async () => {
+    pauseTimer();
     // 1. Clear Local Storage
     await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
     
