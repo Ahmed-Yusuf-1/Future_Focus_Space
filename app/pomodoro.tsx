@@ -493,13 +493,10 @@ export default function Pomodoro(){
                     const secondsRemaining = totalDuration - elapsed;
                     const finalTime = Math.min(totalDuration, secondsRemaining);
 
-                    // 2. Set the Length State (Async, so it won't be ready instantly)
-                    setChosenLength(data.chosenLength);
+                    // 2. Start with the remote session's chosen length to avoid local default races
+                    startTimer(data.chosenLength);
 
-                    // 3. Start the timer FIRST (It might try to reset to default 25, which is fine...)
-                    startTimer(); 
-
-                    // 4. Force the correct time LAST (This overwrites whatever startTimer did)
+                    // 3. Force the correct time LAST (This overwrites whatever startTimer did)
                     setTimeLeft(finalTime); 
                     
                     setIsFriendReady(true);
@@ -642,8 +639,7 @@ export default function Pomodoro(){
                     // If secondsRemaining is > totalDuration, it means we haven't reached the start time yet.
                     const finalTime = Math.min(totalDuration, secondsRemaining);
 
-                    startTimer();
-                    setChosenLength(data.chosenLength);
+                    startTimer(data.chosenLength);
                     
                     // 3. Set the fixed time
                     setTimeLeft(finalTime);

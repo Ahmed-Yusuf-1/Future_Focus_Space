@@ -78,7 +78,7 @@ export function usePomodoro() {
 
         if (newTotalPoints >= 4) {
             setPoints(0);
-            setTimeLeft(.1 * 60 * 1000);
+            setTimeLeft(30 * 60 * 1000);
             setStatus('break');
             setIsPaused(false);
             playIfSoundEnabled(longBreakTimeplay);
@@ -403,9 +403,13 @@ export function usePomodoro() {
         };
     }, [cancelCompletionNotification]);
 
-    const startTimer = () => {
+    const startTimer = (lengthOverride?: number) => {
+        const sessionLength = lengthOverride ?? chosenLength;
+        if (lengthOverride !== undefined) {
+            setChosenLength(lengthOverride);
+        }
         setStatus('session');
-        setTimeLeft(chosenLength * 60 * 1000);
+        setTimeLeft(sessionLength * 60 * 1000);
         setIsPaused(false);
     };
 
