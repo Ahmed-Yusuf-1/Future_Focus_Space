@@ -265,6 +265,7 @@ export default function Layout(){
         <Stack.Screen name='deepWork'options={{headerShown: false}}/>
         <Stack.Screen name='editProfile'options={{headerShown: false}}/>
         <Stack.Screen name='autoStartTimers'options={{headerShown: false}}/>
+        <Stack.Screen name='about'options={{headerShown: false}}/>
       </Stack>
     </SafeAreaView>
     {/* Hamburger menu overlay — only on authenticated screens */}

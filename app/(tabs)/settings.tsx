@@ -267,7 +267,10 @@ export default function Settings() {
                         <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                    <TouchableOpacity
+                        style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
+                        onPress={() => router.push('/about' as any)}
+                    >
                         <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
                             <Feather name="info" size={20} color={colors.text} />
                         </View>
