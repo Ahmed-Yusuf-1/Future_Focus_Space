@@ -1,144 +1,15 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable, StatusBar, DimensionValue } from 'react-native';
+import { View, Text, StyleSheet, StatusBar } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {useRouter} from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {auth} from '../../firebase/firebaseConfig';
-import { MaterialCommunityIcons, AntDesign, MaterialIcons, Feather } from '@expo/vector-icons';
+import { MaterialCommunityIcons, AntDesign, MaterialIcons } from '@expo/vector-icons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../../components/ThemeContext';
+import { OrganicCard, organicTheme } from '../../components/OrganicCard';
 
-
-// --- 1. NEW ORGANIC PALETTE ---
-// Extracted from your React "Organic Home" code
-export const organicTheme = {
-  dark: '#2C3E50',       // Charcoal (Text/Icons)
-  green: '#D4E2D4',      // Active Recall Card
-  beige: '#E8DCC4',      // Pomodoro Card
-  blue: '#D0E1E8',       // Spaced Repetition Card (New Soft Blue)
-  charcoal: '#34495E',   // Deep Work Card (Darker)
-  bone: '#F2F0E9',       // Background Light
-  white: '#FFFFFF',
-};
-
-
-// Props interface for the 3D button component
-interface OrganicCardProps {
-  title: string;
-  subtitle?: string;
-  icon?: React.ReactNode;
-  color: string;
-  textColor?: string;
-  onPress?: () => void;
-  height?: number;
-  width?: string | number;
-  paddingVertical?: number;
-  paddingHorizontal?: number;
-  borderRadius?: number;
-  fontSize?: number;
-  showArrow?: boolean;
-}
-
-/**
- * A reusable 3D-styled button component with press animation
- * Creates a visual depth effect using shadow and face layers
- */
-
-
-// Utility to darken a hex color for the 3D shadow layer
-const darkenColor = (hex: string, amount: number = 0.15): string => {
-  const num = parseInt(hex.replace('#', ''), 16);
-  const r = Math.max(0, (num >> 16) - Math.round(255 * amount));
-  const g = Math.max(0, ((num >> 8) & 0x00FF) - Math.round(255 * amount));
-  const b = Math.max(0, (num & 0x0000FF) - Math.round(255 * amount));
-  return `#${(r << 16 | g << 8 | b).toString(16).padStart(6, '0')}`;
-};
-
-const DEPTH = 3.5;
-
-export const OrganicCard = ({ title, subtitle, icon, color, textColor, onPress, height, width, paddingVertical, paddingHorizontal, borderRadius, fontSize, showArrow = true }: OrganicCardProps) => {
-  const { colors: themeColors } = useTheme();
-  const resolvedTextColor = textColor ?? themeColors.text;
-  const resolvedRadius = borderRadius ?? 40;
-  const shadowColor = darkenColor(color, 0.15);
-
-  return (
-    <View style={{
-      width: (width ?? '100%') as DimensionValue,
-      height: height ? height + DEPTH : undefined,
-      borderRadius: resolvedRadius,
-    }}>
-      {/* Shadow layer pinned to bottom-right */}
-      <View style={{
-        position: 'absolute',
-        bottom: 0,
-        right: 0,
-        left: DEPTH,
-        top: DEPTH,
-        backgroundColor: shadowColor,
-        borderRadius: resolvedRadius,
-      }} />
-      <Pressable 
-        onPress={onPress}
-        style={({ pressed }) => [
-          styles.cardContainer, 
-          { 
-            backgroundColor: color, 
-            height: height,
-            width: '100%',
-            borderRadius: resolvedRadius,
-            ...(paddingVertical !== undefined && { paddingVertical }),
-            ...(paddingHorizontal !== undefined && { paddingHorizontal }),
-            ...(!showArrow && { padding: 10 }),
-            transform: [
-              { translateY: pressed ? DEPTH : 0 },
-              { translateX: pressed ? DEPTH : -2.5 },
-            ],
-          }
-        ]}
-      >
-        <View style={[
-          styles.cardContent, 
-          !icon && !showArrow ? { justifyContent: 'center', alignItems: 'center' } : undefined,
-          !showArrow && icon ? { justifyContent: 'center', alignItems: 'center', padding: 0 } : undefined,
-        ]}>
-          {/* Inline layout: icon + text side by side (for compact buttons) */}
-          {!showArrow && icon ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-              {icon}
-              <Text style={[styles.cardTitle, { color: resolvedTextColor, ...(fontSize !== undefined && { fontSize }) }]}>{title}</Text>
-              {subtitle ? <Text style={[styles.cardSubtitle, { color: resolvedTextColor }]}>{subtitle}</Text> : null}
-            </View>
-          ) : (
-            <>
-              {/* Stacked layout: icon/arrow row on top, text below (for tall cards) */}
-              {(icon || showArrow) && (
-                <View style={styles.cardHeader}>
-                  {icon ? (
-                    <View style={styles.iconContainer}>
-                      {icon}
-                    </View>
-                  ) : <View />}
-                  {showArrow && <Feather name="arrow-up-right" size={20} color={resolvedTextColor} style={{ opacity: 0.6 }} />}
-                </View>
-              )}
-              <View>
-                <Text style={[styles.cardTitle, { color: resolvedTextColor, ...(fontSize !== undefined && { fontSize }) }]}>{title}</Text>
-                {subtitle ? <Text style={[styles.cardSubtitle, { color: resolvedTextColor }]}>{subtitle}</Text> : null}
-              </View>
-            </>
-          )}
-        </View>
-
-        {/* Decorative Background Icon (Optional subtle watermark effect) */}
-        <View style={styles.watermarkContainer}>
-           {/* We can clone the icon here with a larger size and lower opacity if desired */}
-        </View>
-      </Pressable>
-    </View>
-  );
-};
 
 /**
  * Main hub screen.
@@ -152,6 +23,11 @@ export default function Main() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { isDark, colors } = useTheme();
+
+  useEffect(() => {
+    router.prefetch('/activeRecall');
+    router.prefetch('/pomodoro');
+  }, [router]);
 
   // Load typography used across this screen.
   const [fontsLoaded] = useFonts({
