@@ -7,7 +7,7 @@ import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { emailregex, passwordregex } from '@/components/regex';
 import { doc, setDoc } from 'firebase/firestore';
 import { LinearGradient } from 'expo-linear-gradient';
-import { OrganicCard, organicTheme } from './(tabs)/main';
+import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
 import { Lato_400Regular } from '@expo-google-fonts/lato';

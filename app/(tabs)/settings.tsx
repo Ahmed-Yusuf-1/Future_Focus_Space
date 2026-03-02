@@ -19,7 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 // Handle safe areas for notches and system UI
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // Reusable card component and theme colors
-import { OrganicCard, organicTheme } from './main';
+import { OrganicCard, organicTheme } from '../../components/OrganicCard';
 // Firebase authentication instance
 import { auth } from '../../firebase/firebaseConfig';
 // Theme context for dark mode

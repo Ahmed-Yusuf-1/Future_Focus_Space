@@ -15,7 +15,7 @@ import {
   setDefaultPomodoroDuration,
   PomodoroDefaultDuration,
 } from '@/components/pomodoroSettings';
-import { organicTheme } from './(tabs)/main';
+import { organicTheme } from '@/components/OrganicCard';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 

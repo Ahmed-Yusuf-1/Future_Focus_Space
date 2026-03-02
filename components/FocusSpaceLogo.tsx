@@ -1,7 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, Dimensions } from 'react-native';
 import LottieView from 'lottie-react-native';
-import { organicTheme } from '../app/(tabs)/main';
 import { useTheme } from './ThemeContext';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -101,11 +100,11 @@ const styles = StyleSheet.create({
   },
   focusText: {
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
-    color: organicTheme.charcoal,
+    color: '#34495E',
   },
   spaceText: {
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
-    color: organicTheme.charcoal,
+    color: '#34495E',
     marginTop: -10,
   },
 });

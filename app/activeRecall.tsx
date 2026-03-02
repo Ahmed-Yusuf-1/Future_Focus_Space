@@ -1,6 +1,6 @@
 import React, {useState, useRef, useEffect} from 'react';
 import {Text, View, Image, StyleSheet, TextInput, ScrollView, Animated, ActivityIndicator, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard} from 'react-native';
-import { OrganicCard, organicTheme } from './(tabs)/main';
+import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PieChart } from "react-native-gifted-charts";
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio';

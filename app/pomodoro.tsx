@@ -1,6 +1,6 @@
 import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput, AppState, TouchableOpacity, Animated, Pressable, StatusBar} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
-import { OrganicCard, organicTheme } from './(tabs)/main';
+import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import Entypo from '@expo/vector-icons/Entypo';
 import LottieView from 'lottie-react-native'
 import { usePomodoro, isAppSessionActive } from '@/components/usePomodoro';

@@ -20,7 +20,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 // Handle safe areas for notches and system UI
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // Reusable card component and theme colors (OrganicCard not used but imported for consistency)
-import { OrganicCard, organicTheme } from './main';
+import { OrganicCard, organicTheme } from '../../components/OrganicCard';
 // Icon libraries for calendar navigation and session types
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AntDesign from '@expo/vector-icons/AntDesign';
