@@ -245,7 +245,10 @@ export default function Settings() {
                     <Text style={[styles.sectionTitle, { color: colors.text }]}>Privacy & Support</Text>
 
 
-                    <TouchableOpacity style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                    <TouchableOpacity
+                        style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
+                        onPress={() => router.push('/privacySecurity' as any)}
+                    >
                         <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
                             <Feather name="shield" size={20} color={colors.text} />
                         </View>
@@ -256,13 +259,16 @@ export default function Settings() {
                         <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                    <TouchableOpacity
+                        style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
+                        onPress={() => router.push('/helpSupport' as any)}
+                    >
                         <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
                             <Feather name="help-circle" size={20} color={colors.text} />
                         </View>
                         <View style={styles.settingTextContainer}>
                             <Text style={[styles.settingLabel, { color: colors.text }]}>Help & Support</Text>
-                            <Text style={[styles.settingDescription, { color: colors.text }]}>Get help and contact us</Text>
+                            <Text style={[styles.settingDescription, { color: colors.text }]}>FAQ, contact developer, report bugs</Text>
                         </View>
                         <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
                     </TouchableOpacity>
@@ -427,6 +433,66 @@ const styles = StyleSheet.create({
         color: organicTheme.dark,
         opacity: 0.6,
         marginTop: 2,
+    },
+    helpCard: {
+        backgroundColor: 'rgba(255, 255, 255, 0.55)',
+        borderWidth: 1,
+        borderColor: 'rgba(44, 62, 80, 0.08)',
+        borderRadius: 18,
+        padding: 16,
+        marginBottom: 12,
+        gap: 12,
+    },
+    helpTitle: {
+        fontSize: 17,
+        fontFamily: 'PlayfairDisplay_400Regular_Italic',
+        color: organicTheme.dark,
+    },
+    faqScroll: {
+        maxHeight: 260,
+    },
+    faqItem: {
+        marginBottom: 14,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: 'rgba(44, 62, 80, 0.12)',
+        paddingBottom: 10,
+    },
+    faqQuestion: {
+        fontSize: 14,
+        fontFamily: 'Lato_400Regular',
+        color: organicTheme.dark,
+        fontWeight: '700',
+        marginBottom: 4,
+    },
+    faqAnswer: {
+        fontSize: 12,
+        fontFamily: 'Lato_400Regular',
+        color: organicTheme.dark,
+        opacity: 0.78,
+        lineHeight: 18,
+    },
+    helpButtonsRow: {
+        gap: 10,
+    },
+    helpButton: {
+        borderRadius: 14,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    helpButtonText: {
+        fontSize: 14,
+        fontFamily: 'Lato_400Regular',
+        color: organicTheme.dark,
+        fontWeight: '600',
+    },
+    supportNote: {
+        fontSize: 11,
+        fontFamily: 'Lato_400Regular',
+        opacity: 0.65,
+        lineHeight: 16,
     },
     
     // ============================================
