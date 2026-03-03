@@ -21,6 +21,57 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../components/ThemeContext';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const STUDY_MATERIALS_CACHE_KEY = 'activeRecallStudyMaterialsCacheV1';
+const WEAKNESSES_CACHE_KEY = 'activeRecallWeaknessesCacheV1';
+
+type StudyMaterialCacheEntry = {
+    summary: string;
+    quiz: string[];
+    updatedAt: number;
+};
+
+type WeaknessCacheEntry = {
+    weaknesses: string[];
+    updatedAt: number;
+};
+
+const getFriendlyNetworkError = (err: any, fallback: string) => {
+    const code = String(err?.code || '').toLowerCase();
+    const message = String(err?.message || '').toLowerCase();
+    const isOffline =
+        code.includes('unavailable') ||
+        code.includes('network-request-failed') ||
+        code.includes('deadline-exceeded') ||
+        message.includes('offline') ||
+        message.includes('network');
+
+    if (isOffline) {
+        return 'No internet connection. Showing local data when available.';
+    }
+
+    return fallback;
+};
+
+const normalizeTopicKey = (topic: string) => topic.trim().toLowerCase();
+
+const readJsonFromStorage = async <T,>(key: string): Promise<T | null> => {
+    try {
+        const raw = await AsyncStorage.getItem(key);
+        if (!raw) return null;
+        return JSON.parse(raw) as T;
+    } catch {
+        return null;
+    }
+};
+
+const writeJsonToStorage = async <T,>(key: string, value: T) => {
+    try {
+        await AsyncStorage.setItem(key, JSON.stringify(value));
+    } catch {
+    }
+};
 
 /**
  * Active Recall workflow screen.
@@ -69,6 +120,58 @@ export default function ActiveRecall(){
         toImprove: ""
     });
     const [audioBase64String, setAudioBase64String] = useState('');
+
+    const saveStudyMaterialToCache = async (topic: string, summary: string, quiz: string[]) => {
+        const normalizedTopic = normalizeTopicKey(topic);
+        if (!normalizedTopic || !summary || !Array.isArray(quiz) || quiz.length === 0) return;
+
+        const cache =
+            (await readJsonFromStorage<Record<string, StudyMaterialCacheEntry>>(STUDY_MATERIALS_CACHE_KEY)) || {};
+
+        cache[normalizedTopic] = {
+            summary,
+            quiz,
+            updatedAt: Date.now(),
+        };
+
+        await writeJsonToStorage(STUDY_MATERIALS_CACHE_KEY, cache);
+    };
+
+    const getCachedStudyMaterial = async (topic: string) => {
+        const normalizedTopic = normalizeTopicKey(topic);
+        const cache =
+            (await readJsonFromStorage<Record<string, StudyMaterialCacheEntry>>(STUDY_MATERIALS_CACHE_KEY)) || {};
+
+        if (normalizedTopic && cache[normalizedTopic]) {
+            return cache[normalizedTopic];
+        }
+
+        const latestEntry = Object.values(cache).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+        return latestEntry || null;
+    };
+
+    const saveWeaknessesToCache = async (topic: string, weaknessList: string[]) => {
+        const normalizedTopic = normalizeTopicKey(topic);
+        if (!normalizedTopic || weaknessList.length === 0) return;
+
+        const cache =
+            (await readJsonFromStorage<Record<string, WeaknessCacheEntry>>(WEAKNESSES_CACHE_KEY)) || {};
+
+        cache[normalizedTopic] = {
+            weaknesses: [...new Set(weaknessList)],
+            updatedAt: Date.now(),
+        };
+
+        await writeJsonToStorage(WEAKNESSES_CACHE_KEY, cache);
+    };
+
+    const getCachedWeaknesses = async (topic: string) => {
+        const normalizedTopic = normalizeTopicKey(topic);
+        const cache =
+            (await readJsonFromStorage<Record<string, WeaknessCacheEntry>>(WEAKNESSES_CACHE_KEY)) || {};
+
+        return cache[normalizedTopic]?.weaknesses || [];
+    };
 
     // Chart slices for final score visualization.
     const [pieData, setPieData] = useState([
@@ -171,8 +274,8 @@ useEffect(() => {
 
     // Gemini //
     const generateContent = async () => {
-
-        const weaknessesToUse = await getPreviousWeaknesses(prompt.trim().toLowerCase());
+        const normalizedTopic = normalizeTopicKey(prompt);
+        const weaknessesToUse = await getPreviousWeaknesses(normalizedTopic);
 
         setWeaknessesToUseForExplaining(weaknessesToUse);
 
@@ -211,7 +314,7 @@ useEffect(() => {
                             }
                                 `;
 
-            const userPrompt = "User Topic: " + prompt.trim().toLowerCase();
+            const userPrompt = "User Topic: " + normalizedTopic;
             const result = await generateContentProxy({ 
                 prompt: userPrompt,             
                 systemInstruction: systemPrompt  
@@ -226,11 +329,21 @@ useEffect(() => {
 
             setSummaryText(parsedData.summary);
             setQuestions(parsedData.quiz)
+            await saveStudyMaterialToCache(normalizedTopic, parsedData.summary, parsedData.quiz);
             setStep(step + 1)
             
         } catch (err){
             console.error("Secure AI Error:", err)
-            setError("Backend Connection Failed. Please try again.");
+            const cachedMaterial = await getCachedStudyMaterial(normalizedTopic);
+
+            if (cachedMaterial) {
+                setSummaryText(cachedMaterial.summary);
+                setQuestions(cachedMaterial.quiz);
+                setStep(step + 1);
+                setError('Offline mode: loaded cached study material.');
+            } else {
+                setError(getFriendlyNetworkError(err, "Backend request failed. Please try again."));
+            }
         } finally {
             setLoading(false);
         }
@@ -267,14 +380,17 @@ useEffect(() => {
                 timestamp: Timestamp.now()
             });
         }
+
+            await saveWeaknessesToCache(currentTopic, weaknessList);
         } catch (e){
             console.error("Error saving weaknesses: ", e)
+            await saveWeaknessesToCache(currentTopic, weaknessList);
         }
     };
 
     const getPreviousWeaknesses = async (currentTopic: string) => {
         const user = auth.currentUser;
-        if (!user) return [];
+        if (!user) return getCachedWeaknesses(currentTopic);
 
         try{
 
@@ -294,9 +410,16 @@ useEffect(() => {
                 }
             });
 
-            return [...new Set(allWeaknesses)];
+            const uniqueWeaknesses = [...new Set(allWeaknesses)];
+            if (uniqueWeaknesses.length > 0) {
+                await saveWeaknessesToCache(currentTopic, uniqueWeaknesses);
+            }
+            return uniqueWeaknesses;
         } catch (e) {
             console.error("Error fetching history:", e);
+            const cachedWeaknesses = await getCachedWeaknesses(currentTopic);
+            if (cachedWeaknesses.length > 0) return cachedWeaknesses;
+
             return [];
         }
 
@@ -392,7 +515,7 @@ useEffect(() => {
 
         } catch (err) {
             console.error("ScoreChecker Error:", err);
-            setError("Grading failed. Please try again.");
+            setError(getFriendlyNetworkError(err, "Grading failed. Please try again."));
         } finally {
             setLoading(false);
         }
