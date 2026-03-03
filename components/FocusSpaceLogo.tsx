@@ -62,6 +62,7 @@ export const FocusSpaceLogo: React.FC<FocusSpaceLogoProps> = ({
           source={require('../assets/animations/Splash animations/beat.json')}
           loop={false}
           speed={speed}
+          renderMode="AUTOMATIC"
           onAnimationFinish={handleAnimationFinish}
           style={styles.animation}
         />

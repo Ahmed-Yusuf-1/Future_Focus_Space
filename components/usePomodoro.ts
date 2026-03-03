@@ -51,6 +51,7 @@ export function usePomodoro() {
     const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const appStateRef = useRef(AppState.currentState);
     const backgroundedAtRef = useRef<number | null>(null);
+    const lastTickAtRef = useRef<number | null>(null);
     const completionNotificationIdRef = useRef<string | null>(null);
     const completionTrackedRef = useRef(false);
 
@@ -342,15 +343,24 @@ export function usePomodoro() {
 
     useEffect(() => {
         if ((status === 'session' || status === 'break') && !isPaused) {
+            if (lastTickAtRef.current === null) {
+                lastTickAtRef.current = Date.now();
+            }
+
             const intervalId = setInterval(() => {
+                const now = Date.now();
+                const elapsed = lastTickAtRef.current ? now - lastTickAtRef.current : 1000;
+                lastTickAtRef.current = now;
+
                 setTimeLeft(prevTime => {
                     if (prevTime === null || prevTime <= 0) return 0;
-                    return prevTime - 1000;
+                    return Math.max(0, prevTime - elapsed);
                 });
             }, 1000);
 
             return () => clearInterval(intervalId);
         }
+        lastTickAtRef.current = null;
     }, [status, isPaused]);
 
     useEffect(() => {
@@ -389,6 +399,7 @@ export function usePomodoro() {
                 }
 
                 backgroundedAtRef.current = null;
+                lastTickAtRef.current = Date.now();
             }
         });
 
