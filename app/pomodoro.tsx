@@ -1,4 +1,4 @@
-import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput, AppState, TouchableOpacity, Animated, Pressable, StatusBar} from 'react-native'
+import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput, AppState, TouchableOpacity, Animated, Pressable, StatusBar, ActivityIndicator} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import Entypo from '@expo/vector-icons/Entypo';
@@ -10,7 +10,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { auth } from '@/firebase/firebaseConfig';
 import {addDoc, getDoc, query, collection, where, onSnapshot, updateDoc, doc} from 'firebase/firestore';
 import { db } from '@/firebase/firebaseConfig';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, memo } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { getInvitationDetails } from '@/components/getInvitationDetails';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -29,6 +29,58 @@ interface Invitation {
   status: 'pending' | 'accepted' | 'rejected';
   createdAt: number;  
 };
+
+const getFriendlyNetworkError = (err: any, fallback: string) => {
+    const code = String(err?.code || '').toLowerCase();
+    const message = String(err?.message || '').toLowerCase();
+    const isOffline =
+        code.includes('unavailable') ||
+        code.includes('network-request-failed') ||
+        code.includes('deadline-exceeded') ||
+        message.includes('offline') ||
+        message.includes('network');
+
+    if (isOffline) {
+        return 'You are offline. Timer still works locally, but collaboration updates are paused.';
+    }
+
+    return fallback;
+};
+
+const SESSION_ANIMATIONS = [
+    require('../assets/animations/Business team.json'),
+    require('../assets/animations/Education.json'),
+    require('../assets/animations/Coworkers make break.json'),
+    require('../assets/animations/Learning.json'),
+    require('../assets/animations/STudy3.json'),
+    require('../assets/animations/Study.json'),
+    require('../assets/animations/Teaching study Two girls with books and a skateboard..json'),
+];
+
+const BREAK_ANIMATIONS = [
+    require('../assets/animations/break animations/break.json'),
+    require('../assets/animations/break animations/Home.json'),
+    require('../assets/animations/break animations/relax (1).json'),
+    require('../assets/animations/break animations/Relax (2).json'),
+    require('../assets/animations/break animations/Relax.json'),
+    require('../assets/animations/break animations/walk.json'),
+];
+
+const LOADING_SAND_CLOCK_ANIMATION = require('../assets/animations/Loading sand clock.json');
+const TREE_ANIMATION = require('../assets/animations/Tree.json');
+
+const LoopingLottie = memo(function LoopingLottie({ source }: { source: any }) {
+    return (
+        <LottieView
+            source={source}
+            autoPlay
+            loop
+            renderMode="AUTOMATIC"
+            style={styles.loopingAnimation}
+            resizeMode="contain"
+        />
+    );
+});
 
 /**
  * Collaborative Pomodoro screen.
@@ -54,6 +106,8 @@ export default function Pomodoro(){
     const [open, setOpen] = useState(false);
     const [receiver, setReceiver] = useState('');
     const [error, setError] = useState('');
+    const [networkError, setNetworkError] = useState('');
+    const [isNetworkActionLoading, setIsNetworkActionLoading] = useState(false);
     const [invitations, setInvitations] = useState<any>([]);
     const [invitationData, setInvitationData] = useState<any>(null);
     const [pendingInviteId, setPendingInviteId] = useState<any>(null);
@@ -86,25 +140,6 @@ export default function Pomodoro(){
 
     const formattedMinutes = minutesLeft.toString().padStart(2, "0");
     const formattedSeconds = secondsLeft.toString().padStart(2, "0");
-
-    const animationsList = [
-        require('../assets/animations/Business team.json'),
-        require('../assets/animations/Education.json'),
-        require('../assets/animations/Coworkers make break.json'),
-        require('../assets/animations/Learning.json'),
-        require('../assets/animations/STudy3.json'),
-        require('../assets/animations/Study.json'),
-        require('../assets/animations/Teaching study Two girls with books and a skateboard..json'),
-    ];
-
-    const breakAnimationList = [
-        require('../assets/animations/break animations/break.json'),
-        require('../assets/animations/break animations/Home.json'),
-        require('../assets/animations/break animations/relax (1).json'),
-        require('../assets/animations/break animations/Relax (2).json'),
-        require('../assets/animations/break animations/Relax.json'),
-        require('../assets/animations/break animations/walk.json'),
-    ];
 
     const [currentAnimation, setCurrentAnimation] = useState<any>(undefined);
     const [currentBreakAnimation, setCurrentBreakAnimation] = useState<any>(undefined);
@@ -297,11 +332,11 @@ export default function Pomodoro(){
 
     useEffect(() =>{
         if (status == 'session'){
-            let randomAnimation = animationsList[Math.floor(Math.random() * animationsList.length)]
+            let randomAnimation = SESSION_ANIMATIONS[Math.floor(Math.random() * SESSION_ANIMATIONS.length)]
         setCurrentAnimation(randomAnimation);
         }
         else if (status == 'break'){
-            let randomBreakAnimation = breakAnimationList[Math.floor(Math.random() * breakAnimationList.length)]
+            let randomBreakAnimation = BREAK_ANIMATIONS[Math.floor(Math.random() * BREAK_ANIMATIONS.length)]
             setCurrentBreakAnimation(randomBreakAnimation);
         }
     }, [status]);
@@ -329,9 +364,13 @@ export default function Pomodoro(){
     const manualTransitionLabel = status === 'session' ? 'Take a break' : 'Start a session';
 
     const handleInvite = async () =>{
+        if (isNetworkActionLoading) return;
         if (!receiver) return false;
 
         const regex = /^[a-zA-Z0-9\._]+@[a-zA-Z0-9\._]+\.[a-zA-Z0-9\._]+$/
+        setError('');
+        setNetworkError('');
+        setIsNetworkActionLoading(true);
         try{
             if(regex.test(receiver.toLowerCase().trim())){
                 const docRef = await addDoc(collection(db, 'invitations'), {
@@ -350,7 +389,9 @@ export default function Pomodoro(){
             } else
                 setError("Invalid Email")
         } catch (err) {
-            setError(`Error ${err}`)
+            setError(getFriendlyNetworkError(err, 'Failed to send invite. Please try again.'))
+        } finally {
+            setIsNetworkActionLoading(false);
         }
     };
 
@@ -363,16 +404,22 @@ export default function Pomodoro(){
             where("status", "==", "pending")
         );
 
-        const unsubscribe = onSnapshot(q, (querySnapshot) => {
-            const invites: any[] = [];
-            querySnapshot.forEach((doc) => {
-                invites.push({
-                    id: doc.id,
-                    ...doc.data()
+        const unsubscribe = onSnapshot(
+            q,
+            (querySnapshot) => {
+                const invites: any[] = [];
+                querySnapshot.forEach((doc) => {
+                    invites.push({
+                        id: doc.id,
+                        ...doc.data()
+                    });
                 });
-            });
-            setInvitations(invites);
-        });
+                setInvitations(invites);
+            },
+            (snapshotError) => {
+                setNetworkError(getFriendlyNetworkError(snapshotError, 'Unable to refresh invites right now.'));
+            }
+        );
 
         return () => unsubscribe();
     }, [user?.email]);
@@ -400,21 +447,34 @@ export default function Pomodoro(){
 
   const acceptInvitation  = async () => {
     if (!currentInviteId) return;
+    if (isNetworkActionLoading) return;
     
-    const inviteRef = doc(db, 'invitations', currentInviteId as string);
-    
-    await updateDoc(inviteRef, {
-        status: 'accepted',
-        receiverName: user?.displayName || "A Friend"
-    });
-    await AsyncStorage.setItem('activeSessionId', currentInviteId as string);
-    await AsyncStorage.setItem('userRole', 'guest');
-    setInvitationData(null);
-    setHasJoined(true);
+    setNetworkError('');
+    setIsNetworkActionLoading(true);
+
+    try {
+        const inviteRef = doc(db, 'invitations', currentInviteId as string);
+        await updateDoc(inviteRef, {
+            status: 'accepted',
+            receiverName: user?.displayName || "A Friend"
+        });
+        await AsyncStorage.setItem('activeSessionId', currentInviteId as string);
+        await AsyncStorage.setItem('userRole', 'guest');
+        setInvitationData(null);
+        setHasJoined(true);
+    } catch (inviteErr) {
+        setNetworkError(getFriendlyNetworkError(inviteErr, 'Unable to accept invitation right now.'));
+    } finally {
+        setIsNetworkActionLoading(false);
+    }
   };
 
   const denyInvitation = async () => {
     if (!currentInviteId) return;
+        if (isNetworkActionLoading) return;
+
+        setNetworkError('');
+        setIsNetworkActionLoading(true);
 
     try {
         // 1. Update Database to 'rejected' so the Host gets notified
@@ -434,6 +494,9 @@ export default function Pomodoro(){
 
     } catch (error) {
         console.error("Error denying invitation:", error);
+        setNetworkError(getFriendlyNetworkError(error, 'Unable to deny invitation right now.'));
+    } finally {
+        setIsNetworkActionLoading(false);
     }
   };
 
@@ -722,21 +785,30 @@ export default function Pomodoro(){
     }, [currentInviteId]);
 
     const handleStartSession = async () =>{
+        if (isNetworkActionLoading) return;
+        setNetworkError('');
+        setIsNetworkActionLoading(true);
+
         if(pendingInviteId){
             // Start session WITH a friend
             const pend = doc(db, 'invitations', pendingInviteId);
-        
-            await updateDoc(pend, {
-                status: 'started',
-                startTime: Date.now() + 3000,
-                chosenLength: chosenLength
-            });
-            await AsyncStorage.setItem('activeSessionId', pendingInviteId);
-            await AsyncStorage.setItem('userRole', 'host');
+
+            try {
+                await updateDoc(pend, {
+                    status: 'started',
+                    startTime: Date.now() + 3000,
+                    chosenLength: chosenLength
+                });
+                await AsyncStorage.setItem('activeSessionId', pendingInviteId);
+                await AsyncStorage.setItem('userRole', 'host');
+            } catch (startError) {
+                setNetworkError(getFriendlyNetworkError(startError, 'Collaboration failed to start. Running local timer only.'));
+            }
         }
         
         // Always start the timer (solo or with friend)
         startTimer();
+        setIsNetworkActionLoading(false);
     };
 
     // 🔄 Timer Sync Effect - Host broadcasts time every 5 seconds
@@ -754,6 +826,7 @@ export default function Pomodoro(){
                 });
             } catch (e) {
                 console.error("Error syncing timer:", e);
+                setNetworkError(getFriendlyNetworkError(e, 'Unable to sync timer. Running local timer only.'));
             }
         }, 5000); // Sync every 5 seconds
 
@@ -926,6 +999,7 @@ const handleSyncedPause = async () => {
             // Local toggle will happen via the Firestore listener
         } catch (e) {
             console.error("Error syncing pause state:", e);
+            setNetworkError(getFriendlyNetworkError(e, 'Unable to sync pause state. Applied locally.'));
             // Fallback to local toggle if sync fails
             togglePause();
         }
@@ -971,6 +1045,11 @@ const handleSyncedPause = async () => {
                 ) : (
                     <Text style={[styles.heroSubtitle, { color: colors.text }]}>Stay focused, stay productive. Work in rhythms.</Text>
                 )}
+                {networkError ? (
+                    <View style={styles.networkErrorBanner}>
+                        <Text style={styles.networkErrorText}>{networkError}</Text>
+                    </View>
+                ) : null}
             </View>
 
             <View style={styles.container}>
@@ -981,8 +1060,10 @@ const handleSyncedPause = async () => {
                         <View style={{ justifyContent: 'center', alignItems: 'center', flexDirection: 'row' }}>
                             <Text style={[styles.timerText, { color: colors.text }]}>{chosenLength}:00</Text>
                             <LottieView
-                                source={require('../assets/animations/Loading sand clock.json')}
+                                source={LOADING_SAND_CLOCK_ANIMATION}
                                 autoPlay
+                                loop
+                                renderMode="AUTOMATIC"
                                 style={{width: 55, height: 55, marginTop: 25}}
                             />
                         </View>
@@ -1038,6 +1119,9 @@ const handleSyncedPause = async () => {
 
                     {/* Action Buttons */}
                     <View style={styles.actionButtonsContainer}>
+                        {isNetworkActionLoading ? (
+                            <ActivityIndicator size="small" color={colors.text} style={{ marginBottom: 6 }} />
+                        ) : null}
                         <OrganicCard 
                             title="Invite Friend"
                             onPress={() => setOpen(true)}
@@ -1079,21 +1163,17 @@ const handleSyncedPause = async () => {
                             
                             {status === 'break' && points === 0 ? (
                                 <LottieView
-                                    source={require('../assets/animations/Tree.json')}
+                                    source={TREE_ANIMATION}
                                     key={status}
                                     progress={progress}
                                     autoPlay={false} 
                                     loop={false}
+                                    renderMode="AUTOMATIC"
                                     style={{ width: 400, height: 400 }}
                                 />
                             ) : (
                                 currentBreakAnimation && (
-                                <LottieView
-                                    source={currentBreakAnimation}
-                                    autoPlay
-                                    style={{ width: "100%", height: 400, maxWidth: 400, maxHeight: 400 }}
-                                    resizeMode="contain"
-                                />
+                                <LoopingLottie source={currentBreakAnimation} />
                             )
                             )}
 
@@ -1146,12 +1226,7 @@ const handleSyncedPause = async () => {
                             </View>
                             
                             {currentAnimation && (
-                                <LottieView
-                                    source={currentAnimation}
-                                    autoPlay
-                                    style={{ width: "100%", height: 400, maxWidth: 400, maxHeight: 400 }}
-                                    resizeMode="contain"
-                                />
+                                <LoopingLottie source={currentAnimation} />
                             )}
 
                             {showManualTransitionButton && (
@@ -1210,6 +1285,7 @@ const handleSyncedPause = async () => {
                             />
                         </View>
                         {error ? <Text style={styles.errorText}>{error}</Text> : null}
+                        {isNetworkActionLoading ? <ActivityIndicator size="small" color={colors.text} /> : null}
                         
                         <View style={styles.buttonContainer}>
                             <OrganicCard 
@@ -1256,6 +1332,7 @@ const handleSyncedPause = async () => {
                         </Text>
                         
                         <View style={styles.buttonContainer}>
+                            {isNetworkActionLoading ? <ActivityIndicator size="small" color={colors.text} /> : null}
                             <OrganicCard 
                                 title="Deny" 
                                 onPress={denyInvitation}
@@ -1336,6 +1413,12 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 8,
         marginTop: 8,
+    },
+    loopingAnimation: {
+        width: '100%',
+        height: 400,
+        maxWidth: 400,
+        maxHeight: 400,
     },
     // Content
     contentContainer: {
@@ -1534,6 +1617,20 @@ const styles = StyleSheet.create({
         fontSize: 15,
         color: organicTheme.dark,
         paddingVertical: 12,
+    },
+    networkErrorBanner: {
+        marginTop: 10,
+        backgroundColor: 'rgba(192, 57, 43, 0.08)',
+        borderWidth: 1,
+        borderColor: 'rgba(192, 57, 43, 0.2)',
+        borderRadius: 12,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+    },
+    networkErrorText: {
+        color: '#922B21',
+        fontFamily: 'Lato_400Regular',
+        fontSize: 12,
     },
     errorText: {
         color: '#922B21',
