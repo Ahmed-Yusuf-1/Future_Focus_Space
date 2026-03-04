@@ -12,6 +12,10 @@ import { Lato_400Regular } from '@expo-google-fonts/lato';
 const PRIVACY_POLICY_URL = 'https://github.com/Ahmed-Yusuf-1/Future_Focus_Space/blob/main/PRIVACY_POLICY.md';
 const TERMS_URL = 'https://github.com/Ahmed-Yusuf-1/Future_Focus_Space/blob/main/TERMS_OF_SERVICE.md';
 
+/**
+ * Privacy and Security legal links screen.
+ * Provides direct access to policy and terms documents.
+ */
 export default function PrivacySecurity() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -22,6 +26,7 @@ export default function PrivacySecurity() {
     Lato_400Regular,
   });
 
+  // Opens external legal documents using the native browser/app.
   const openPolicy = async (url: string) => {
     try {
       await Linking.openURL(url);
