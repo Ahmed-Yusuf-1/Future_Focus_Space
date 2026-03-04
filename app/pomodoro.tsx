@@ -30,6 +30,7 @@ interface Invitation {
   createdAt: number;  
 };
 
+// Maps low-level Firestore/network errors to user-friendly offline messaging.
 const getFriendlyNetworkError = (err: any, fallback: string) => {
     const code = String(err?.code || '').toLowerCase();
     const message = String(err?.message || '').toLowerCase();
@@ -47,6 +48,7 @@ const getFriendlyNetworkError = (err: any, fallback: string) => {
     return fallback;
 };
 
+// Candidate focus-session animations (randomized/selected in screen flow).
 const SESSION_ANIMATIONS = [
     require('../assets/animations/Business team.json'),
     require('../assets/animations/Education.json'),
@@ -57,6 +59,7 @@ const SESSION_ANIMATIONS = [
     require('../assets/animations/Teaching study Two girls with books and a skateboard..json'),
 ];
 
+// Candidate break-time animations.
 const BREAK_ANIMATIONS = [
     require('../assets/animations/break animations/break.json'),
     require('../assets/animations/break animations/Home.json'),
