@@ -54,8 +54,10 @@ const getFriendlyNetworkError = (err: any, fallback: string) => {
     return fallback;
 };
 
+// Normalizes topic strings so cache keys remain stable across casing/spacing changes.
 const normalizeTopicKey = (topic: string) => topic.trim().toLowerCase();
 
+// Safe AsyncStorage JSON reader that returns null on missing/invalid payloads.
 const readJsonFromStorage = async <T,>(key: string): Promise<T | null> => {
     try {
         const raw = await AsyncStorage.getItem(key);
@@ -66,6 +68,7 @@ const readJsonFromStorage = async <T,>(key: string): Promise<T | null> => {
     }
 };
 
+// Safe AsyncStorage JSON writer. Failures are intentionally swallowed to avoid UX interruption.
 const writeJsonToStorage = async <T,>(key: string, value: T) => {
     try {
         await AsyncStorage.setItem(key, JSON.stringify(value));
@@ -121,6 +124,7 @@ export default function ActiveRecall(){
     });
     const [audioBase64String, setAudioBase64String] = useState('');
 
+    // Stores generated summary + quiz per normalized topic for offline reuse.
     const saveStudyMaterialToCache = async (topic: string, summary: string, quiz: string[]) => {
         const normalizedTopic = normalizeTopicKey(topic);
         if (!normalizedTopic || !summary || !Array.isArray(quiz) || quiz.length === 0) return;
@@ -137,6 +141,7 @@ export default function ActiveRecall(){
         await writeJsonToStorage(STUDY_MATERIALS_CACHE_KEY, cache);
     };
 
+    // Returns topic-specific cache when available, otherwise the latest cached material.
     const getCachedStudyMaterial = async (topic: string) => {
         const normalizedTopic = normalizeTopicKey(topic);
         const cache =
@@ -150,6 +155,7 @@ export default function ActiveRecall(){
         return latestEntry || null;
     };
 
+    // Persists deduplicated weakness signals so future quizzes can personalize prompts.
     const saveWeaknessesToCache = async (topic: string, weaknessList: string[]) => {
         const normalizedTopic = normalizeTopicKey(topic);
         if (!normalizedTopic || weaknessList.length === 0) return;
@@ -165,6 +171,7 @@ export default function ActiveRecall(){
         await writeJsonToStorage(WEAKNESSES_CACHE_KEY, cache);
     };
 
+    // Loads cached weaknesses for the topic; returns empty list when not found.
     const getCachedWeaknesses = async (topic: string) => {
         const normalizedTopic = normalizeTopicKey(topic);
         const cache =
