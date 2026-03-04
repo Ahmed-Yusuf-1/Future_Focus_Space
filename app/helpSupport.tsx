@@ -13,6 +13,7 @@ import { Lato_400Regular } from '@expo-google-fonts/lato';
 
 const SUPPORT_EMAIL = 'Ahmed.yusuf.6770@gmail.com';
 
+// Static FAQ content shown in the support section.
 const FAQ_ITEMS = [
   {
     question: 'How does the Spaced Repetition algorithm work?',
@@ -56,6 +57,10 @@ const FAQ_ITEMS = [
   },
 ];
 
+/**
+ * Help and Support screen.
+ * Shows FAQs and provides quick contact/report flows.
+ */
 export default function HelpSupport() {
   const insets = useSafeAreaInsets();
   const { isDark, colors } = useTheme();
@@ -66,6 +71,10 @@ export default function HelpSupport() {
     Lato_400Regular,
   });
 
+  /**
+   * Launches default mail client with prefilled support content.
+   * Falls back to native share sheet when no mail app is available.
+   */
   const openSupportEmail = async (mode: 'general' | 'bug') => {
     const appVersion = Constants.expoConfig?.version || 'unknown';
     const appBuild =
