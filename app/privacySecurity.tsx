@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, StatusBar, TouchableOpacity, Linking } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, StatusBar, TouchableOpacity, Linking, Alert, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../components/ThemeContext';
@@ -8,6 +8,11 @@ import Feather from '@expo/vector-icons/Feather';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
+import { auth } from '@/firebase/firebaseConfig';
+import { getFunctions, httpsCallable } from 'firebase/functions';
+import { signOut } from 'firebase/auth';
+import { useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const PRIVACY_POLICY_URL = 'https://github.com/Ahmed-Yusuf-1/Future_Focus_Space/blob/main/PRIVACY_POLICY.md';
 const TERMS_URL = 'https://github.com/Ahmed-Yusuf-1/Future_Focus_Space/blob/main/TERMS_OF_SERVICE.md';
@@ -19,6 +24,8 @@ const TERMS_URL = 'https://github.com/Ahmed-Yusuf-1/Future_Focus_Space/blob/main
 export default function PrivacySecurity() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const router = useRouter();
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [fontsLoaded] = useFonts({
     PlayfairDisplay_400Regular,
@@ -32,6 +39,53 @@ export default function PrivacySecurity() {
       await Linking.openURL(url);
     } catch {
     }
+  };
+
+  const runAccountDeletion = async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      Alert.alert('Not signed in', 'You need to be signed in to delete your account.');
+      return;
+    }
+
+    setIsDeleting(true);
+
+    try {
+      const functions = getFunctions();
+      const deleteAccount = httpsCallable(functions, 'deleteMyAccountAndData');
+      await deleteAccount({});
+
+      await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+
+      try {
+        await signOut(auth);
+      } catch {
+      }
+
+      Alert.alert('Account deleted', 'Your account and associated app data have been permanently deleted.');
+      router.replace('/signin');
+    } catch {
+      Alert.alert('Deletion failed', 'We could not delete your account right now. Please try again shortly.');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const confirmAccountDeletion = () => {
+    Alert.alert(
+      'Delete account and data?',
+      'This permanently deletes your account and associated data. This action cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            runAccountDeletion();
+          },
+        },
+      ],
+    );
   };
 
   if (!fontsLoaded) {
@@ -81,6 +135,25 @@ export default function PrivacySecurity() {
               <Text style={[styles.description, { color: colors.text }]}>Read usage terms, responsibilities, and service expectations.</Text>
             </View>
             <MaterialIcons name="open-in-new" size={18} color={colors.text} style={{ opacity: 0.5 }} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.policyCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
+            onPress={confirmAccountDeletion}
+            disabled={isDeleting}
+          >
+            <View style={[styles.iconContainer, { backgroundColor: colors.iconBadge }]}>
+              <Feather name="trash-2" size={18} color={colors.text} />
+            </View>
+            <View style={styles.textContainer}>
+              <Text style={[styles.title, { color: colors.text }]}>Delete Account & Data</Text>
+              <Text style={[styles.description, { color: colors.text }]}>Permanently remove your account and all associated app data.</Text>
+            </View>
+            {isDeleting ? (
+              <ActivityIndicator size="small" color={colors.text} />
+            ) : (
+              <MaterialIcons name="chevron-right" size={18} color={colors.text} style={{ opacity: 0.5 }} />
+            )}
           </TouchableOpacity>
         </View>
       </ScrollView>
