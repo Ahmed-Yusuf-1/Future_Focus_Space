@@ -14,8 +14,8 @@ import { signOut } from 'firebase/auth';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const PRIVACY_POLICY_URL = 'https://github.com/Ahmed-Yusuf-1/Future_Focus_Space/blob/main/PRIVACY_POLICY.md';
-const TERMS_URL = 'https://github.com/Ahmed-Yusuf-1/Future_Focus_Space/blob/main/TERMS_OF_SERVICE.md';
+const PRIVACY_POLICY_URL = 'https://focusspace.dev/privacy.html';
+const TERMS_URL = 'https://focusspace.dev/terms.html';
 
 /**
  * Privacy and Security legal links screen.
