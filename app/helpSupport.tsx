@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, StatusBar, TouchableOpacity, Linking, Alert, Share } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 
 const SUPPORT_EMAIL = 'Ahmed.yusuf.6770@gmail.com';
+const INITIAL_FAQ_VISIBLE_COUNT = 4;
 
 // Static FAQ content shown in the support section.
 const FAQ_ITEMS = [
@@ -64,6 +65,12 @@ const FAQ_ITEMS = [
 export default function HelpSupport() {
   const insets = useSafeAreaInsets();
   const { isDark, colors } = useTheme();
+  const [showAllFaq, setShowAllFaq] = useState(false);
+
+  const visibleFaqItems = useMemo(
+    () => (showAllFaq ? FAQ_ITEMS : FAQ_ITEMS.slice(0, INITIAL_FAQ_VISIBLE_COUNT)),
+    [showAllFaq],
+  );
 
   const [fontsLoaded] = useFonts({
     PlayfairDisplay_400Regular,
@@ -140,12 +147,28 @@ export default function HelpSupport() {
         <View style={styles.sectionContainer}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Frequently Asked Questions</Text>
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}> 
-            {FAQ_ITEMS.map((item, index) => (
+            {visibleFaqItems.map((item, index) => (
               <View key={index} style={styles.faqItem}>
                 <Text style={[styles.faqQuestion, { color: colors.text }]}>{item.question}</Text>
                 <Text style={[styles.faqAnswer, { color: colors.text }]}>{item.answer}</Text>
               </View>
             ))}
+
+            {FAQ_ITEMS.length > INITIAL_FAQ_VISIBLE_COUNT && (
+              <TouchableOpacity
+                style={[styles.faqToggleButton, { borderColor: colors.cardBorder }]}
+                onPress={() => setShowAllFaq((previous) => !previous)}
+              >
+                <Text style={[styles.faqToggleText, { color: colors.text }]}>
+                  {showAllFaq ? 'Show less FAQs' : 'Show all FAQs'}
+                </Text>
+                <MaterialIcons
+                  name={showAllFaq ? 'keyboard-arrow-up' : 'keyboard-arrow-down'}
+                  size={20}
+                  color={colors.text}
+                />
+              </TouchableOpacity>
+            )}
           </View>
         </View>
 
@@ -254,6 +277,22 @@ const styles = StyleSheet.create({
     color: organicTheme.dark,
     opacity: 0.8,
     lineHeight: 18,
+  },
+  faqToggleButton: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginTop: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  faqToggleText: {
+    fontSize: 13,
+    fontFamily: 'Lato_400Regular',
+    fontWeight: '600',
+    color: organicTheme.dark,
   },
   actionButton: {
     borderRadius: 14,
