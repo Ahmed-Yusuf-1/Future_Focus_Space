@@ -4,6 +4,8 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { onDocumentCreated } from "firebase-functions/v2/firestore"; 
 import { initializeApp } from "firebase-admin/app";                  
 import { getFirestore } from "firebase-admin/firestore";             
+import { getAuth } from "firebase-admin/auth";
+import { getStorage } from "firebase-admin/storage";
 import { Expo, ExpoPushMessage } from "expo-server-sdk";
 
 initializeApp();
@@ -198,4 +200,97 @@ export const sendInviteNotification = onDocumentCreated("invitations/{inviteId}"
     } catch (error) {
         logger.error("Error sending notification", error);
     }
+});
+
+/**
+ * Deletes all known user-associated data and the authenticated account itself.
+ *
+ * Deletes:
+ * - users/{uid}
+ * - study_history where userId == uid
+ * - invitations where senderEmail/receiverEmail match account email
+ * - storage files under profilePictures/{uid}/
+ * - Firebase Authentication user record
+ */
+export const deleteMyAccountAndData = onCall({ timeoutSeconds: 300 }, async (request) => {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "User must be signed in.");
+  }
+
+  const uid = request.auth.uid;
+  const adminAuth = getAuth();
+  const storage = getStorage();
+
+  const deleteDocsFromQuery = async (query: FirebaseFirestore.Query<FirebaseFirestore.DocumentData>) => {
+    while (true) {
+      const snapshot = await query.limit(500).get();
+      if (snapshot.empty) {
+        break;
+      }
+
+      const batch = db.batch();
+      snapshot.docs.forEach((documentSnapshot) => batch.delete(documentSnapshot.ref));
+      await batch.commit();
+
+      if (snapshot.size < 500) {
+        break;
+      }
+    }
+  };
+
+  try {
+    const userRecord = await adminAuth.getUser(uid);
+    const rawEmail = userRecord.email?.trim();
+    const normalizedEmail = rawEmail?.toLowerCase();
+
+    await deleteDocsFromQuery(db.collection("study_history").where("userId", "==", uid));
+
+    const invitationDocIds = new Set<string>();
+    const invitationRefs: FirebaseFirestore.DocumentReference<FirebaseFirestore.DocumentData>[] = [];
+
+    if (rawEmail) {
+      const emailVariants = new Set<string>([rawEmail]);
+      if (normalizedEmail) {
+        emailVariants.add(normalizedEmail);
+      }
+
+      for (const email of emailVariants) {
+        const senderSnapshot = await db.collection("invitations").where("senderEmail", "==", email).get();
+        senderSnapshot.docs.forEach((documentSnapshot) => {
+          if (!invitationDocIds.has(documentSnapshot.id)) {
+            invitationDocIds.add(documentSnapshot.id);
+            invitationRefs.push(documentSnapshot.ref);
+          }
+        });
+
+        const receiverSnapshot = await db.collection("invitations").where("receiverEmail", "==", email).get();
+        receiverSnapshot.docs.forEach((documentSnapshot) => {
+          if (!invitationDocIds.has(documentSnapshot.id)) {
+            invitationDocIds.add(documentSnapshot.id);
+            invitationRefs.push(documentSnapshot.ref);
+          }
+        });
+      }
+    }
+
+    if (invitationRefs.length > 0) {
+      for (let index = 0; index < invitationRefs.length; index += 500) {
+        const batch = db.batch();
+        invitationRefs.slice(index, index + 500).forEach((reference) => batch.delete(reference));
+        await batch.commit();
+      }
+    }
+
+    await db.collection("users").doc(uid).delete();
+
+    await storage.bucket().deleteFiles({ prefix: `profilePictures/${uid}/` });
+
+    await adminAuth.deleteUser(uid);
+
+    logger.log("Account and associated data deleted", { uid });
+    return { success: true };
+  } catch (error) {
+    logger.error("Account deletion failed", { uid, error });
+    throw new HttpsError("internal", "Failed to delete account and associated data.");
+  }
 });
