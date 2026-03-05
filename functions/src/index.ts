@@ -2,7 +2,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { onDocumentCreated } from "firebase-functions/v2/firestore"; 
-import { initializeApp } from "firebase-admin/app";                  
+import { getApp, initializeApp } from "firebase-admin/app";                  
 import { getFirestore } from "firebase-admin/firestore";             
 import { getAuth } from "firebase-admin/auth";
 import { getStorage } from "firebase-admin/storage";
@@ -220,7 +220,54 @@ export const deleteMyAccountAndData = onCall({ timeoutSeconds: 300 }, async (req
   const uid = request.auth.uid;
   const adminAuth = getAuth();
   const storage = getStorage();
-  const projectId = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT || "";
+
+  const isIgnorableStorageError = (error: unknown): boolean => {
+    if (!error || typeof error !== "object") {
+      return false;
+    }
+
+    const candidate = error as { code?: string | number; message?: string };
+    const code = String(candidate.code || "").toLowerCase();
+    const message = String(candidate.message || "").toLowerCase();
+
+    return (
+      code.includes("bucket-not-found") ||
+      code.includes("not-found") ||
+      code === "404" ||
+      message.includes("bucket") && message.includes("not found")
+    );
+  };
+
+  const deleteProfilePicturesAcrossBuckets = async (userId: string) => {
+    const appProjectId = getApp().options.projectId || process.env.GCLOUD_PROJECT || "";
+
+    const bucketNames = new Set<string>();
+
+    if (appProjectId) {
+      bucketNames.add(`${appProjectId}.appspot.com`);
+      bucketNames.add(`${appProjectId}.firebasestorage.app`);
+    }
+
+    try {
+      const defaultBucketName = storage.bucket().name;
+      if (defaultBucketName) {
+        bucketNames.add(defaultBucketName);
+      }
+    } catch {
+    }
+
+    const deletionTargets = Array.from(bucketNames);
+
+    for (const bucketName of deletionTargets) {
+      try {
+        await storage.bucket(bucketName).deleteFiles({ prefix: `profilePictures/${userId}/` });
+      } catch (error) {
+        if (!isIgnorableStorageError(error)) {
+          throw error;
+        }
+      }
+    }
+  };
 
   const deleteDocsFromQuery = async (query: FirebaseFirestore.Query<FirebaseFirestore.DocumentData>) => {
     while (true) {
@@ -235,34 +282,6 @@ export const deleteMyAccountAndData = onCall({ timeoutSeconds: 300 }, async (req
 
       if (snapshot.size < 500) {
         break;
-      }
-    }
-  };
-
-  const deleteProfilePicturesFromBuckets = async () => {
-    const bucketCandidates = new Set<string>();
-
-    if (projectId) {
-      bucketCandidates.add(`${projectId}.appspot.com`);
-      bucketCandidates.add(`${projectId}.firebasestorage.app`);
-    }
-
-    const firebaseConfigRaw = process.env.FIREBASE_CONFIG;
-    if (firebaseConfigRaw) {
-      try {
-        const firebaseConfig = JSON.parse(firebaseConfigRaw) as { storageBucket?: string };
-        if (firebaseConfig.storageBucket) {
-          bucketCandidates.add(firebaseConfig.storageBucket);
-        }
-      } catch {
-      }
-    }
-
-    for (const bucketName of bucketCandidates) {
-      try {
-        await storage.bucket(bucketName).deleteFiles({ prefix: `profilePictures/${uid}/` });
-      } catch (error) {
-        logger.warn("Profile picture cleanup warning", { uid, bucketName, error });
       }
     }
   };
@@ -310,8 +329,9 @@ export const deleteMyAccountAndData = onCall({ timeoutSeconds: 300 }, async (req
       }
     }
 
-    await db.collection("users").doc(uid).delete();
-    await deleteProfilePicturesFromBuckets();
+    await db.recursiveDelete(db.collection("users").doc(uid));
+
+    await deleteProfilePicturesAcrossBuckets(uid);
 
     await adminAuth.deleteUser(uid);
 
