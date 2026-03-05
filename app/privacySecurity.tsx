@@ -13,6 +13,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
 
 const PRIVACY_POLICY_URL = 'https://github.com/Ahmed-Yusuf-1/Future_Focus_Space/blob/main/PRIVACY_POLICY.md';
 const TERMS_URL = 'https://github.com/Ahmed-Yusuf-1/Future_Focus_Space/blob/main/TERMS_OF_SERVICE.md';
@@ -55,7 +56,8 @@ export default function PrivacySecurity() {
       const deleteAccount = httpsCallable(functions, 'deleteMyAccountAndData');
       await deleteAccount({});
 
-      await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+      await Notifications.cancelAllScheduledNotificationsAsync();
+      await AsyncStorage.clear();
 
       try {
         await signOut(auth);

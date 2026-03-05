@@ -220,6 +220,7 @@ export const deleteMyAccountAndData = onCall({ timeoutSeconds: 300 }, async (req
   const uid = request.auth.uid;
   const adminAuth = getAuth();
   const storage = getStorage();
+  const projectId = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT || "";
 
   const deleteDocsFromQuery = async (query: FirebaseFirestore.Query<FirebaseFirestore.DocumentData>) => {
     while (true) {
@@ -234,6 +235,34 @@ export const deleteMyAccountAndData = onCall({ timeoutSeconds: 300 }, async (req
 
       if (snapshot.size < 500) {
         break;
+      }
+    }
+  };
+
+  const deleteProfilePicturesFromBuckets = async () => {
+    const bucketCandidates = new Set<string>();
+
+    if (projectId) {
+      bucketCandidates.add(`${projectId}.appspot.com`);
+      bucketCandidates.add(`${projectId}.firebasestorage.app`);
+    }
+
+    const firebaseConfigRaw = process.env.FIREBASE_CONFIG;
+    if (firebaseConfigRaw) {
+      try {
+        const firebaseConfig = JSON.parse(firebaseConfigRaw) as { storageBucket?: string };
+        if (firebaseConfig.storageBucket) {
+          bucketCandidates.add(firebaseConfig.storageBucket);
+        }
+      } catch {
+      }
+    }
+
+    for (const bucketName of bucketCandidates) {
+      try {
+        await storage.bucket(bucketName).deleteFiles({ prefix: `profilePictures/${uid}/` });
+      } catch (error) {
+        logger.warn("Profile picture cleanup warning", { uid, bucketName, error });
       }
     }
   };
@@ -282,8 +311,7 @@ export const deleteMyAccountAndData = onCall({ timeoutSeconds: 300 }, async (req
     }
 
     await db.collection("users").doc(uid).delete();
-
-    await storage.bucket().deleteFiles({ prefix: `profilePictures/${uid}/` });
+    await deleteProfilePicturesFromBuckets();
 
     await adminAuth.deleteUser(uid);
 
