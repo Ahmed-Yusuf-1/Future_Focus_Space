@@ -114,30 +114,6 @@ export default function About() {
             </View>
           </View>
         </View>
-
-        <View style={styles.sectionContainer}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Legal & Policies</Text>
-
-          <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-            <View style={[styles.infoIconContainer, { backgroundColor: colors.iconBadge }]}>
-              <Feather name="shield" size={18} color={colors.text} />
-            </View>
-            <View style={styles.infoTextContainer}>
-              <Text style={[styles.infoLabel, { color: colors.text }]}>Privacy Policy</Text>
-              <Text style={[styles.infoHint, { color: colors.text }]}>Status: Coming soon</Text>
-            </View>
-          </View>
-
-          <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-            <View style={[styles.infoIconContainer, { backgroundColor: colors.iconBadge }]}>
-              <Feather name="file-text" size={18} color={colors.text} />
-            </View>
-            <View style={styles.infoTextContainer}>
-              <Text style={[styles.infoLabel, { color: colors.text }]}>Terms of Service</Text>
-              <Text style={[styles.infoHint, { color: colors.text }]}>Status: Coming soon</Text>
-            </View>
-          </View>
-        </View>
       </ScrollView>
     </LinearGradient>
   );
