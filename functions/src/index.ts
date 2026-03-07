@@ -63,6 +63,10 @@ export const generateContentProxy = onCall({ timeoutSeconds: 300 }, async (reque
       throw new HttpsError("invalid-argument", "Invalid system instruction");
   }
 
+  if (systemInstruction && systemInstruction.length > 5000) {
+      throw new HttpsError("invalid-argument", "System instruction too long");
+  }
+
   // Pass the instruction to the helper
   const model = getAIModel(systemInstruction);
 
@@ -110,6 +114,10 @@ export const evaluateScoreProxy = onCall({ timeoutSeconds: 300 }, async (request
       throw new HttpsError("invalid-argument", "Invalid system instruction");
   }
 
+  if (systemInstruction && systemInstruction.length > 5000) {
+      throw new HttpsError("invalid-argument", "System instruction too long");
+  }
+
   // Pass the instruction to the helper
   const model = getAIModel(systemInstruction);
 
@@ -155,7 +163,9 @@ export const sendInviteNotification = onDocumentCreated("invitations/{inviteId}"
     
     const inviteData = snapshot.data();
     const recipientEmail = inviteData.receiverEmail;
-    const senderName = inviteData.senderName || inviteData.senderEmail;
+    // Sanitize display name to prevent spoofing in notification body
+    const rawSenderName = String(inviteData.senderName || inviteData.senderEmail || 'Someone').slice(0, 50);
+    const senderName = rawSenderName.replace(/[\n\r\t]/g, ' ');
 
     if (!recipientEmail) {
         logger.error("No receiver email found in invite");
