@@ -10,6 +10,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { auth } from '@/firebase/firebaseConfig';
 import {addDoc, getDoc, query, collection, where, onSnapshot, updateDoc, doc} from 'firebase/firestore';
 import { db } from '@/firebase/firebaseConfig';
+import { emailregex } from '@/components/regex';
 import { useEffect, useState, useRef, memo } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { getInvitationDetails } from '@/components/getInvitationDetails';
@@ -460,16 +461,23 @@ Rules:
         if (isNetworkActionLoading) return;
         if (!receiver) return false;
 
-        const regex = /^[a-zA-Z0-9\._]+@[a-zA-Z0-9\._]+\.[a-zA-Z0-9\._]+$/
         setError('');
         setNetworkError('');
+
+        const trimmedReceiver = receiver.toLowerCase().trim();
+
+        if (trimmedReceiver === email?.toLowerCase()) {
+            setError('You cannot invite yourself.');
+            return;
+        }
+
         setIsNetworkActionLoading(true);
         try{
-            if(regex.test(receiver.toLowerCase().trim())){
+            if(emailregex.test(trimmedReceiver)){
                 const docRef = await addDoc(collection(db, 'invitations'), {
                 senderEmail: email,
                 senderName: user?.displayName || "A Friend",
-                receiverEmail: receiver.toLowerCase().trim(),
+                receiverEmail: trimmedReceiver,
                 status: 'pending',
                 createdAt: Date.now(),
             });
