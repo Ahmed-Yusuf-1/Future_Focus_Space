@@ -118,6 +118,11 @@ export default function Pomodoro(){
     const email = user?.email;
     const lastStatus = useRef<string | null>(null);
     const lastSyncedTime = useRef<number | null>(null);
+    const timeLeftRef = useRef<number | null>(null);
+    // Tracks the last known isPaused value from Firestore to deduplicate
+    // pause/resume notifications (only notify on actual transitions).
+    // Initialised to false because sessions always start unpaused.
+    const lastIsPausedRef = useRef<boolean>(false);
     // Prevent duplicate notifications while restoring persisted session state.
     const isRestoringSession = useRef<boolean>(false);
     const SYNC_THRESHOLD = 2000; // 2 seconds threshold for sync correction
@@ -170,6 +175,8 @@ export default function Pomodoro(){
     const [pomodoroInfoText, setPomodoroInfoText] = useState(() => pomodoroRuntimeCache.pomodoroInfoText);
     const [todoSubmitError, setTodoSubmitError] = useState('');
     const [isSubmittingTodoPlan, setIsSubmittingTodoPlan] = useState(false);
+    const [isSyncing, setIsSyncing] = useState(false);
+    const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const isFocused = useIsFocused();
 
     // Load Fonts
@@ -304,19 +311,17 @@ Rules:
             if (inviteSnap.exists()) {
                 const data = inviteSnap.data();
                 
-                // Sync from syncedTimeLeft if available (most accurate)
-                if (data.syncedTimeLeft !== undefined && data.syncTimestamp) {
-                    const networkDelay = Date.now() - data.syncTimestamp;
-                    const expectedTimeLeft = data.syncedTimeLeft - networkDelay;
-                    
+                // Use syncedTimeLeft directly without clock-based delay calculation
+                // to avoid clock-skew errors between devices.
+                if (data.syncedTimeLeft !== undefined) {
                     if (timeLeft !== null) {
-                        const timeDiff = Math.abs(timeLeft - expectedTimeLeft);
+                        const timeDiff = Math.abs(timeLeft - data.syncedTimeLeft);
                         if (timeDiff > SYNC_THRESHOLD) {
-                            setTimeLeft(Math.max(0, expectedTimeLeft));
+                            setTimeLeft(Math.max(0, data.syncedTimeLeft));
                         }
                     }
                 } 
-                // Fallback to startTime calculation
+                // Fallback to startTime calculation (same-device only, e.g. restore)
                 else if (data.startTime && data.chosenLength && data.status === 'started') {
                     const totalDuration = data.chosenLength * 60 * 1000;
                     const elapsed = Date.now() - data.startTime;
@@ -649,38 +654,31 @@ Rules:
                     setFriendName(data.receiverName);
                 }
                 else if (data && data.status === 'started') {
-                 if (!data.startTime || !data.chosenLength) return;
-
-                 // 1. Calculate the correct time
-                    const totalDuration = data.chosenLength * 60 * 1000;
-                    const elapsed = Date.now() - data.startTime;
-                    const secondsRemaining = totalDuration - elapsed;
-                    const finalTime = Math.min(totalDuration, secondsRemaining);
-
-                    // 2. Start with the remote session's chosen length to avoid local default races
-                    startTimer(data.chosenLength);
-
-                    // 3. Force the correct time LAST (This overwrites whatever startTimer did)
-                    setTimeLeft(finalTime); 
-                    
+                    // Host already started the timer locally in handleStartSession.
+                    // Just mark the friend as ready — don't restart the timer.
                     setIsFriendReady(true);
             }
 
                 // 🔄 Handle synchronized pause state (for host) - manual pause button
                 if (data && typeof data.isPaused === 'boolean') {
+                    const isPausedChanged = lastIsPausedRef.current !== data.isPaused;
+                    lastIsPausedRef.current = data.isPaused;
+
                     if (data.isPaused && data.pausedBy !== user?.email) {
-                        // Friend paused - pause locally and notify
+                        // Friend paused - pause locally
                         pauseTimer();
-                        await scheduleNotificationIfEnabled({
-                            content: {
-                                title: "Session Paused",
-                                body: `${data.receiverName || 'Friend'} paused the session.`,
-                            },
-                            trigger: null,
-                        });
+                        if (isPausedChanged) {
+                            await scheduleNotificationIfEnabled({
+                                content: {
+                                    title: "Session Paused",
+                                    body: `${data.receiverName || 'Friend'} paused the session.`,
+                                },
+                                trigger: null,
+                            });
+                        }
                     } else if (!data.isPaused && data.pausedBy === null) {
                         // Session resumed - notify if someone else resumed it
-                        if (data.resumedBy && data.resumedBy !== user?.email) {
+                        if (isPausedChanged && data.resumedBy && data.resumedBy !== user?.email) {
                             await scheduleNotificationIfEnabled({
                                 content: {
                                     title: "Session Resumed",
@@ -691,7 +689,7 @@ Rules:
                         }
                         resumeTimer();
                         // Sync timer when session is resumed (host can also sync in case of drift)
-                        if (pendingInviteId) {
+                        if (isPausedChanged && pendingInviteId) {
                             await syncTimerWithFirestore(pendingInviteId);
                         }
                     } else if (data.pausedBy === user?.email) {
@@ -793,39 +791,59 @@ Rules:
 
             const handleStatusChange = async () => {
                 if (data && data.status === 'started') {
-                    if (!data.startTime || !data.chosenLength) {
+                    if (!data.chosenLength) {
                         return; 
                     }
-                    const totalDuration = data.chosenLength * 60 * 1000;
-                    const elapsed = Date.now() - data.startTime;
-                    const secondsRemaining = totalDuration - elapsed;
 
-                    // 2. Clamp the time (Fixes the "50:02" issue)
-                    // If secondsRemaining is > totalDuration, it means we haven't reached the start time yet.
-                    const finalTime = Math.min(totalDuration, secondsRemaining);
+                    // Only start the guest's timer on the FIRST transition to 'started'.
+                    // After that, the separate sync listener handles drift correction.
+                    if (previousStatus !== 'started') {
+                        // Use syncedTimeLeft directly from the host.
+                        // We intentionally do NOT subtract (Date.now() - syncTimestamp)
+                        // because the two devices may have different clocks (clock skew),
+                        // which would introduce a larger error than the ~200ms Firestore
+                        // propagation delay.
+                        let initialTimeLeft: number;
+                        if (data.syncedTimeLeft !== undefined) {
+                            initialTimeLeft = Math.max(0, data.syncedTimeLeft);
+                        } else {
+                            initialTimeLeft = data.chosenLength * 60 * 1000;
+                        }
 
-                    startTimer(data.chosenLength);
-                    
-                    // 3. Set the fixed time
-                    setTimeLeft(finalTime);
-                    
+                        startTimer(data.chosenLength);
+                        setTimeLeft(initialTimeLeft);
+
+                        // Show syncing indicator while the buffer period elapses
+                        setIsSyncing(true);
+                        if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+                        const bufferRemaining = initialTimeLeft - data.chosenLength * 60 * 1000;
+                        syncTimerRef.current = setTimeout(
+                            () => setIsSyncing(false),
+                            Math.max(0, bufferRemaining)
+                        );
+                    }
                 }
 
                 // 🔄 Handle synchronized pause state (for guest) - manual pause button
                 if (data && typeof data.isPaused === 'boolean') {
+                    const isPausedChanged = lastIsPausedRef.current !== data.isPaused;
+                    lastIsPausedRef.current = data.isPaused;
+
                     if (data.isPaused && data.pausedBy !== user?.email) {
-                        // Host paused - pause locally and notify
+                        // Host paused - pause locally
                         pauseTimer();
-                        await scheduleNotificationIfEnabled({
-                            content: {
-                                title: "Session Paused",
-                                body: `${data.senderName || 'Host'} paused the session.`,
-                            },
-                            trigger: null,
-                        });
+                        if (isPausedChanged) {
+                            await scheduleNotificationIfEnabled({
+                                content: {
+                                    title: "Session Paused",
+                                    body: `${data.senderName || 'Host'} paused the session.`,
+                                },
+                                trigger: null,
+                            });
+                        }
                     } else if (!data.isPaused && data.pausedBy === null) {
                         // Session resumed - notify if someone else resumed it
-                        if (data.resumedBy && data.resumedBy !== user?.email) {
+                        if (isPausedChanged && data.resumedBy && data.resumedBy !== user?.email) {
                             await scheduleNotificationIfEnabled({
                                 content: {
                                     title: "Session Resumed",
@@ -836,7 +854,7 @@ Rules:
                         }
                         resumeTimer();
                         // Sync timer when session is resumed
-                        if (currentInviteId) {
+                        if (isPausedChanged && currentInviteId) {
                             await syncTimerWithFirestore(currentInviteId as string);
                         }
                     } else if (data.pausedBy === user?.email) {
@@ -885,20 +903,37 @@ Rules:
         
     }, [currentInviteId]);
 
+    const SYNC_BUFFER_MS = 5000; // 5-second head-start for timer sync
+
     const handleStartSession = async () =>{
         if (isNetworkActionLoading) return;
         setNetworkError('');
         setIsNetworkActionLoading(true);
 
+        const timerDurationMs = chosenLength * 60 * 1000 + SYNC_BUFFER_MS;
+
+        // Start local timer with the extra sync buffer
+        startTimer();
+        setTimeLeft(timerDurationMs);
+
         if(pendingInviteId){
+            // Show syncing indicator for the buffer period (collaborative session)
+            setIsSyncing(true);
+            syncTimerRef.current = setTimeout(() => setIsSyncing(false), SYNC_BUFFER_MS);
+
             // Start session WITH a friend
             const pend = doc(db, 'invitations', pendingInviteId);
 
             try {
+                const now = Date.now();
                 await updateDoc(pend, {
                     status: 'started',
-                    startTime: Date.now() + 3000,
-                    chosenLength: chosenLength
+                    startTime: now,
+                    chosenLength: chosenLength,
+                    // Broadcast the exact starting timeLeft (including buffer) so
+                    // the guest can use it directly without clock-skew issues.
+                    syncedTimeLeft: timerDurationMs,
+                    syncTimestamp: now
                 });
                 await AsyncStorage.setItem('activeSessionId', pendingInviteId);
                 await AsyncStorage.setItem('userRole', 'host');
@@ -907,32 +942,40 @@ Rules:
             }
         }
         
-        // Always start the timer (solo or with friend)
-        startTimer();
         setIsNetworkActionLoading(false);
     };
+
+    useEffect(() => {
+        timeLeftRef.current = timeLeft;
+    }, [timeLeft]);
 
     // 🔄 Timer Sync Effect - Host broadcasts time every 5 seconds
     useEffect(() => {
         // Only run if in an active session and is the host
         if (!pendingInviteId || !isFriendReady || status === 'setup' || isPaused) return;
-        if (timeLeft === null) return;
 
-        const syncInterval = setInterval(async () => {
+        const broadcastTime = async () => {
+            const currentTimeLeft = timeLeftRef.current;
+            if (currentTimeLeft === null) return;
+
             try {
                 const inviteRef = doc(db, 'invitations', pendingInviteId);
                 await updateDoc(inviteRef, {
-                    syncedTimeLeft: timeLeft,
+                    syncedTimeLeft: currentTimeLeft,
                     syncTimestamp: Date.now()
                 });
             } catch (e) {
                 console.error("Error syncing timer:", e);
                 setNetworkError(getFriendlyNetworkError(e, 'Unable to sync timer. Running local timer only.'));
             }
-        }, 5000); // Sync every 5 seconds
+        };
+
+        // Broadcast immediately so the guest aligns right away on session start
+        broadcastTime();
+        const syncInterval = setInterval(broadcastTime, 5000);
 
         return () => clearInterval(syncInterval);
-    }, [pendingInviteId, isFriendReady, status, isPaused, timeLeft]);
+    }, [pendingInviteId, isFriendReady, status, isPaused]);
 
     // 🔄 Timer Sync Listener - Guest listens and syncs to host's time
     useEffect(() => {
@@ -943,24 +986,22 @@ Rules:
         
         const unsubscribe = onSnapshot(inviteRef, (snapshot) => {
             const data = snapshot.data();
+            const currentTimeLeft = timeLeftRef.current;
             
-            if (data?.syncedTimeLeft !== undefined && data?.syncTimestamp && timeLeft !== null) {
-                // Calculate what the time should be now (accounting for network delay)
-                const networkDelay = Date.now() - data.syncTimestamp;
-                const expectedTimeLeft = data.syncedTimeLeft - networkDelay;
-                
-                // Check if local time differs from expected by more than threshold
-                const timeDiff = Math.abs(timeLeft - expectedTimeLeft);
+            if (data?.syncedTimeLeft !== undefined && currentTimeLeft !== null) {
+                // Use host's syncedTimeLeft directly without clock-based networkDelay
+                // calculation, since device clocks may be skewed by seconds.
+                const timeDiff = Math.abs(currentTimeLeft - data.syncedTimeLeft);
                 
                 if (timeDiff > SYNC_THRESHOLD && lastSyncedTime.current !== data.syncTimestamp) {
-                    setTimeLeft(Math.max(0, expectedTimeLeft));
+                    setTimeLeft(Math.max(0, data.syncedTimeLeft));
                     lastSyncedTime.current = data.syncTimestamp;
                 }
             }
         });
 
         return () => unsubscribe();
-    }, [currentInviteId, hasJoined, status, timeLeft]);
+    }, [currentInviteId, hasJoined, status]);
     
     // Track the previous app state to detect actual background->foreground transitions
     const appStateRef = useRef(AppState.currentState);
@@ -1229,9 +1270,6 @@ const handleSyncedPause = async () => {
 
                     {/* Action Buttons */}
                     <View style={styles.actionButtonsContainer}>
-                        {isNetworkActionLoading ? (
-                            <ActivityIndicator size="small" color={colors.text} style={{ marginBottom: 6 }} />
-                        ) : null}
                         <OrganicCard 
                             title="Invite Friend"
                             onPress={() => setOpen(true)}
@@ -1257,7 +1295,14 @@ const handleSyncedPause = async () => {
                 </View>
             )}
 
-            {(status === 'session' || status === 'break') && (
+            {isSyncing && status === 'session' && (
+                <View style={[styles.contentContainer, {justifyContent: 'center'}]}>
+                    <ActivityIndicator size="large" color={colors.text} />
+                    <Text style={[styles.heroSubtitle, { color: colors.text, marginTop: 16, textAlign: 'center' }]}>Syncing session…</Text>
+                </View>
+            )}
+
+            {!isSyncing && (status === 'session' || status === 'break') && (
                 
                 <View style={[styles.contentContainer, {gap: 10}]}>
                     {status === 'break' ? (
@@ -1395,7 +1440,6 @@ const handleSyncedPause = async () => {
                             />
                         </View>
                         {error ? <Text style={styles.errorText}>{error}</Text> : null}
-                        {isNetworkActionLoading ? <ActivityIndicator size="small" color={colors.text} /> : null}
                         
                         <View style={styles.buttonContainer}>
                             <OrganicCard 
@@ -1523,7 +1567,6 @@ const handleSyncedPause = async () => {
                         </Text>
                         
                         <View style={styles.buttonContainer}>
-                            {isNetworkActionLoading ? <ActivityIndicator size="small" color={colors.text} /> : null}
                             <OrganicCard 
                                 title="Deny" 
                                 onPress={denyInvitation}
