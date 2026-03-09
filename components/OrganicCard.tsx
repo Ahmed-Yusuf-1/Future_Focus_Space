@@ -1,8 +1,20 @@
+/**
+ * OrganicCard.tsx
+ *
+ * A reusable pressable card component with:
+ * - Customisable background colour, text, icon, and dimensions
+ * - A 3D "depth" shadow layer rendered behind the card
+ * - A subtle press-down animation on touch
+ * - Optional directional arrow indicator
+ *
+ * Used throughout the app for study-method cards and settings entries.
+ */
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, DimensionValue } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { useTheme } from './ThemeContext';
 
+/** Shared earthy colour palette used across OrganicCard consumers. */
 export const organicTheme = {
   dark: '#2C3E50',
   green: '#D4E2D4',
@@ -29,6 +41,10 @@ interface OrganicCardProps {
   showArrow?: boolean;
 }
 
+/**
+ * Darkens a hex colour by a percentage amount (0–1).
+ * Used to derive the 3D shadow colour from the card's background.
+ */
 const darkenColor = (hex: string, amount: number = 0.15): string => {
   const num = parseInt(hex.replace('#', ''), 16);
   const r = Math.max(0, (num >> 16) - Math.round(255 * amount));
@@ -37,6 +53,7 @@ const darkenColor = (hex: string, amount: number = 0.15): string => {
   return `#${(r << 16 | g << 8 | b).toString(16).padStart(6, '0')}`;
 };
 
+/** Pixel offset for the 3D shadow behind each card. */
 const DEPTH = 3.5;
 
 export const OrganicCard = ({
