@@ -1,3 +1,13 @@
+/**
+ * autoStartTimers.tsx — Settings screen for Pomodoro auto-start behaviour.
+ *
+ * Lets the user configure:
+ *  - Whether sessions auto-start when a break ends (and vice-versa)
+ *  - The default Pomodoro session duration (25 or 50 minutes)
+ *
+ * Preferences are loaded from and written to AsyncStorage via the
+ * autoStartSettings and pomodoroSettings modules.
+ */
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Switch, StatusBar, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
