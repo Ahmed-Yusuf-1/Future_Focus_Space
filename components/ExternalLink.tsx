@@ -1,3 +1,9 @@
+/**
+ * ExternalLink.tsx
+ *
+ * A wrapper around Expo Router's <Link> that opens external URLs
+ * in an in-app browser on native platforms, and in a new browser tab on web.
+ */
 import { Link } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React from 'react';

@@ -1,3 +1,10 @@
+/**
+ * about.tsx — "About" screen
+ *
+ * Displays application metadata (name, version, platform bundle IDs) and
+ * highlights key differentiating features of the app.
+ * All values are read from Expo's Constants.expoConfig at runtime.
+ */
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, StatusBar } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
