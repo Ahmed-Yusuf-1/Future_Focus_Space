@@ -84,8 +84,8 @@ export default function Main() {
 
             <View style={{justifyContent: 'center', }}>
             <Text style={[styles.heroTitle, { color: colors.text }]}>
-                Unlock your{'\n'}
-                 <Text style={styles.heroTitleItalic}>mind's potential.</Text>
+                This is{'\n'}
+                 <Text style={styles.heroTitleItalic}>Your Focus Space.</Text>
             </Text>
             <Text style={[styles.heroSubtitle, { color: colors.text }]}>
                 Transform the way you learn by working with your mind, not against it. Discover a space built for deep concentration and effortless skill mastery.
