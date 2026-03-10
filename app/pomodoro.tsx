@@ -173,12 +173,15 @@ export default function Pomodoro(){
     const [autoStartSessionEnabled, setAutoStartSessionEnabled] = useState(true);
     const [autoStartBreakEnabled, setAutoStartBreakEnabled] = useState(true);
     const [isTodoModalOpen, setIsTodoModalOpen] = useState(false);
+    const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
     const [todoNotes, setTodoNotes] = useState(() => pomodoroRuntimeCache.todoNotes);
     const [pomodoroInfoText, setPomodoroInfoText] = useState(() => pomodoroRuntimeCache.pomodoroInfoText);
     const [todoSubmitError, setTodoSubmitError] = useState('');
     const [isSubmittingTodoPlan, setIsSubmittingTodoPlan] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
     const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const planModalOpacity = useRef(new Animated.Value(0)).current;
+    const planModalScale = useRef(new Animated.Value(0.96)).current;
     const isFocused = useIsFocused();
 
     // Load Fonts
@@ -251,6 +254,7 @@ Rules:
 - Orders tasks by momentum and impact so the user starts quickly.
 - Includes a short anti-procrastination kickoff step.
 - Includes suggested break points and next-step continuation cues.
+-The breaks should follow the structure of 25 min session with a 5 min break or 50 min session with a 10 min break. after every 4 sessions of 25 min sessions or 2 sessions of 50 min sessions, include 30 min break and add any other left session after that.
 5. Keep the plan practical, motivational, and immediately actionable.(Make the plan simplified and concise)
 6. Never use markdown code fences.`;
 
@@ -285,6 +289,32 @@ Rules:
     });
     const hasGeneratedPomodoroPlan =
         pomodoroInfoText.trim() !== DEFAULT_POMODORO_INFO.trim();
+    const isActivePomodoroPhase = status === 'session' || status === 'break';
+
+    const openPlanModal = () => {
+        planModalOpacity.setValue(0);
+        planModalScale.setValue(0.96);
+        setIsPlanModalOpen(true);
+    };
+
+    const closePlanModal = () => {
+        Animated.parallel([
+            Animated.timing(planModalOpacity, {
+                toValue: 0,
+                duration: 180,
+                useNativeDriver: true,
+            }),
+            Animated.timing(planModalScale, {
+                toValue: 0.96,
+                duration: 180,
+                useNativeDriver: true,
+            }),
+        ]).start(({ finished }) => {
+            if (finished) {
+                setIsPlanModalOpen(false);
+            }
+        });
+    };
 
     // Persist note text for this runtime (across screen unmount/remount).
     useEffect(() => {
@@ -295,6 +325,26 @@ Rules:
     useEffect(() => {
         pomodoroRuntimeCache.pomodoroInfoText = pomodoroInfoText;
     }, [pomodoroInfoText]);
+
+    useEffect(() => {
+        if (!isPlanModalOpen) {
+            return;
+        }
+
+        Animated.parallel([
+            Animated.timing(planModalOpacity, {
+                toValue: 1,
+                duration: 220,
+                useNativeDriver: true,
+            }),
+            Animated.spring(planModalScale, {
+                toValue: 1,
+                friction: 8,
+                tension: 70,
+                useNativeDriver: true,
+            }),
+        ]).start();
+    }, [isPlanModalOpen, planModalOpacity, planModalScale]);
 
     useEffect(() => {
         const inviteParam = typeof params.invite === 'string' ? params.invite : null;
@@ -1182,21 +1232,34 @@ const handleSyncedPause = async () => {
                     Pomodoro 
                     <Text style={styles.heroTitleItalic}> flow.</Text>
                 </Text>
-                {hasJoined || isFriendReady ? (
-                    hasJoined ? (
-                        <View style={styles.sessionStatusContainer}>
-                            <MaterialIcons name="join-right" size={18} color={colors.text} />
-                            <Text style={[styles.heroSubtitle, { color: colors.text }]}>You've joined the session with {hostName}</Text>
-                        </View>
-                    ) : (
-                        <View style={styles.sessionStatusContainer}>
-                            <MaterialIcons name="join-left" size={18} color={colors.text} />
-                            <Text style={[styles.heroSubtitle, { color: colors.text }]}>{friendName} has joined the session</Text>
-                        </View>
-                    )
-                ) : (
-                    <Text style={[styles.heroSubtitle, { color: colors.text }]}>Stay focused, stay productive. Work in rhythms.</Text>
-                )}
+                <View style={styles.headerStatusRow}>
+                    <View style={styles.headerStatusContent}>
+                        {hasJoined || isFriendReady ? (
+                            hasJoined ? (
+                                <View style={styles.sessionStatusContainer}>
+                                    <MaterialIcons name="join-right" size={18} color={colors.text} />
+                                    <Text style={[styles.heroSubtitle, styles.heroSubtitleCompact, { color: colors.text }]}>You've joined the session with {hostName}</Text>
+                                </View>
+                            ) : (
+                                <View style={styles.sessionStatusContainer}>
+                                    <MaterialIcons name="join-left" size={18} color={colors.text} />
+                                    <Text style={[styles.heroSubtitle, styles.heroSubtitleCompact, { color: colors.text }]}>{friendName} has joined the session</Text>
+                                </View>
+                            )
+                        ) : (
+                            <Text style={[styles.heroSubtitle, styles.heroSubtitleCompact, { color: colors.text }]}>Stay focused, stay productive. Work in rhythms.</Text>
+                        )}
+                    </View>
+                    {isActivePomodoroPhase ? (
+                        <TouchableOpacity
+                            onPress={openPlanModal}
+                            activeOpacity={0.85}
+                            style={[styles.showPlanButton, { borderColor: colors.cardBorder, backgroundColor: colors.inputBg }]}
+                        >
+                            <Text style={[styles.showPlanButtonText, { color: colors.text }]}>Show Plan</Text>
+                        </TouchableOpacity>
+                    ) : null}
+                </View>
                 {networkError ? (
                     <View style={styles.networkErrorBanner}>
                         <Text style={styles.networkErrorText}>{networkError}</Text>
@@ -1561,6 +1624,51 @@ const handleSyncedPause = async () => {
                 </View>
             </Modal>
 
+            <Modal
+                animationType="none"
+                transparent={true}
+                visible={isPlanModalOpen}
+                onRequestClose={closePlanModal}
+            >
+                <View style={[styles.centeredView, { backgroundColor: colors.modalOverlay }]}>
+                    <Animated.View
+                        style={[
+                            styles.modalView,
+                            styles.planModalView,
+                            {
+                                backgroundColor: isDark ? colors.gradientEnd : organicTheme.bone,
+                                opacity: planModalOpacity,
+                                transform: [{ scale: planModalScale }],
+                            },
+                        ]}
+                    >
+                        <Text style={[styles.modalTitle, { color: colors.text }]}>Your Pomodoro plan</Text>
+                        <View style={[styles.planPreviewCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                            <ScrollView showsVerticalScrollIndicator={false}>
+                                <Text style={[styles.cardBodyBold, { color: colors.text }]}>Make it simple <Text style={styles.cardBodyLabelItalic}>(anti-procrastination)</Text>:</Text>
+                                <Text style={[styles.cardBody, { color: colors.text }]}>
+                                    {pomodoroInfoText}
+                                </Text>
+                            </ScrollView>
+                        </View>
+
+                        <View style={styles.buttonContainer}>
+                            <OrganicCard
+                                title="Close"
+                                onPress={closePlanModal}
+                                color={colors.beige}
+                                textColor={colors.text}
+                                height={40}
+                                width={120}
+                                borderRadius={14}
+                                fontSize={14}
+                                showArrow={false}
+                            />
+                        </View>
+                    </Animated.View>
+                </View>
+            </Modal>
+
             {/* Invitation Received Modal */}
             <Modal
                 animationType="fade"
@@ -1652,11 +1760,38 @@ const styles = StyleSheet.create({
         marginTop: 8,
         lineHeight: 22,
     },
+    heroSubtitleCompact: {
+        marginTop: 0,
+        flexShrink: 1,
+    },
+    headerStatusRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        marginTop: 8,
+    },
+    headerStatusContent: {
+        flex: 1,
+        minWidth: 0,
+    },
     sessionStatusContainer: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
-        marginTop: 8,
+        minWidth: 0,
+    },
+    showPlanButton: {
+        borderWidth: 1,
+        borderRadius: 999,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        alignSelf: 'flex-start',
+    },
+    showPlanButtonText: {
+        fontFamily: 'Lato_400Regular',
+        fontSize: 12,
+        letterSpacing: 0.3,
     },
     loopingAnimation: {
         width: '100%',
@@ -1899,6 +2034,9 @@ const styles = StyleSheet.create({
     todoModalView: {
         maxHeight: '78%',
     },
+    planModalView: {
+        maxHeight: '72%',
+    },
     modalTitle: {
         fontSize: 22,
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
@@ -1918,6 +2056,13 @@ const styles = StyleSheet.create({
         fontSize: 15,
         color: organicTheme.dark,
         paddingVertical: 12,
+    },
+    planPreviewCard: {
+        width: '100%',
+        maxHeight: 360,
+        borderWidth: 1,
+        borderRadius: 20,
+        padding: 20,
     },
     networkErrorBanner: {
         marginTop: 10,
