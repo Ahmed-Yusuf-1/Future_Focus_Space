@@ -1229,7 +1229,7 @@ const handleSyncedPause = async () => {
                                     activeOpacity={0.8}
                                 >
                                     <Text style={[styles.todoToggleButtonText, { color: colors.text }]}>
-                                        Add a do list
+                                        Create a todo list
                                     </Text>
                                 </TouchableOpacity>
                             </View>
@@ -1271,7 +1271,7 @@ const handleSyncedPause = async () => {
                     {/* Action Buttons */}
                     <View style={styles.actionButtonsContainer}>
                         <OrganicCard 
-                            title="Invite Friend"
+                            title="Invite a Friend"
                             onPress={() => setOpen(true)}
                             color={colors.blue}
                             height={55}
