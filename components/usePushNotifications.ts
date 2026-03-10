@@ -5,7 +5,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase/firebaseConfig';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { User } from 'firebase/auth';
 import {
   getNotificationsEnabled,
@@ -32,6 +32,7 @@ export function usePushNotifications(user: User | null) {
   // 2. Create a "Ref" to remember the last notification we handled
   const lastHandledResponseId = useRef<string | null>(null);
   const notificationsEnabledRef = useRef<boolean>(true);
+  const pathname = usePathname();
 
   useEffect(() => {
     let mounted = true;
@@ -74,8 +75,11 @@ export function usePushNotifications(user: User | null) {
       
 
       if (inviteId) {
-          // Use 'replace' instead of 'push' to avoid stacking if user taps multiple times rapidly
-          // (Optional, but 'push' is usually fine with the duplicate check above)
+          if (pathname === '/pomodoro') {
+            router.setParams({ invite: inviteId });
+            return;
+          }
+
           router.push({
             pathname: '/pomodoro',
             params: { invite: inviteId }
@@ -86,7 +90,7 @@ export function usePushNotifications(user: User | null) {
     return () => {
       responseListener.remove();
     };
-  }, []); 
+  }, [pathname]); 
 
   // Registration Effect (Kept separate as per previous fix)
   useEffect(() => {
