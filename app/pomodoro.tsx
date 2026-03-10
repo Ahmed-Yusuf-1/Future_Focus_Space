@@ -162,8 +162,9 @@ export default function Pomodoro(){
     const longbreak = 30 * 60 * 1000;
     const progress = 1 - ((timeLeft ?? longbreak) / longbreak);
 
-    const minutesLeft = Math.floor((timeLeft ?? totalDurationInput) / 60 / 1000);
-    const secondsLeft = Math.floor(((timeLeft ?? totalDurationInput) / 1000) % 60);
+    const totalSecondsLeft = Math.max(0, Math.ceil((timeLeft ?? totalDurationInput) / 1000));
+    const minutesLeft = Math.floor(totalSecondsLeft / 60);
+    const secondsLeft = totalSecondsLeft % 60;
 
     const formattedMinutes = minutesLeft.toString().padStart(2, "0");
     const formattedSeconds = secondsLeft.toString().padStart(2, "0");
@@ -1289,7 +1290,7 @@ const handleSyncedPause = async () => {
                         <ScrollView showsVerticalScrollIndicator={false}>
                             <View style={styles.infoHeaderRow}>
                                 {!hasGeneratedPomodoroPlan ? (
-                                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1}}>
+                                    <View style={{flexDirection: 'row', alignItems: 'center', flexShrink: 1}}>
                                         <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
                                             <Ionicons name="information-circle" size={20} color={colors.text} />
                                         </View>
