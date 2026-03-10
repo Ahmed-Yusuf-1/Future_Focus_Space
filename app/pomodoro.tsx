@@ -81,12 +81,15 @@ const PAPER_RULE_COUNT = Math.floor(
     (PAPER_SHEET_HEIGHT - PAPER_SHEET_PADDING_VERTICAL * 2) / PAPER_LINE_HEIGHT
 );
 const DEFAULT_POMODORO_INFO = `The Pomodoro Technique is a productivity method that breaks your day into 25-minute focus sessions called "Pomodoros" separated by 5-minute breaks or 50-minute with 10-minute breaks.\n\nTo succeed, you must deconstruct large, intimidating projects into small, specific steps that fit into a single session, or bundle several minor tasks together into one block to avoid wasting time. This cycle of intense focus followed by mandatory rest prevents mental fatigue, stops procrastination, and turns a mountain of work into a series of easily achievable goals.`;
+const RECENT_INVITE_EMAILS_KEY_PREFIX = 'recentInviteEmails';
+const MAX_RECENT_INVITE_EMAILS = 5;
 
 // Keeps do-list note + generated plan during the current app runtime.
 // It resets naturally when the app process is closed/restarted.
-const pomodoroRuntimeCache: { todoNotes: string; pomodoroInfoText: string } = {
+const pomodoroRuntimeCache: { todoNotes: string; pomodoroInfoText: string; completedPlanSteps: string[] } = {
     todoNotes: '',
     pomodoroInfoText: DEFAULT_POMODORO_INFO,
+    completedPlanSteps: [],
 };
 
 const LoopingLottie = memo(function LoopingLottie({ source }: { source: any }) {
@@ -132,6 +135,7 @@ export default function Pomodoro(){
     );
     const [open, setOpen] = useState(false);
     const [receiver, setReceiver] = useState('');
+    const [recentInviteEmails, setRecentInviteEmails] = useState<string[]>([]);
     const [error, setError] = useState('');
     const [networkError, setNetworkError] = useState('');
     const [isNetworkActionLoading, setIsNetworkActionLoading] = useState(false);
@@ -162,8 +166,9 @@ export default function Pomodoro(){
     const longbreak = 30 * 60 * 1000;
     const progress = 1 - ((timeLeft ?? longbreak) / longbreak);
 
-    const minutesLeft = Math.floor((timeLeft ?? totalDurationInput) / 60 / 1000);
-    const secondsLeft = Math.floor(((timeLeft ?? totalDurationInput) / 1000) % 60);
+    const totalSecondsLeft = Math.max(0, Math.ceil((timeLeft ?? totalDurationInput) / 1000));
+    const minutesLeft = Math.floor(totalSecondsLeft / 60);
+    const secondsLeft = totalSecondsLeft % 60;
 
     const formattedMinutes = minutesLeft.toString().padStart(2, "0");
     const formattedSeconds = secondsLeft.toString().padStart(2, "0");
@@ -173,12 +178,16 @@ export default function Pomodoro(){
     const [autoStartSessionEnabled, setAutoStartSessionEnabled] = useState(true);
     const [autoStartBreakEnabled, setAutoStartBreakEnabled] = useState(true);
     const [isTodoModalOpen, setIsTodoModalOpen] = useState(false);
+    const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
     const [todoNotes, setTodoNotes] = useState(() => pomodoroRuntimeCache.todoNotes);
     const [pomodoroInfoText, setPomodoroInfoText] = useState(() => pomodoroRuntimeCache.pomodoroInfoText);
+    const [completedPlanSteps, setCompletedPlanSteps] = useState(() => pomodoroRuntimeCache.completedPlanSteps);
     const [todoSubmitError, setTodoSubmitError] = useState('');
     const [isSubmittingTodoPlan, setIsSubmittingTodoPlan] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
     const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const planModalOpacity = useRef(new Animated.Value(0)).current;
+    const planModalScale = useRef(new Animated.Value(0.96)).current;
     const isFocused = useIsFocused();
 
     // Load Fonts
@@ -193,6 +202,10 @@ export default function Pomodoro(){
     const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const holdAnim = useRef<Animated.CompositeAnimation | null>(null);
     const [isHolding, setIsHolding] = useState(false);
+
+    const getRecentInviteEmailsStorageKey = (userEmail: string) => (
+        `${RECENT_INVITE_EMAILS_KEY_PREFIX}:${userEmail.toLowerCase()}`
+    );
 
     const onPressIn = () => {
         setIsHolding(true);
@@ -251,6 +264,7 @@ Rules:
 - Orders tasks by momentum and impact so the user starts quickly.
 - Includes a short anti-procrastination kickoff step.
 - Includes suggested break points and next-step continuation cues.
+-The breaks should follow the structure of 25 min session with a 5 min break or 50 min session with a 10 min break. after every 4 sessions of 25 min sessions or 2 sessions of 50 min sessions, include 30 min break and add any other left session after that.
 5. Keep the plan practical, motivational, and immediately actionable.(Make the plan simplified and concise)
 6. Never use markdown code fences.`;
 
@@ -270,6 +284,7 @@ Rules:
                 throw new Error('AI returned an empty plan.');
             }
 
+            setCompletedPlanSteps([]);
             setPomodoroInfoText(plan);
             setIsTodoModalOpen(false);
         } catch (e) {
@@ -285,6 +300,104 @@ Rules:
     });
     const hasGeneratedPomodoroPlan =
         pomodoroInfoText.trim() !== DEFAULT_POMODORO_INFO.trim();
+    const isActivePomodoroPhase = status === 'session' || status === 'break';
+    const generatedPlanItems = hasGeneratedPomodoroPlan
+        ? pomodoroInfoText
+            .split('\n')
+            .map(line => line.trim())
+            .filter(Boolean)
+            .map((line, index) => {
+                const numberedLineMatch = line.match(/^(\d+[\).:-]?)\s+(.*)$/);
+
+                return {
+                    key: `${index}:${line}`,
+                    prefix: numberedLineMatch ? numberedLineMatch[1] : `${index + 1}.`,
+                    text: numberedLineMatch ? numberedLineMatch[2] : line,
+                };
+            })
+        : [];
+
+    const togglePlanStepDone = (stepKey: string) => {
+        setCompletedPlanSteps(prev => (
+            prev.includes(stepKey)
+                ? prev.filter(key => key !== stepKey)
+                : [...prev, stepKey]
+        ));
+    };
+
+    const renderPomodoroPlanBody = () => {
+        if (!hasGeneratedPomodoroPlan) {
+            return (
+                <Text style={[styles.cardBody, { color: colors.text }]}>
+                    {pomodoroInfoText}
+                </Text>
+            );
+        }
+
+        return (
+            <View style={styles.planChecklist}>
+                {generatedPlanItems.map(item => {
+                    const isDone = completedPlanSteps.includes(item.key);
+
+                    return (
+                        <View key={item.key} style={styles.planChecklistRow}>
+                            <View style={styles.planChecklistTextBlock}>
+                                <Text style={[styles.planChecklistPrefix, { color: colors.text }]}>{item.prefix}</Text>
+                                <Text
+                                    style={[
+                                        styles.cardBody,
+                                        styles.planChecklistText,
+                                        { color: colors.text },
+                                        isDone ? styles.planChecklistTextDone : null,
+                                    ]}
+                                >
+                                    {item.text}
+                                </Text>
+                            </View>
+                            <TouchableOpacity
+                                onPress={() => togglePlanStepDone(item.key)}
+                                activeOpacity={0.85}
+                                style={[
+                                    styles.planDoneButton,
+                                    {
+                                        borderColor: colors.cardBorder,
+                                        backgroundColor: isDone ? colors.green : colors.inputBg,
+                                    },
+                                ]}
+                            >
+                                <Text style={[styles.planDoneButtonText, { color: colors.text }]}>Done</Text>
+                            </TouchableOpacity>
+                        </View>
+                    );
+                })}
+            </View>
+        );
+    };
+
+    const openPlanModal = () => {
+        planModalOpacity.setValue(0);
+        planModalScale.setValue(0.96);
+        setIsPlanModalOpen(true);
+    };
+
+    const closePlanModal = () => {
+        Animated.parallel([
+            Animated.timing(planModalOpacity, {
+                toValue: 0,
+                duration: 180,
+                useNativeDriver: true,
+            }),
+            Animated.timing(planModalScale, {
+                toValue: 0.96,
+                duration: 180,
+                useNativeDriver: true,
+            }),
+        ]).start(({ finished }) => {
+            if (finished) {
+                setIsPlanModalOpen(false);
+            }
+        });
+    };
 
     // Persist note text for this runtime (across screen unmount/remount).
     useEffect(() => {
@@ -295,6 +408,91 @@ Rules:
     useEffect(() => {
         pomodoroRuntimeCache.pomodoroInfoText = pomodoroInfoText;
     }, [pomodoroInfoText]);
+
+    useEffect(() => {
+        pomodoroRuntimeCache.completedPlanSteps = completedPlanSteps;
+    }, [completedPlanSteps]);
+
+    useEffect(() => {
+        if (!hasGeneratedPomodoroPlan) {
+            if (completedPlanSteps.length > 0) {
+                setCompletedPlanSteps([]);
+            }
+            return;
+        }
+
+        const validStepKeys = new Set(generatedPlanItems.map(item => item.key));
+        setCompletedPlanSteps(prev => prev.filter(stepKey => validStepKeys.has(stepKey)));
+    }, [hasGeneratedPomodoroPlan, pomodoroInfoText]);
+
+    useEffect(() => {
+        if (!isPlanModalOpen) {
+            return;
+        }
+
+        Animated.parallel([
+            Animated.timing(planModalOpacity, {
+                toValue: 1,
+                duration: 220,
+                useNativeDriver: true,
+            }),
+            Animated.spring(planModalScale, {
+                toValue: 1,
+                friction: 8,
+                tension: 70,
+                useNativeDriver: true,
+            }),
+        ]).start();
+    }, [isPlanModalOpen, planModalOpacity, planModalScale]);
+
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+
+        if (!email) {
+            setRecentInviteEmails([]);
+            return;
+        }
+
+        let cancelled = false;
+
+        const loadRecentInviteEmails = async () => {
+            try {
+                const storedRecentInviteEmails = await AsyncStorage.getItem(
+                    getRecentInviteEmailsStorageKey(email)
+                );
+
+                if (cancelled) {
+                    return;
+                }
+
+                const parsedRecentInviteEmails = storedRecentInviteEmails
+                    ? JSON.parse(storedRecentInviteEmails)
+                    : [];
+
+                if (Array.isArray(parsedRecentInviteEmails)) {
+                    setRecentInviteEmails(
+                        parsedRecentInviteEmails
+                            .filter((inviteEmail): inviteEmail is string => typeof inviteEmail === 'string')
+                            .slice(0, MAX_RECENT_INVITE_EMAILS)
+                    );
+                } else {
+                    setRecentInviteEmails([]);
+                }
+            } catch {
+                if (!cancelled) {
+                    setRecentInviteEmails([]);
+                }
+            }
+        };
+
+        loadRecentInviteEmails();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [open, email]);
 
     useEffect(() => {
         const inviteParam = typeof params.invite === 'string' ? params.invite : null;
@@ -495,6 +693,17 @@ Rules:
                 status: 'pending',
                 createdAt: Date.now(),
             });
+            if (email) {
+                const nextRecentInviteEmails = [
+                    trimmedReceiver,
+                    ...recentInviteEmails.filter(inviteEmail => inviteEmail !== trimmedReceiver),
+                ].slice(0, MAX_RECENT_INVITE_EMAILS);
+                setRecentInviteEmails(nextRecentInviteEmails);
+                await AsyncStorage.setItem(
+                    getRecentInviteEmailsStorageKey(email),
+                    JSON.stringify(nextRecentInviteEmails)
+                );
+            }
             setOpen(false)
             setReceiver('')
             setPendingInviteId(docRef.id);
@@ -1182,21 +1391,34 @@ const handleSyncedPause = async () => {
                     Pomodoro 
                     <Text style={styles.heroTitleItalic}> flow.</Text>
                 </Text>
-                {hasJoined || isFriendReady ? (
-                    hasJoined ? (
-                        <View style={styles.sessionStatusContainer}>
-                            <MaterialIcons name="join-right" size={18} color={colors.text} />
-                            <Text style={[styles.heroSubtitle, { color: colors.text }]}>You've joined the session with {hostName}</Text>
-                        </View>
-                    ) : (
-                        <View style={styles.sessionStatusContainer}>
-                            <MaterialIcons name="join-left" size={18} color={colors.text} />
-                            <Text style={[styles.heroSubtitle, { color: colors.text }]}>{friendName} has joined the session</Text>
-                        </View>
-                    )
-                ) : (
-                    <Text style={[styles.heroSubtitle, { color: colors.text }]}>Stay focused, stay productive. Work in rhythms.</Text>
-                )}
+                <View style={styles.headerStatusRow}>
+                    <View style={styles.headerStatusContent}>
+                        {hasJoined || isFriendReady ? (
+                            hasJoined ? (
+                                <View style={styles.sessionStatusContainer}>
+                                    <MaterialIcons name="join-right" size={18} color={colors.text} />
+                                    <Text style={[styles.heroSubtitle, styles.heroSubtitleCompact, { color: colors.text }]}>You've joined the session with {hostName}</Text>
+                                </View>
+                            ) : (
+                                <View style={styles.sessionStatusContainer}>
+                                    <MaterialIcons name="join-left" size={18} color={colors.text} />
+                                    <Text style={[styles.heroSubtitle, styles.heroSubtitleCompact, { color: colors.text }]}>{friendName} has joined the session</Text>
+                                </View>
+                            )
+                        ) : (
+                            <Text style={[styles.heroSubtitle, styles.heroSubtitleCompact, { color: colors.text }]}>Stay focused, stay productive. Work in rhythms.</Text>
+                        )}
+                    </View>
+                    {isActivePomodoroPhase ? (
+                        <TouchableOpacity
+                            onPress={openPlanModal}
+                            activeOpacity={0.85}
+                            style={[styles.showPlanButton, { borderColor: colors.cardBorder, backgroundColor: colors.inputBg }]}
+                        >
+                            <Text style={[styles.showPlanButtonText, { color: colors.text }]}>Show Plan</Text>
+                        </TouchableOpacity>
+                    ) : null}
+                </View>
                 {networkError ? (
                     <View style={styles.networkErrorBanner}>
                         <Text style={styles.networkErrorText}>{networkError}</Text>
@@ -1226,7 +1448,7 @@ const handleSyncedPause = async () => {
                         <ScrollView showsVerticalScrollIndicator={false}>
                             <View style={styles.infoHeaderRow}>
                                 {!hasGeneratedPomodoroPlan ? (
-                                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1}}>
+                                    <View style={{flexDirection: 'row', alignItems: 'center', flexShrink: 1}}>
                                         <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
                                             <Ionicons name="information-circle" size={20} color={colors.text} />
                                         </View>
@@ -1244,9 +1466,7 @@ const handleSyncedPause = async () => {
                                 </TouchableOpacity>
                             </View>
                             <Text style={[styles.cardBodyBold, { color: colors.text }]}>Make it simple <Text style={styles.cardBodyLabelItalic}>(anti-procrastination)</Text>:</Text>
-                            <Text style={[styles.cardBody, { color: colors.text }]}>
-                                {pomodoroInfoText}
-                            </Text>
+                            {renderPomodoroPlanBody()}
                         </ScrollView>
                     </View>
 
@@ -1440,6 +1660,36 @@ const handleSyncedPause = async () => {
                 <View style={[styles.centeredView, { backgroundColor: colors.modalOverlay }]}>
                     <View style={[styles.modalView, { backgroundColor: isDark ? colors.gradientEnd : organicTheme.bone }]}>
                         <Text style={[styles.modalTitle, { color: colors.text }]}>Invite a Friend</Text>
+                        {recentInviteEmails.length > 0 ? (
+                            <View style={styles.recentInviteSection}>
+                                <Text style={[styles.recentInviteLabel, { color: colors.text }]}>Recent invites</Text>
+                                <View style={styles.recentInviteList}>
+                                    {recentInviteEmails.map(inviteEmail => {
+                                        const isSelected = receiver.trim().toLowerCase() === inviteEmail;
+
+                                        return (
+                                            <TouchableOpacity
+                                                key={inviteEmail}
+                                                onPress={() => {
+                                                    setReceiver(inviteEmail);
+                                                    setError('');
+                                                }}
+                                                activeOpacity={0.85}
+                                                style={[
+                                                    styles.recentInviteChip,
+                                                    {
+                                                        borderColor: colors.cardBorder,
+                                                        backgroundColor: isSelected ? colors.green : colors.inputBg,
+                                                    },
+                                                ]}
+                                            >
+                                                <Text style={[styles.recentInviteChipText, { color: colors.text }]}>{inviteEmail}</Text>
+                                            </TouchableOpacity>
+                                        );
+                                    })}
+                                </View>
+                            </View>
+                        ) : null}
                         <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
                             <TextInput
                                 value={receiver}
@@ -1561,6 +1811,49 @@ const handleSyncedPause = async () => {
                 </View>
             </Modal>
 
+            <Modal
+                animationType="none"
+                transparent={true}
+                visible={isPlanModalOpen}
+                onRequestClose={closePlanModal}
+            >
+                <View style={[styles.centeredView, { backgroundColor: colors.modalOverlay }]}>
+                    <Animated.View
+                        style={[
+                            styles.modalView,
+                            styles.planModalView,
+                            {
+                                backgroundColor: isDark ? colors.gradientEnd : organicTheme.bone,
+                                opacity: planModalOpacity,
+                                transform: [{ scale: planModalScale }],
+                            },
+                        ]}
+                    >
+                        <Text style={[styles.modalTitle, { color: colors.text }]}>Your Pomodoro plan</Text>
+                        <View style={[styles.planPreviewCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                            <ScrollView showsVerticalScrollIndicator={false}>
+                                <Text style={[styles.cardBodyBold, { color: colors.text }]}>Make it simple <Text style={styles.cardBodyLabelItalic}>(anti-procrastination)</Text>:</Text>
+                                {renderPomodoroPlanBody()}
+                            </ScrollView>
+                        </View>
+
+                        <View style={styles.buttonContainer}>
+                            <OrganicCard
+                                title="Close"
+                                onPress={closePlanModal}
+                                color={colors.beige}
+                                textColor={colors.text}
+                                height={40}
+                                width={120}
+                                borderRadius={14}
+                                fontSize={14}
+                                showArrow={false}
+                            />
+                        </View>
+                    </Animated.View>
+                </View>
+            </Modal>
+
             {/* Invitation Received Modal */}
             <Modal
                 animationType="fade"
@@ -1652,11 +1945,38 @@ const styles = StyleSheet.create({
         marginTop: 8,
         lineHeight: 22,
     },
+    heroSubtitleCompact: {
+        marginTop: 0,
+        flexShrink: 1,
+    },
+    headerStatusRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        marginTop: 8,
+    },
+    headerStatusContent: {
+        flex: 1,
+        minWidth: 0,
+    },
     sessionStatusContainer: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
-        marginTop: 8,
+        minWidth: 0,
+    },
+    showPlanButton: {
+        borderWidth: 1,
+        borderRadius: 999,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        alignSelf: 'flex-start',
+    },
+    showPlanButtonText: {
+        fontFamily: 'Lato_400Regular',
+        fontSize: 12,
+        letterSpacing: 0.3,
     },
     loopingAnimation: {
         width: '100%',
@@ -1731,6 +2051,45 @@ const styles = StyleSheet.create({
         color: organicTheme.dark,
         lineHeight: 22,
         fontFamily: 'Lato_400Regular',
+    },
+    planChecklist: {
+        gap: 10,
+    },
+    planChecklistRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 10,
+    },
+    planChecklistTextBlock: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 8,
+    },
+    planChecklistPrefix: {
+        fontFamily: 'Lato_400Regular',
+        fontSize: 15,
+        lineHeight: 22,
+        minWidth: 20,
+    },
+    planChecklistText: {
+        flex: 1,
+    },
+    planChecklistTextDone: {
+        textDecorationLine: 'line-through',
+        opacity: 0.55,
+    },
+    planDoneButton: {
+        borderWidth: 1,
+        borderRadius: 999,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        marginTop: 1,
+    },
+    planDoneButtonText: {
+        fontFamily: 'Lato_400Regular',
+        fontSize: 11,
+        letterSpacing: 0.2,
     },
     todoToggleButton: {
         borderWidth: 1,
@@ -1899,6 +2258,9 @@ const styles = StyleSheet.create({
     todoModalView: {
         maxHeight: '78%',
     },
+    planModalView: {
+        maxHeight: '72%',
+    },
     modalTitle: {
         fontSize: 22,
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
@@ -1913,11 +2275,43 @@ const styles = StyleSheet.create({
         borderRadius: 16,
         paddingHorizontal: 16,
     },
+    recentInviteSection: {
+        width: '100%',
+        gap: 10,
+    },
+    recentInviteLabel: {
+        fontFamily: 'Lato_400Regular',
+        fontSize: 12,
+        opacity: 0.75,
+    },
+    recentInviteList: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 8,
+    },
+    recentInviteChip: {
+        borderWidth: 1,
+        borderRadius: 999,
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        maxWidth: '100%',
+    },
+    recentInviteChipText: {
+        fontFamily: 'Lato_400Regular',
+        fontSize: 12,
+    },
     modalInput: {
         fontFamily: 'Lato_400Regular',
         fontSize: 15,
         color: organicTheme.dark,
         paddingVertical: 12,
+    },
+    planPreviewCard: {
+        width: '100%',
+        maxHeight: 360,
+        borderWidth: 1,
+        borderRadius: 20,
+        padding: 20,
     },
     networkErrorBanner: {
         marginTop: 10,
