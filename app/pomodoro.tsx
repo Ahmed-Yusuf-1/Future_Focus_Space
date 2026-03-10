@@ -127,7 +127,9 @@ export default function Pomodoro(){
     const isRestoringSession = useRef<boolean>(false);
     const SYNC_THRESHOLD = 2000; // 2 seconds threshold for sync correction
     const params = useLocalSearchParams();
-    const [currentInviteId, setCurrentInviteId] = useState(params.invite || null);
+    const [currentInviteId, setCurrentInviteId] = useState<string | null>(
+        typeof params.invite === 'string' ? params.invite : null
+    );
     const [open, setOpen] = useState(false);
     const [receiver, setReceiver] = useState('');
     const [error, setError] = useState('');
@@ -293,6 +295,13 @@ Rules:
     useEffect(() => {
         pomodoroRuntimeCache.pomodoroInfoText = pomodoroInfoText;
     }, [pomodoroInfoText]);
+
+    useEffect(() => {
+        const inviteParam = typeof params.invite === 'string' ? params.invite : null;
+        if (inviteParam && inviteParam !== currentInviteId) {
+            setCurrentInviteId(inviteParam);
+        }
+    }, [params.invite, currentInviteId]);
 
     // Reset hold progress when returning to setup (new session)
     useEffect(() => {
@@ -910,13 +919,14 @@ Rules:
         setNetworkError('');
         setIsNetworkActionLoading(true);
 
-        const timerDurationMs = chosenLength * 60 * 1000 + SYNC_BUFFER_MS;
+        const hasJoinedCollaborator = !!pendingInviteId && isFriendReady;
+        const timerDurationMs = chosenLength * 60 * 1000 + (hasJoinedCollaborator ? SYNC_BUFFER_MS : 0);
 
-        // Start local timer with the extra sync buffer
+        // Only add the sync buffer when another participant has already joined.
         startTimer();
         setTimeLeft(timerDurationMs);
 
-        if(pendingInviteId){
+        if(hasJoinedCollaborator){
             // Show syncing indicator for the buffer period (collaborative session)
             setIsSyncing(true);
             syncTimerRef.current = setTimeout(() => setIsSyncing(false), SYNC_BUFFER_MS);
