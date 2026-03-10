@@ -84,9 +84,10 @@ const DEFAULT_POMODORO_INFO = `The Pomodoro Technique is a productivity method t
 
 // Keeps do-list note + generated plan during the current app runtime.
 // It resets naturally when the app process is closed/restarted.
-const pomodoroRuntimeCache: { todoNotes: string; pomodoroInfoText: string } = {
+const pomodoroRuntimeCache: { todoNotes: string; pomodoroInfoText: string; completedPlanSteps: string[] } = {
     todoNotes: '',
     pomodoroInfoText: DEFAULT_POMODORO_INFO,
+    completedPlanSteps: [],
 };
 
 const LoopingLottie = memo(function LoopingLottie({ source }: { source: any }) {
@@ -177,6 +178,7 @@ export default function Pomodoro(){
     const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
     const [todoNotes, setTodoNotes] = useState(() => pomodoroRuntimeCache.todoNotes);
     const [pomodoroInfoText, setPomodoroInfoText] = useState(() => pomodoroRuntimeCache.pomodoroInfoText);
+    const [completedPlanSteps, setCompletedPlanSteps] = useState(() => pomodoroRuntimeCache.completedPlanSteps);
     const [todoSubmitError, setTodoSubmitError] = useState('');
     const [isSubmittingTodoPlan, setIsSubmittingTodoPlan] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
@@ -275,6 +277,7 @@ Rules:
                 throw new Error('AI returned an empty plan.');
             }
 
+            setCompletedPlanSteps([]);
             setPomodoroInfoText(plan);
             setIsTodoModalOpen(false);
         } catch (e) {
@@ -291,6 +294,78 @@ Rules:
     const hasGeneratedPomodoroPlan =
         pomodoroInfoText.trim() !== DEFAULT_POMODORO_INFO.trim();
     const isActivePomodoroPhase = status === 'session' || status === 'break';
+    const generatedPlanItems = hasGeneratedPomodoroPlan
+        ? pomodoroInfoText
+            .split('\n')
+            .map(line => line.trim())
+            .filter(Boolean)
+            .map((line, index) => {
+                const numberedLineMatch = line.match(/^(\d+[\).:-]?)\s+(.*)$/);
+
+                return {
+                    key: `${index}:${line}`,
+                    prefix: numberedLineMatch ? numberedLineMatch[1] : `${index + 1}.`,
+                    text: numberedLineMatch ? numberedLineMatch[2] : line,
+                };
+            })
+        : [];
+
+    const togglePlanStepDone = (stepKey: string) => {
+        setCompletedPlanSteps(prev => (
+            prev.includes(stepKey)
+                ? prev.filter(key => key !== stepKey)
+                : [...prev, stepKey]
+        ));
+    };
+
+    const renderPomodoroPlanBody = () => {
+        if (!hasGeneratedPomodoroPlan) {
+            return (
+                <Text style={[styles.cardBody, { color: colors.text }]}>
+                    {pomodoroInfoText}
+                </Text>
+            );
+        }
+
+        return (
+            <View style={styles.planChecklist}>
+                {generatedPlanItems.map(item => {
+                    const isDone = completedPlanSteps.includes(item.key);
+
+                    return (
+                        <View key={item.key} style={styles.planChecklistRow}>
+                            <View style={styles.planChecklistTextBlock}>
+                                <Text style={[styles.planChecklistPrefix, { color: colors.text }]}>{item.prefix}</Text>
+                                <Text
+                                    style={[
+                                        styles.cardBody,
+                                        styles.planChecklistText,
+                                        { color: colors.text },
+                                        isDone ? styles.planChecklistTextDone : null,
+                                    ]}
+                                >
+                                    {item.text}
+                                </Text>
+                            </View>
+                            <TouchableOpacity
+                                onPress={() => togglePlanStepDone(item.key)}
+                                activeOpacity={0.85}
+                                style={[
+                                    styles.planDoneButton,
+                                    {
+                                        borderColor: colors.cardBorder,
+                                        backgroundColor: isDone ? colors.green : colors.inputBg,
+                                    },
+                                ]}
+                            >
+                                <Text style={[styles.planDoneButtonText, { color: colors.text }]}>Done</Text>
+                            </TouchableOpacity>
+                        </View>
+                    );
+                })}
+            </View>
+        );
+    };
 
     const openPlanModal = () => {
         planModalOpacity.setValue(0);
@@ -326,6 +401,22 @@ Rules:
     useEffect(() => {
         pomodoroRuntimeCache.pomodoroInfoText = pomodoroInfoText;
     }, [pomodoroInfoText]);
+
+    useEffect(() => {
+        pomodoroRuntimeCache.completedPlanSteps = completedPlanSteps;
+    }, [completedPlanSteps]);
+
+    useEffect(() => {
+        if (!hasGeneratedPomodoroPlan) {
+            if (completedPlanSteps.length > 0) {
+                setCompletedPlanSteps([]);
+            }
+            return;
+        }
+
+        const validStepKeys = new Set(generatedPlanItems.map(item => item.key));
+        setCompletedPlanSteps(prev => prev.filter(stepKey => validStepKeys.has(stepKey)));
+    }, [hasGeneratedPomodoroPlan, pomodoroInfoText]);
 
     useEffect(() => {
         if (!isPlanModalOpen) {
@@ -1308,9 +1399,7 @@ const handleSyncedPause = async () => {
                                 </TouchableOpacity>
                             </View>
                             <Text style={[styles.cardBodyBold, { color: colors.text }]}>Make it simple <Text style={styles.cardBodyLabelItalic}>(anti-procrastination)</Text>:</Text>
-                            <Text style={[styles.cardBody, { color: colors.text }]}>
-                                {pomodoroInfoText}
-                            </Text>
+                            {renderPomodoroPlanBody()}
                         </ScrollView>
                     </View>
 
@@ -1647,9 +1736,7 @@ const handleSyncedPause = async () => {
                         <View style={[styles.planPreviewCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                             <ScrollView showsVerticalScrollIndicator={false}>
                                 <Text style={[styles.cardBodyBold, { color: colors.text }]}>Make it simple <Text style={styles.cardBodyLabelItalic}>(anti-procrastination)</Text>:</Text>
-                                <Text style={[styles.cardBody, { color: colors.text }]}>
-                                    {pomodoroInfoText}
-                                </Text>
+                                {renderPomodoroPlanBody()}
                             </ScrollView>
                         </View>
 
@@ -1867,6 +1954,45 @@ const styles = StyleSheet.create({
         color: organicTheme.dark,
         lineHeight: 22,
         fontFamily: 'Lato_400Regular',
+    },
+    planChecklist: {
+        gap: 10,
+    },
+    planChecklistRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 10,
+    },
+    planChecklistTextBlock: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 8,
+    },
+    planChecklistPrefix: {
+        fontFamily: 'Lato_400Regular',
+        fontSize: 15,
+        lineHeight: 22,
+        minWidth: 20,
+    },
+    planChecklistText: {
+        flex: 1,
+    },
+    planChecklistTextDone: {
+        textDecorationLine: 'line-through',
+        opacity: 0.55,
+    },
+    planDoneButton: {
+        borderWidth: 1,
+        borderRadius: 999,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        marginTop: 1,
+    },
+    planDoneButtonText: {
+        fontFamily: 'Lato_400Regular',
+        fontSize: 11,
+        letterSpacing: 0.2,
     },
     todoToggleButton: {
         borderWidth: 1,
