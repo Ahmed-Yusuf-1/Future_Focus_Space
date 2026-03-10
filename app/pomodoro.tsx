@@ -81,6 +81,8 @@ const PAPER_RULE_COUNT = Math.floor(
     (PAPER_SHEET_HEIGHT - PAPER_SHEET_PADDING_VERTICAL * 2) / PAPER_LINE_HEIGHT
 );
 const DEFAULT_POMODORO_INFO = `The Pomodoro Technique is a productivity method that breaks your day into 25-minute focus sessions called "Pomodoros" separated by 5-minute breaks or 50-minute with 10-minute breaks.\n\nTo succeed, you must deconstruct large, intimidating projects into small, specific steps that fit into a single session, or bundle several minor tasks together into one block to avoid wasting time. This cycle of intense focus followed by mandatory rest prevents mental fatigue, stops procrastination, and turns a mountain of work into a series of easily achievable goals.`;
+const RECENT_INVITE_EMAILS_KEY_PREFIX = 'recentInviteEmails';
+const MAX_RECENT_INVITE_EMAILS = 5;
 
 // Keeps do-list note + generated plan during the current app runtime.
 // It resets naturally when the app process is closed/restarted.
@@ -133,6 +135,7 @@ export default function Pomodoro(){
     );
     const [open, setOpen] = useState(false);
     const [receiver, setReceiver] = useState('');
+    const [recentInviteEmails, setRecentInviteEmails] = useState<string[]>([]);
     const [error, setError] = useState('');
     const [networkError, setNetworkError] = useState('');
     const [isNetworkActionLoading, setIsNetworkActionLoading] = useState(false);
@@ -199,6 +202,10 @@ export default function Pomodoro(){
     const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const holdAnim = useRef<Animated.CompositeAnimation | null>(null);
     const [isHolding, setIsHolding] = useState(false);
+
+    const getRecentInviteEmailsStorageKey = (userEmail: string) => (
+        `${RECENT_INVITE_EMAILS_KEY_PREFIX}:${userEmail.toLowerCase()}`
+    );
 
     const onPressIn = () => {
         setIsHolding(true);
@@ -439,6 +446,55 @@ Rules:
     }, [isPlanModalOpen, planModalOpacity, planModalScale]);
 
     useEffect(() => {
+        if (!open) {
+            return;
+        }
+
+        if (!email) {
+            setRecentInviteEmails([]);
+            return;
+        }
+
+        let cancelled = false;
+
+        const loadRecentInviteEmails = async () => {
+            try {
+                const storedRecentInviteEmails = await AsyncStorage.getItem(
+                    getRecentInviteEmailsStorageKey(email)
+                );
+
+                if (cancelled) {
+                    return;
+                }
+
+                const parsedRecentInviteEmails = storedRecentInviteEmails
+                    ? JSON.parse(storedRecentInviteEmails)
+                    : [];
+
+                if (Array.isArray(parsedRecentInviteEmails)) {
+                    setRecentInviteEmails(
+                        parsedRecentInviteEmails
+                            .filter((inviteEmail): inviteEmail is string => typeof inviteEmail === 'string')
+                            .slice(0, MAX_RECENT_INVITE_EMAILS)
+                    );
+                } else {
+                    setRecentInviteEmails([]);
+                }
+            } catch {
+                if (!cancelled) {
+                    setRecentInviteEmails([]);
+                }
+            }
+        };
+
+        loadRecentInviteEmails();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [open, email]);
+
+    useEffect(() => {
         const inviteParam = typeof params.invite === 'string' ? params.invite : null;
         if (inviteParam && inviteParam !== currentInviteId) {
             setCurrentInviteId(inviteParam);
@@ -637,6 +693,17 @@ Rules:
                 status: 'pending',
                 createdAt: Date.now(),
             });
+            if (email) {
+                const nextRecentInviteEmails = [
+                    trimmedReceiver,
+                    ...recentInviteEmails.filter(inviteEmail => inviteEmail !== trimmedReceiver),
+                ].slice(0, MAX_RECENT_INVITE_EMAILS);
+                setRecentInviteEmails(nextRecentInviteEmails);
+                await AsyncStorage.setItem(
+                    getRecentInviteEmailsStorageKey(email),
+                    JSON.stringify(nextRecentInviteEmails)
+                );
+            }
             setOpen(false)
             setReceiver('')
             setPendingInviteId(docRef.id);
@@ -1593,6 +1660,36 @@ const handleSyncedPause = async () => {
                 <View style={[styles.centeredView, { backgroundColor: colors.modalOverlay }]}>
                     <View style={[styles.modalView, { backgroundColor: isDark ? colors.gradientEnd : organicTheme.bone }]}>
                         <Text style={[styles.modalTitle, { color: colors.text }]}>Invite a Friend</Text>
+                        {recentInviteEmails.length > 0 ? (
+                            <View style={styles.recentInviteSection}>
+                                <Text style={[styles.recentInviteLabel, { color: colors.text }]}>Recent invites</Text>
+                                <View style={styles.recentInviteList}>
+                                    {recentInviteEmails.map(inviteEmail => {
+                                        const isSelected = receiver.trim().toLowerCase() === inviteEmail;
+
+                                        return (
+                                            <TouchableOpacity
+                                                key={inviteEmail}
+                                                onPress={() => {
+                                                    setReceiver(inviteEmail);
+                                                    setError('');
+                                                }}
+                                                activeOpacity={0.85}
+                                                style={[
+                                                    styles.recentInviteChip,
+                                                    {
+                                                        borderColor: colors.cardBorder,
+                                                        backgroundColor: isSelected ? colors.green : colors.inputBg,
+                                                    },
+                                                ]}
+                                            >
+                                                <Text style={[styles.recentInviteChipText, { color: colors.text }]}>{inviteEmail}</Text>
+                                            </TouchableOpacity>
+                                        );
+                                    })}
+                                </View>
+                            </View>
+                        ) : null}
                         <View style={[styles.inputContainer, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
                             <TextInput
                                 value={receiver}
@@ -2177,6 +2274,31 @@ const styles = StyleSheet.create({
         borderColor: 'rgba(44, 62, 80, 0.12)',
         borderRadius: 16,
         paddingHorizontal: 16,
+    },
+    recentInviteSection: {
+        width: '100%',
+        gap: 10,
+    },
+    recentInviteLabel: {
+        fontFamily: 'Lato_400Regular',
+        fontSize: 12,
+        opacity: 0.75,
+    },
+    recentInviteList: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 8,
+    },
+    recentInviteChip: {
+        borderWidth: 1,
+        borderRadius: 999,
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        maxWidth: '100%',
+    },
+    recentInviteChipText: {
+        fontFamily: 'Lato_400Regular',
+        fontSize: 12,
     },
     modalInput: {
         fontFamily: 'Lato_400Regular',
