@@ -83,6 +83,8 @@ const PAPER_RULE_COUNT = Math.floor(
 const DEFAULT_POMODORO_INFO = `The Pomodoro Technique is a productivity method that breaks your day into 25-minute focus sessions called "Pomodoros" separated by 5-minute breaks or 50-minute with 10-minute breaks.\n\nTo succeed, you must deconstruct large, intimidating projects into small, specific steps that fit into a single session, or bundle several minor tasks together into one block to avoid wasting time. This cycle of intense focus followed by mandatory rest prevents mental fatigue, stops procrastination, and turns a mountain of work into a series of easily achievable goals.`;
 const RECENT_INVITE_EMAILS_KEY_PREFIX = 'recentInviteEmails';
 const MAX_RECENT_INVITE_EMAILS = 5;
+const PLAN_LINE_NUMBER_PATTERN = /^\d+[\).:-]?\s+/;
+const PLAN_INLINE_STEP_PATTERN = /(\d+[\).:-]?)\s+(.+?)(?=(?:\s+\d+[\).:-]?\s+)|$)/g;
 
 // Keeps do-list note + generated plan during the current app runtime.
 // It resets naturally when the app process is closed/restarted.
@@ -90,6 +92,44 @@ const pomodoroRuntimeCache: { todoNotes: string; pomodoroInfoText: string; compl
     todoNotes: '',
     pomodoroInfoText: DEFAULT_POMODORO_INFO,
     completedPlanSteps: [],
+};
+
+const sanitizePlanStepText = (stepText: string) => (
+    stepText
+        .replace(PLAN_LINE_NUMBER_PATTERN, '')
+        .replace(/^[-*•]\s+/, '')
+        .trim()
+);
+
+const extractPomodoroPlanItems = (planText: string) => {
+    const normalizedText = planText.replace(/\r\n/g, '\n').trim();
+
+    if (!normalizedText) {
+        return [];
+    }
+
+    return normalizedText
+        .split(/\n+/)
+        .flatMap(line => {
+            const trimmedLine = line.trim();
+
+            if (!trimmedLine) {
+                return [];
+            }
+
+            if (!PLAN_LINE_NUMBER_PATTERN.test(trimmedLine)) {
+                return [sanitizePlanStepText(trimmedLine)];
+            }
+
+            return Array.from(trimmedLine.matchAll(PLAN_INLINE_STEP_PATTERN), match => sanitizePlanStepText(match[2]))
+                .filter(Boolean);
+        })
+        .filter(Boolean)
+        .map((text, index) => ({
+            key: `${index}:${text}`,
+            prefix: `${index + 1}.`,
+            text,
+        }));
 };
 
 const LoopingLottie = memo(function LoopingLottie({ source }: { source: any }) {
@@ -257,7 +297,7 @@ Rules:
 {
   "plan": "..."
 }
-3. In \"plan\", provide concise plain text with numbered lines.
+3. In \"plan\", provide concise plain text with exactly one step per line. Do not include numbering, bullets, or markdown list markers.
 4. Build a concrete sequence that:
 - Combines very short tasks into efficient grouped blocks.
 - Deconstructs long tasks into smaller, specific steps suitable for 25 or 50 minute sessions.
@@ -302,19 +342,7 @@ Rules:
         pomodoroInfoText.trim() !== DEFAULT_POMODORO_INFO.trim();
     const isActivePomodoroPhase = status === 'session' || status === 'break';
     const generatedPlanItems = hasGeneratedPomodoroPlan
-        ? pomodoroInfoText
-            .split('\n')
-            .map(line => line.trim())
-            .filter(Boolean)
-            .map((line, index) => {
-                const numberedLineMatch = line.match(/^(\d+[\).:-]?)\s+(.*)$/);
-
-                return {
-                    key: `${index}:${line}`,
-                    prefix: numberedLineMatch ? numberedLineMatch[1] : `${index + 1}.`,
-                    text: numberedLineMatch ? numberedLineMatch[2] : line,
-                };
-            })
+        ? extractPomodoroPlanItems(pomodoroInfoText)
         : [];
 
     const togglePlanStepDone = (stepKey: string) => {
