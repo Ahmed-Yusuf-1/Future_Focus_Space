@@ -401,14 +401,14 @@ const styles = StyleSheet.create({
         color: organicTheme.dark,
     },
     heroTitle: {
-        fontSize: 40,
+        fontSize: 30,
         fontFamily: 'PlayfairDisplay_400Regular',
         color: organicTheme.dark,
-        lineHeight: 50,
+        lineHeight: 30,
     },
     heroTitleItalic: {
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
-        fontSize: 40,
+        fontSize: 30,
     },
     // Descriptive subtitle text
     heroSubtitle: {

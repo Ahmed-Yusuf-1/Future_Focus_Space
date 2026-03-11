@@ -1,4 +1,4 @@
-import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput, AppState, TouchableOpacity, Animated, Pressable, StatusBar, ActivityIndicator} from 'react-native'
+import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput, AppState, TouchableOpacity, Animated, Pressable, StatusBar, ActivityIndicator, Alert} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import Entypo from '@expo/vector-icons/Entypo';
@@ -12,7 +12,7 @@ import {addDoc, getDoc, query, collection, where, onSnapshot, updateDoc, doc} fr
 import { db } from '@/firebase/firebaseConfig';
 import { emailregex } from '@/components/regex';
 import { useEffect, useState, useRef, memo } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { getInvitationDetails } from '@/components/getInvitationDetails';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getFunctions, httpsCallable } from 'firebase/functions';
@@ -28,7 +28,9 @@ import { useIsFocused } from '@react-navigation/native';
 interface Invitation {
   senderEmail: string;  
   receiverEmail: string; 
-  status: 'pending' | 'accepted' | 'rejected';
+    senderName?: string;
+    receiverName?: string;
+    status: 'pending' | 'accepted' | 'rejected' | 'started' | 'paused' | 'left' | 'finished';
   createdAt: number;  
 };
 
@@ -83,6 +85,8 @@ const PAPER_RULE_COUNT = Math.floor(
 const DEFAULT_POMODORO_INFO = `The Pomodoro Technique is a productivity method that breaks your day into 25-minute focus sessions called "Pomodoros" separated by 5-minute breaks or 50-minute with 10-minute breaks.\n\nTo succeed, you must deconstruct large, intimidating projects into small, specific steps that fit into a single session, or bundle several minor tasks together into one block to avoid wasting time. This cycle of intense focus followed by mandatory rest prevents mental fatigue, stops procrastination, and turns a mountain of work into a series of easily achievable goals.`;
 const RECENT_INVITE_EMAILS_KEY_PREFIX = 'recentInviteEmails';
 const MAX_RECENT_INVITE_EMAILS = 5;
+const PLAN_LINE_NUMBER_PATTERN = /^\d+[\).:-]?\s+/;
+const PLAN_INLINE_STEP_PATTERN = /(\d+[\).:-]?)\s+(.+?)(?=(?:\s+\d+[\).:-]?\s+)|$)/g;
 
 // Keeps do-list note + generated plan during the current app runtime.
 // It resets naturally when the app process is closed/restarted.
@@ -90,6 +94,44 @@ const pomodoroRuntimeCache: { todoNotes: string; pomodoroInfoText: string; compl
     todoNotes: '',
     pomodoroInfoText: DEFAULT_POMODORO_INFO,
     completedPlanSteps: [],
+};
+
+const sanitizePlanStepText = (stepText: string) => (
+    stepText
+        .replace(PLAN_LINE_NUMBER_PATTERN, '')
+        .replace(/^[-*•]\s+/, '')
+        .trim()
+);
+
+const extractPomodoroPlanItems = (planText: string) => {
+    const normalizedText = planText.replace(/\r\n/g, '\n').trim();
+
+    if (!normalizedText) {
+        return [];
+    }
+
+    return normalizedText
+        .split(/\n+/)
+        .flatMap(line => {
+            const trimmedLine = line.trim();
+
+            if (!trimmedLine) {
+                return [];
+            }
+
+            if (!PLAN_LINE_NUMBER_PATTERN.test(trimmedLine)) {
+                return [sanitizePlanStepText(trimmedLine)];
+            }
+
+            return Array.from(trimmedLine.matchAll(PLAN_INLINE_STEP_PATTERN), match => sanitizePlanStepText(match[2]))
+                .filter(Boolean);
+        })
+        .filter(Boolean)
+        .map((text, index) => ({
+            key: `${index}:${text}`,
+            prefix: `${index + 1}.`,
+            text,
+        }));
 };
 
 const LoopingLottie = memo(function LoopingLottie({ source }: { source: any }) {
@@ -139,8 +181,8 @@ export default function Pomodoro(){
     const [error, setError] = useState('');
     const [networkError, setNetworkError] = useState('');
     const [isNetworkActionLoading, setIsNetworkActionLoading] = useState(false);
-    const [invitations, setInvitations] = useState<any>([]);
-    const [invitationData, setInvitationData] = useState<any>(null);
+    const [invitations, setInvitations] = useState<Array<Invitation & { id: string }>>([]);
+    const [invitationData, setInvitationData] = useState<(Invitation & { id: string }) | null>(null);
     const [pendingInviteId, setPendingInviteId] = useState<any>(null);
     const [isFriendReady, setIsFriendReady] = useState(false);
     const [friendName, setFriendName] = useState<string | null>(null);
@@ -207,6 +249,27 @@ export default function Pomodoro(){
         `${RECENT_INVITE_EMAILS_KEY_PREFIX}:${userEmail.toLowerCase()}`
     );
 
+    const clearInviteRouteParam = () => {
+        if (typeof params.invite === 'string') {
+            router.setParams({ invite: undefined as unknown as string });
+        }
+    };
+
+    const clearCollaborationState = async () => {
+        clearInviteRouteParam();
+        setPendingInviteId(null);
+        setCurrentInviteId(null);
+        setInvitationData(null);
+        setIsFriendReady(false);
+        setHasJoined(false);
+        setFriendName(null);
+        sethostName(null);
+        lastStatus.current = null;
+        lastIsPausedRef.current = false;
+        lastSyncedTime.current = null;
+        await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+    };
+
     const onPressIn = () => {
         setIsHolding(true);
         holdProgress.setValue(0);
@@ -257,7 +320,7 @@ Rules:
 {
   "plan": "..."
 }
-3. In \"plan\", provide concise plain text with numbered lines.
+3. In \"plan\", provide concise plain text with exactly one step per line. Do not include numbering, bullets, or markdown list markers.
 4. Build a concrete sequence that:
 - Combines very short tasks into efficient grouped blocks.
 - Deconstructs long tasks into smaller, specific steps suitable for 25 or 50 minute sessions.
@@ -302,19 +365,7 @@ Rules:
         pomodoroInfoText.trim() !== DEFAULT_POMODORO_INFO.trim();
     const isActivePomodoroPhase = status === 'session' || status === 'break';
     const generatedPlanItems = hasGeneratedPomodoroPlan
-        ? pomodoroInfoText
-            .split('\n')
-            .map(line => line.trim())
-            .filter(Boolean)
-            .map((line, index) => {
-                const numberedLineMatch = line.match(/^(\d+[\).:-]?)\s+(.*)$/);
-
-                return {
-                    key: `${index}:${line}`,
-                    prefix: numberedLineMatch ? numberedLineMatch[1] : `${index + 1}.`,
-                    text: numberedLineMatch ? numberedLineMatch[2] : line,
-                };
-            })
+        ? extractPomodoroPlanItems(pomodoroInfoText)
         : [];
 
     const togglePlanStepDone = (stepKey: string) => {
@@ -500,6 +551,35 @@ Rules:
             setCurrentInviteId(inviteParam);
         }
     }, [params.invite, currentInviteId]);
+
+    useEffect(() => {
+        if (pendingInviteId || hasJoined) {
+            return;
+        }
+
+        if (invitations.length === 0) {
+            if (invitationData?.status === 'pending') {
+                setInvitationData(null);
+            }
+            return;
+        }
+
+        const latestInvite = [...invitations].sort((left, right) => right.createdAt - left.createdAt)[0];
+        if (!latestInvite) {
+            return;
+        }
+
+        if (currentInviteId !== latestInvite.id) {
+            setCurrentInviteId(latestInvite.id);
+        }
+
+        if (latestInvite.status === 'pending') {
+            sethostName(latestInvite.senderName || null);
+            if (invitationData?.id !== latestInvite.id) {
+                setInvitationData(latestInvite);
+            }
+        }
+    }, [invitations, pendingInviteId, hasJoined, currentInviteId, invitationData, params.invite]);
 
     // Reset hold progress when returning to setup (new session)
     useEffect(() => {
@@ -688,7 +768,7 @@ Rules:
             if(emailregex.test(trimmedReceiver)){
                 const docRef = await addDoc(collection(db, 'invitations'), {
                 senderEmail: email,
-                senderName: user?.displayName || "A Friend",
+                senderName: (user?.displayName)?.split(" ")[0] || "A Friend",
                 receiverEmail: trimmedReceiver,
                 status: 'pending',
                 createdAt: Date.now(),
@@ -731,11 +811,11 @@ Rules:
         const unsubscribe = onSnapshot(
             q,
             (querySnapshot) => {
-                const invites: any[] = [];
+                const invites: Array<Invitation & { id: string }> = [];
                 querySnapshot.forEach((doc) => {
                     invites.push({
                         id: doc.id,
-                        ...doc.data()
+                        ...(doc.data() as Invitation)
                     });
                 });
                 setInvitations(invites);
@@ -752,7 +832,7 @@ Rules:
     const fetchInvite = async () => {
       if (currentInviteId) {
         // Call our helper function
-        const data = await getInvitationDetails(currentInviteId as string);
+                const data = await getInvitationDetails(currentInviteId as string);
         
         if (data?.receiverEmail === user?.email) {
           sethostName(data?.senderName)
@@ -760,7 +840,9 @@ Rules:
           // Only show invitation popup if status is 'pending' (not yet accepted)
           // If already accepted/started/paused, the user has already joined
           if (data?.status === 'pending') {
-            setInvitationData(data); // Save it to state to show popup
+                        setInvitationData({ id: currentInviteId, ...(data as Invitation) }); // Save it to state to show popup
+                    } else {
+                        setInvitationData(null);
           }
         }
       }
@@ -780,7 +862,7 @@ Rules:
         const inviteRef = doc(db, 'invitations', currentInviteId as string);
         await updateDoc(inviteRef, {
             status: 'accepted',
-            receiverName: user?.displayName || "A Friend"
+            receiverName: (user?.displayName)?.split(" ")[0] || "A Friend"
         });
         await AsyncStorage.setItem('activeSessionId', currentInviteId as string);
         await AsyncStorage.setItem('userRole', 'guest');
@@ -808,13 +890,7 @@ Rules:
         });
 
         // 2. Clear Local State
-        setInvitationData(null);
-        setHasJoined(false);
-        setCurrentInviteId(null);
-
-        // 3. Clear Storage (Crucial for the "Grace Time" scenario)
-        // If we don't do this, the app might try to resurrect this session again next time.
-        await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+        await clearCollaborationState();
 
     } catch (error) {
         console.error("Error denying invitation:", error);
@@ -926,9 +1002,7 @@ Rules:
                         trigger: null, 
                     });
                     setIsFriendReady(false);
-                    setPendingInviteId(null);
-                    // Clean up storage when friend leaves
-                    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                    await clearCollaborationState();
                 }
 
                 // 🛑 Handle session ended by friend (hold-to-end)
@@ -942,9 +1016,7 @@ Rules:
                         trigger: null,
                     });
                     // Clean up local state
-                    setIsFriendReady(false);
-                    setPendingInviteId(null);
-                    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                    await clearCollaborationState();
                     await resetTimer();
                 }
             }
@@ -1090,10 +1162,7 @@ Rules:
                         },
                         trigger: null,
                     });
-                    setHasJoined(false);
-                    setCurrentInviteId(null);
-                    // Clean up storage when host leaves
-                    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                    await clearCollaborationState();
                 }
 
                 // 🛑 Handle session ended by host (hold-to-end)
@@ -1107,9 +1176,7 @@ Rules:
                         trigger: null,
                     });
                     // Clean up local state
-                    setHasJoined(false);
-                    setCurrentInviteId(null);
-                    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                    await clearCollaborationState();
                     await resetTimer();
                 }
             };
@@ -1125,6 +1192,17 @@ Rules:
 
     const handleStartSession = async () =>{
         if (isNetworkActionLoading) return;
+
+        // Guest safeguard: prevent the guest from starting a timer independently.
+        // The host controls the session start, which the guest picks up via Firestore.
+        if (hasJoined && currentInviteId) {
+            Alert.alert(
+                'Waiting for Host',
+                `${hostName || 'The host'} will start the session. Sit tight!`,
+            );
+            return;
+        }
+
         setNetworkError('');
         setIsNetworkActionLoading(true);
 
@@ -1308,20 +1386,13 @@ Rules:
 
     const endSession = async () => {
     pauseTimer();
-    // 1. Clear Local Storage
-    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+    const activeId = pendingInviteId || currentInviteId;
+    await clearCollaborationState();
     
-    // 2. Reset State
-    setPendingInviteId(null);
-    setCurrentInviteId(null);
-    setIsFriendReady(false);
-    setHasJoined(false);
-    
-    // 3. Reset the timer (this also clears the persisted timer state)
+    // Reset the timer (this also clears the persisted timer state)
     await resetTimer();
     
-    // 3. Update Database (Optional, but good practice)
-    const activeId = pendingInviteId || currentInviteId;
+    // Update Database (Optional, but good practice)
     if (activeId) {
         try {
             await updateDoc(doc(db, 'invitations', activeId), { status: 'finished' });
@@ -1409,7 +1480,7 @@ const handleSyncedPause = async () => {
                             <Text style={[styles.heroSubtitle, styles.heroSubtitleCompact, { color: colors.text }]}>Stay focused, stay productive. Work in rhythms.</Text>
                         )}
                     </View>
-                    {isActivePomodoroPhase ? (
+                    {isActivePomodoroPhase && hasGeneratedPomodoroPlan ? (
                         <TouchableOpacity
                             onPress={openPlanModal}
                             activeOpacity={0.85}
@@ -1511,15 +1582,17 @@ const handleSyncedPause = async () => {
                             icon={<MaterialCommunityIcons name="account-multiple-plus" size={20} color={colors.text} />}
                         />
                         <OrganicCard 
-                            title="Start Timer"
+                            title={hasJoined && currentInviteId ? `Waiting for ${hostName || 'host'} to start…` : "Start Timer"}
                             onPress={handleStartSession}
-                            color={isDark ? '#4A5568' : organicTheme.charcoal}
-                            textColor={isDark ? colors.text : organicTheme.bone}
+                            color={hasJoined && currentInviteId ? (isDark ? '#3A3F47' : organicTheme.beige) : (isDark ? '#4A5568' : organicTheme.charcoal)}
+                            textColor={hasJoined && currentInviteId ? colors.text : (isDark ? colors.text : organicTheme.bone)}
                             height={55}
                             borderRadius={20}
                             fontSize={16}
                             showArrow={false}
-                            icon={<AntDesign name="hourglass" size={18} color={isDark ? colors.text : organicTheme.bone} />}
+                            icon={hasJoined && currentInviteId
+                                ? <MaterialIcons name="hourglass-empty" size={18} color={colors.text} />
+                                : <AntDesign name="hourglass" size={18} color={isDark ? colors.text : organicTheme.bone} />}
                         />
                     </View>
                 </View>
