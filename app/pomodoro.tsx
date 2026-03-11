@@ -1,4 +1,4 @@
-import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput, AppState, TouchableOpacity, Animated, Pressable, StatusBar, ActivityIndicator} from 'react-native'
+import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput, AppState, TouchableOpacity, Animated, Pressable, StatusBar, ActivityIndicator, Alert} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import Entypo from '@expo/vector-icons/Entypo';
@@ -1153,6 +1153,17 @@ Rules:
 
     const handleStartSession = async () =>{
         if (isNetworkActionLoading) return;
+
+        // Guest safeguard: prevent the guest from starting a timer independently.
+        // The host controls the session start, which the guest picks up via Firestore.
+        if (hasJoined && currentInviteId) {
+            Alert.alert(
+                'Waiting for Host',
+                `${hostName || 'The host'} will start the session. Sit tight!`,
+            );
+            return;
+        }
+
         setNetworkError('');
         setIsNetworkActionLoading(true);
 
@@ -1539,15 +1550,17 @@ const handleSyncedPause = async () => {
                             icon={<MaterialCommunityIcons name="account-multiple-plus" size={20} color={colors.text} />}
                         />
                         <OrganicCard 
-                            title="Start Timer"
+                            title={hasJoined && currentInviteId ? `Waiting for ${hostName || 'host'} to start…` : "Start Timer"}
                             onPress={handleStartSession}
-                            color={isDark ? '#4A5568' : organicTheme.charcoal}
-                            textColor={isDark ? colors.text : organicTheme.bone}
+                            color={hasJoined && currentInviteId ? (isDark ? '#3A3F47' : organicTheme.beige) : (isDark ? '#4A5568' : organicTheme.charcoal)}
+                            textColor={hasJoined && currentInviteId ? colors.text : (isDark ? colors.text : organicTheme.bone)}
                             height={55}
                             borderRadius={20}
                             fontSize={16}
                             showArrow={false}
-                            icon={<AntDesign name="hourglass" size={18} color={isDark ? colors.text : organicTheme.bone} />}
+                            icon={hasJoined && currentInviteId
+                                ? <MaterialIcons name="hourglass-empty" size={18} color={colors.text} />
+                                : <AntDesign name="hourglass" size={18} color={isDark ? colors.text : organicTheme.bone} />}
                         />
                     </View>
                 </View>
