@@ -12,7 +12,7 @@ import {addDoc, getDoc, query, collection, where, onSnapshot, updateDoc, doc} fr
 import { db } from '@/firebase/firebaseConfig';
 import { emailregex } from '@/components/regex';
 import { useEffect, useState, useRef, memo } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { getInvitationDetails } from '@/components/getInvitationDetails';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getFunctions, httpsCallable } from 'firebase/functions';
@@ -28,7 +28,9 @@ import { useIsFocused } from '@react-navigation/native';
 interface Invitation {
   senderEmail: string;  
   receiverEmail: string; 
-  status: 'pending' | 'accepted' | 'rejected';
+    senderName?: string;
+    receiverName?: string;
+    status: 'pending' | 'accepted' | 'rejected' | 'started' | 'paused' | 'left' | 'finished';
   createdAt: number;  
 };
 
@@ -179,8 +181,8 @@ export default function Pomodoro(){
     const [error, setError] = useState('');
     const [networkError, setNetworkError] = useState('');
     const [isNetworkActionLoading, setIsNetworkActionLoading] = useState(false);
-    const [invitations, setInvitations] = useState<any>([]);
-    const [invitationData, setInvitationData] = useState<any>(null);
+    const [invitations, setInvitations] = useState<Array<Invitation & { id: string }>>([]);
+    const [invitationData, setInvitationData] = useState<(Invitation & { id: string }) | null>(null);
     const [pendingInviteId, setPendingInviteId] = useState<any>(null);
     const [isFriendReady, setIsFriendReady] = useState(false);
     const [friendName, setFriendName] = useState<string | null>(null);
@@ -246,6 +248,27 @@ export default function Pomodoro(){
     const getRecentInviteEmailsStorageKey = (userEmail: string) => (
         `${RECENT_INVITE_EMAILS_KEY_PREFIX}:${userEmail.toLowerCase()}`
     );
+
+    const clearInviteRouteParam = () => {
+        if (typeof params.invite === 'string') {
+            router.setParams({ invite: undefined as unknown as string });
+        }
+    };
+
+    const clearCollaborationState = async () => {
+        clearInviteRouteParam();
+        setPendingInviteId(null);
+        setCurrentInviteId(null);
+        setInvitationData(null);
+        setIsFriendReady(false);
+        setHasJoined(false);
+        setFriendName(null);
+        sethostName(null);
+        lastStatus.current = null;
+        lastIsPausedRef.current = false;
+        lastSyncedTime.current = null;
+        await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+    };
 
     const onPressIn = () => {
         setIsHolding(true);
@@ -529,6 +552,35 @@ Rules:
         }
     }, [params.invite, currentInviteId]);
 
+    useEffect(() => {
+        if (pendingInviteId || hasJoined) {
+            return;
+        }
+
+        if (invitations.length === 0) {
+            if (invitationData?.status === 'pending') {
+                setInvitationData(null);
+            }
+            return;
+        }
+
+        const latestInvite = [...invitations].sort((left, right) => right.createdAt - left.createdAt)[0];
+        if (!latestInvite) {
+            return;
+        }
+
+        if (currentInviteId !== latestInvite.id) {
+            setCurrentInviteId(latestInvite.id);
+        }
+
+        if (latestInvite.status === 'pending') {
+            sethostName(latestInvite.senderName || null);
+            if (invitationData?.id !== latestInvite.id) {
+                setInvitationData(latestInvite);
+            }
+        }
+    }, [invitations, pendingInviteId, hasJoined, currentInviteId, invitationData, params.invite]);
+
     // Reset hold progress when returning to setup (new session)
     useEffect(() => {
         if (status === 'setup') {
@@ -716,7 +768,7 @@ Rules:
             if(emailregex.test(trimmedReceiver)){
                 const docRef = await addDoc(collection(db, 'invitations'), {
                 senderEmail: email,
-                senderName: user?.displayName || "A Friend",
+                senderName: (user?.displayName)?.split(" ")[0] || "A Friend",
                 receiverEmail: trimmedReceiver,
                 status: 'pending',
                 createdAt: Date.now(),
@@ -759,11 +811,11 @@ Rules:
         const unsubscribe = onSnapshot(
             q,
             (querySnapshot) => {
-                const invites: any[] = [];
+                const invites: Array<Invitation & { id: string }> = [];
                 querySnapshot.forEach((doc) => {
                     invites.push({
                         id: doc.id,
-                        ...doc.data()
+                        ...(doc.data() as Invitation)
                     });
                 });
                 setInvitations(invites);
@@ -780,7 +832,7 @@ Rules:
     const fetchInvite = async () => {
       if (currentInviteId) {
         // Call our helper function
-        const data = await getInvitationDetails(currentInviteId as string);
+                const data = await getInvitationDetails(currentInviteId as string);
         
         if (data?.receiverEmail === user?.email) {
           sethostName(data?.senderName)
@@ -788,7 +840,9 @@ Rules:
           // Only show invitation popup if status is 'pending' (not yet accepted)
           // If already accepted/started/paused, the user has already joined
           if (data?.status === 'pending') {
-            setInvitationData(data); // Save it to state to show popup
+                        setInvitationData({ id: currentInviteId, ...(data as Invitation) }); // Save it to state to show popup
+                    } else {
+                        setInvitationData(null);
           }
         }
       }
@@ -808,7 +862,7 @@ Rules:
         const inviteRef = doc(db, 'invitations', currentInviteId as string);
         await updateDoc(inviteRef, {
             status: 'accepted',
-            receiverName: user?.displayName || "A Friend"
+            receiverName: (user?.displayName)?.split(" ")[0] || "A Friend"
         });
         await AsyncStorage.setItem('activeSessionId', currentInviteId as string);
         await AsyncStorage.setItem('userRole', 'guest');
@@ -836,13 +890,7 @@ Rules:
         });
 
         // 2. Clear Local State
-        setInvitationData(null);
-        setHasJoined(false);
-        setCurrentInviteId(null);
-
-        // 3. Clear Storage (Crucial for the "Grace Time" scenario)
-        // If we don't do this, the app might try to resurrect this session again next time.
-        await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+        await clearCollaborationState();
 
     } catch (error) {
         console.error("Error denying invitation:", error);
@@ -954,9 +1002,7 @@ Rules:
                         trigger: null, 
                     });
                     setIsFriendReady(false);
-                    setPendingInviteId(null);
-                    // Clean up storage when friend leaves
-                    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                    await clearCollaborationState();
                 }
 
                 // 🛑 Handle session ended by friend (hold-to-end)
@@ -970,9 +1016,7 @@ Rules:
                         trigger: null,
                     });
                     // Clean up local state
-                    setIsFriendReady(false);
-                    setPendingInviteId(null);
-                    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                    await clearCollaborationState();
                     await resetTimer();
                 }
             }
@@ -1118,10 +1162,7 @@ Rules:
                         },
                         trigger: null,
                     });
-                    setHasJoined(false);
-                    setCurrentInviteId(null);
-                    // Clean up storage when host leaves
-                    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                    await clearCollaborationState();
                 }
 
                 // 🛑 Handle session ended by host (hold-to-end)
@@ -1135,9 +1176,7 @@ Rules:
                         trigger: null,
                     });
                     // Clean up local state
-                    setHasJoined(false);
-                    setCurrentInviteId(null);
-                    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                    await clearCollaborationState();
                     await resetTimer();
                 }
             };
@@ -1347,20 +1386,13 @@ Rules:
 
     const endSession = async () => {
     pauseTimer();
-    // 1. Clear Local Storage
-    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+    const activeId = pendingInviteId || currentInviteId;
+    await clearCollaborationState();
     
-    // 2. Reset State
-    setPendingInviteId(null);
-    setCurrentInviteId(null);
-    setIsFriendReady(false);
-    setHasJoined(false);
-    
-    // 3. Reset the timer (this also clears the persisted timer state)
+    // Reset the timer (this also clears the persisted timer state)
     await resetTimer();
     
-    // 3. Update Database (Optional, but good practice)
-    const activeId = pendingInviteId || currentInviteId;
+    // Update Database (Optional, but good practice)
     if (activeId) {
         try {
             await updateDoc(doc(db, 'invitations', activeId), { status: 'finished' });
@@ -1448,7 +1480,7 @@ const handleSyncedPause = async () => {
                             <Text style={[styles.heroSubtitle, styles.heroSubtitleCompact, { color: colors.text }]}>Stay focused, stay productive. Work in rhythms.</Text>
                         )}
                     </View>
-                    {isActivePomodoroPhase ? (
+                    {isActivePomodoroPhase && hasGeneratedPomodoroPlan ? (
                         <TouchableOpacity
                             onPress={openPlanModal}
                             activeOpacity={0.85}
