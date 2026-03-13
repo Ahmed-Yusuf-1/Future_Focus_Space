@@ -42,12 +42,14 @@ export default function SignUp() {
       setError("Please enter your full name.");
       return;
     }
+
     // Sanitize name: only allow letters, spaces, hyphens, and apostrophes
     const nameRegex = /^[a-zA-Z\s'-]{1,50}$/;
     if (!nameRegex.test(name.trim())) {
       setError("Name can only contain letters, spaces, hyphens, and apostrophes (max 50 chars).");
       return;
     }
+
     if (!email || !emailregex.test(email)) {
       setError("Email is Incorrect, Check Your Credentials.");
       return;
@@ -117,7 +119,7 @@ export default function SignUp() {
             {/* Header */}
             <View style={styles.headerSection}>
               <Text style={[styles.heroSubtitle, { color: colors.text }]}>
-                Create an account and start cultivating your learning habits.
+                Start cultivating your learning habits.
               </Text>
             </View>
 
@@ -227,12 +229,12 @@ const styles = StyleSheet.create({
     fontSize: 50,
   },
   heroSubtitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontFamily: 'Lato_400Regular',
     color: 'black',
-    opacity: 0.6,
     marginTop: 12,
     lineHeight: 24,
+    textAlign: 'center'
   },
   errorContainer: {
     backgroundColor: 'rgba(192, 57, 43, 0.08)',
@@ -249,7 +251,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   inputSection: {
-    gap: 12,
+    gap: 10,
     marginBottom: 20,
   },
   inputContainer: {
@@ -260,11 +262,10 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(44, 62, 80, 0.12)',
     borderRadius: 16,
     paddingHorizontal: 16,
-    height: 52,
+    height: 50,
   },
   inputIcon: {
     marginRight: 12,
-    opacity: 0.5,
   },
   input: {
     flex: 1,

@@ -36,7 +36,10 @@ export const FocusSpaceLogo: React.FC<FocusSpaceLogoProps> = ({
   const { colors } = useTheme();
   const animationSize = SCREEN_WIDTH * animationScale;
   const fontSize = SCREEN_WIDTH * fontScale;
-  const marginBottom = SCREEN_HEIGHT * 0.06;
+  const logoFontSize = fontSize * 0.75;
+  const logoLineHeight = logoFontSize * 0.95;
+  const spaceIndent = logoFontSize * 0.60;
+  const marginBottom = SCREEN_HEIGHT * 0.12;
 
   useEffect(() => {
     if (animationRef.current) {
@@ -62,7 +65,7 @@ export const FocusSpaceLogo: React.FC<FocusSpaceLogoProps> = ({
           source={require('../assets/animations/Splash animations/beat.json')}
           loop={false}
           speed={speed}
-          renderMode="AUTOMATIC"
+          renderMode="SOFTWARE"
           onAnimationFinish={handleAnimationFinish}
           style={styles.animation}
         />
@@ -70,8 +73,20 @@ export const FocusSpaceLogo: React.FC<FocusSpaceLogoProps> = ({
       
       {/* Text in center - this determines the actual layout height */}
       <View style={styles.textContainer}>
-        <Text style={[styles.focusText, { fontSize, color: colors.charcoal }]}>Focus</Text>
-        <Text style={[styles.spaceText, { fontSize: fontSize * 0.95, marginTop: fontSize * -0.1, color: colors.charcoal }]}>    Space</Text>
+        <Text
+          allowFontScaling={false}
+          maxFontSizeMultiplier={1}
+          style={[styles.focusText, { fontSize: logoFontSize, lineHeight: logoLineHeight, color: colors.charcoal }]}
+        >
+          Focus
+        </Text>
+        <Text
+          allowFontScaling={false}
+          maxFontSizeMultiplier={1}
+          style={[styles.spaceText, { fontSize: logoFontSize, lineHeight: logoLineHeight, marginLeft: spaceIndent, color: colors.charcoal }]}
+        >
+          Space
+        </Text>
       </View>
     </View>
   );
@@ -97,16 +112,18 @@ const styles = StyleSheet.create({
   textContainer: {
     alignItems: 'flex-start',
     justifyContent: 'center',
-    zIndex: 1,
   },
   focusText: {
-    fontFamily: 'PlayfairDisplay_400Regular_Italic',
+    fontFamily: 'bungee.shade-regular',
     color: '#34495E',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   spaceText: {
-    fontFamily: 'PlayfairDisplay_400Regular_Italic',
+    fontFamily: 'bungee.shade-regular',
     color: '#34495E',
-    marginTop: -10,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });
 

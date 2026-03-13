@@ -57,22 +57,16 @@ export function usePushNotifications(user: User | null) {
     const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
       if (!notificationsEnabledRef.current) return;
 
-      // 3. Get the unique ID of this specific notification event
       const notificationId = response.notification.request.identifier;
 
-      // 🛑 THE BOUNCER: If we just handled this ID, stop immediately.
       if (lastHandledResponseId.current === notificationId) {
-        
         return;
       }
 
-      // ✅ If new, mark it as handled and proceed
       lastHandledResponseId.current = notificationId;
 
       const data = response.notification.request.content.data;
       const inviteId = data.inviteId as string | undefined;
-
-      
 
       if (inviteId) {
           if (pathname === '/pomodoro') {
