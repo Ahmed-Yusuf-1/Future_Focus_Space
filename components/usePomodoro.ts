@@ -420,7 +420,7 @@ export function usePomodoro() {
             setChosenLength(lengthOverride);
         }
         setStatus('session');
-        setTimeLeft(sessionLength * 60 * 1000);
+        setTimeLeft(.1 * 60 * 1000);
         setIsPaused(false);
     };
 
