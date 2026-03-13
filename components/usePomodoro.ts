@@ -85,7 +85,7 @@ export function usePomodoro() {
             playIfSoundEnabled(longBreakTimeplay);
         } else {
             setPoints(newTotalPoints);
-            setTimeLeft((chosenLength === 25 ? .1 : .1) * 60 * 1000);
+            setTimeLeft((chosenLength === 25 ? 5 : 10) * 60 * 1000);
             setStatus('break');
             setIsPaused(false);
             playIfSoundEnabled(breakTimeplay);
@@ -420,7 +420,7 @@ export function usePomodoro() {
             setChosenLength(lengthOverride);
         }
         setStatus('session');
-        setTimeLeft(.1 * 60 * 1000);
+        setTimeLeft(sessionLength * 60 * 1000);
         setIsPaused(false);
     };
 
