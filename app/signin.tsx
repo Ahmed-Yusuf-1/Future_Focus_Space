@@ -39,7 +39,7 @@ export default function Signin() {
     iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
     androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
     webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-    redirectUri: "https://auth.expo.io/@ahmed100th/Future_Focus_Space",
+    redirectUri: "https://auth.expo.io/@ahmed100th/focus-space",
   });
 
   // Completes Firebase sign-in after Google provider returns an id token.
