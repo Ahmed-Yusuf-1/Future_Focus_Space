@@ -28,7 +28,7 @@ export default function About() {
   });
 
   const expoConfig = Constants.expoConfig;
-  const appName = expoConfig?.name ?? 'Future Focus Space';
+  const appName = expoConfig?.name ?? 'Focus Space';
   const appVersion = expoConfig?.version ?? '1.0.0';
   const androidPackage = expoConfig?.android?.package ?? 'N/A';
   const iosBundle = expoConfig?.ios?.bundleIdentifier ?? 'N/A';

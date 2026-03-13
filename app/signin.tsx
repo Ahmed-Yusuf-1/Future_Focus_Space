@@ -39,7 +39,7 @@ export default function Signin() {
     iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
     androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
     webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-    redirectUri: "https://auth.expo.io/@ahmed100th/Future_Focus_Space",
+    redirectUri: "https://auth.expo.io/@ahmed100th/focus-space",
   });
 
   // Completes Firebase sign-in after Google provider returns an id token.
@@ -196,7 +196,7 @@ export default function Signin() {
                 Don't have an account?
               </Text>
               <Pressable onPress={handlesignup}>
-                <Text style={[styles.footerLink, { color: colors.text }]}> Sign Up</Text>
+                <Text style={[styles.footerLink, { color: colors.text }]}>  Sign Up</Text>
               </Pressable>
             </View>
 
@@ -242,10 +242,9 @@ const styles = StyleSheet.create({
     fontSize: 50,
   },
   heroSubtitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontFamily: 'Lato_400Regular',
     color: 'black',
-    opacity: 0.6,
     marginTop: 12,
     lineHeight: 24,
   },
@@ -264,7 +263,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   inputSection: {
-    gap: 14,
+    gap: 10,
     marginBottom: 28,
   },
   inputContainer: {
@@ -275,11 +274,10 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(44, 62, 80, 0.12)',
     borderRadius: 16,
     paddingHorizontal: 16,
-    height: 52,
+    height: 48,
   },
   inputIcon: {
-    marginRight: 12,
-    opacity: 0.5,
+    marginRight: 10,
   },
   input: {
     flex: 1,
@@ -298,9 +296,9 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontFamily: 'Lato_400Regular',
-    fontSize: 15,
+    fontSize: 17,
     color: 'black',
-    opacity: 0.6,
+    opacity: 0.8,
   },
   footerLink: {
     fontFamily: 'PlayfairDisplay_400Regular_Italic',

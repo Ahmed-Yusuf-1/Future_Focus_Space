@@ -98,7 +98,7 @@ export default function HelpSupport() {
       `Theme: ${isDark ? 'Dark' : 'Light'}`,
     ].join('\n');
 
-    const subject = mode === 'bug' ? 'Future Focus Space - Bug Report' : 'Future Focus Space - Help Request';
+    const subject = mode === 'bug' ? 'Focus Space - Bug Report' : 'Focus Space - Help Request';
 
     const plainBody =
       mode === 'bug'

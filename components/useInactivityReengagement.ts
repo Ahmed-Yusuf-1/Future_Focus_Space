@@ -21,7 +21,7 @@ const REENGAGEMENT_MESSAGES = [
   },
   {
     title: 'Quick comeback challenge',
-    body: 'Open Future Focus Space and complete one Pomodoro today.',
+    body: 'Open Focus Space and complete one Pomodoro today.',
   },
   {
     title: 'Stay consistent 🎯',

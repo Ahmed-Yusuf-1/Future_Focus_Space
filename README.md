@@ -1,6 +1,6 @@
-# Future Focus Space 🚀📚
+# Focus Space 🚀📚
 
-Future Focus Space is an all-in-one productivity companion built to help students and professionals reclaim their focus. By combining time-management tools with scientifically-backed study methods, the app provides a structured environment to achieve your goals.
+Focus Space is an all-in-one productivity companion built to help students and professionals reclaim their focus. By combining time-management tools with scientifically-backed study methods, the app provides a structured environment to achieve your goals.
 
 ## 🌟 Key Features
 

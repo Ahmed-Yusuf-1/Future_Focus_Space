@@ -54,7 +54,8 @@ export default function Layout(){
     'SanMarinoBeach-2OOLW': require('../assets/fonts/SanMarinoBeach-2OOLW.ttf'),
     'KGBrokenVesselsSketch': require('../assets/fonts/KGBrokenVesselsSketch.ttf'),
     'ArchivoBlack-Regular': require('../assets/fonts/ArchivoBlack-Regular.ttf'),
-    'digital-7.regular': require('../assets/fonts/digital-7.regular.ttf')
+    'digital-7.regular': require('../assets/fonts/digital-7.regular.ttf'),
+    'bungee.shade-regular': require('../assets/fonts/bungee.shade-regular.otf')
   });
 
   // State for tracking the current authenticated user (null if not logged in)
@@ -148,18 +149,22 @@ export default function Layout(){
     recordDailyLaunch(user?.uid);
   }, [authInitialized, user?.uid]);
  
+  const appBootReady = (!!loaded || !!error) && authInitialized && minLoadingComplete && assetsLoaded;
+  // Fonts are bundled and ready first; hide the native splash as soon as they load
+  // so the in-app hourglass animation is visible while the rest of the app initialises.
+  const fontsReady = !!loaded || !!error;
+
   /**
    * Splash Screen Visibility Effect
-   * Hides the native splash screen once fonts are loaded (or if there's an error)
-   * This prevents showing unstyled text before custom fonts are ready
+   * Hides the native splash screen once fonts are loaded (or if there's an error).
+   * This reveals the in-app hourglass loading animation while auth and assets
+   * finish loading in the background.
    */
-  const appBootReady = (!!loaded || !!error) && authInitialized && minLoadingComplete && assetsLoaded;
-
   useEffect(() => {
-    if (appBootReady) {
+    if (fontsReady) {
       SplashScreen.hideAsync();
     }
-  }, [appBootReady]);
+  }, [fontsReady]);
 
   /**
    * Navigation Guard Effect
@@ -218,7 +223,7 @@ export default function Layout(){
           source={require('../assets/animations/Splash animations/hour glass.json')}
           autoPlay
           loop
-          renderMode="AUTOMATIC"
+            renderMode="SOFTWARE"
           style={{width: 300, height: 300}}
         />
       </View>
