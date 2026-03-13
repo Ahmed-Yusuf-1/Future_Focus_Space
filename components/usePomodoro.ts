@@ -19,8 +19,8 @@ let appSessionActive = false;
 
 const sessionTime = require('../assets/sounds/session time.mp3');
 const breakTime =  require('../assets/sounds/break time.mp3');
-const longBreakTime  =  require('../assets/sounds/long break time.wav');
-const POMODORO_COMPLETE_SOUND_FILE = 'long break time.wav';
+const longBreakTime  =  require('../assets/sounds/long_break_time.wav');
+const POMODORO_COMPLETE_SOUND_FILE = 'long_break_time.wav';
 const POMODORO_COMPLETE_CHANNEL_ID = 'pomodoro-complete';
 const POMODORO_COMPLETE_SILENT_CHANNEL_ID = 'pomodoro-complete-silent';
 

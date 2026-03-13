@@ -46,7 +46,7 @@
         "expo-notifications",
         {
           "sounds": [
-            "./assets/sounds/long break time.wav"
+            "./assets/sounds/long_break_time.wav"
           ]
         }
       ],

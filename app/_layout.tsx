@@ -108,7 +108,7 @@ export default function Layout(){
           require('../assets/images/splash-icon.png'),
           require('../assets/sounds/session time.mp3'),
           require('../assets/sounds/break time.mp3'),
-          require('../assets/sounds/long break time.wav'),
+          require('../assets/sounds/long_break_time.wav'),
         ]);
       } catch {
       } finally {
