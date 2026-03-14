@@ -5,13 +5,23 @@ import { FontAwesome, Feather } from '@expo/vector-icons';
 import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithCredential, signOut } from 'firebase/auth';
 import { auth } from '../firebase/firebaseConfig';
 import { emailregex, passwordregex } from '@/components/regex';
-import { useAuthRequest } from 'expo-auth-session/providers/google';
 import { LinearGradient } from 'expo-linear-gradient';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../components/ThemeContext';
+import { GoogleAuthButton } from '@/components/GoogleAuthButton';
+import * as WebBrowser from 'expo-web-browser';
+import { useAuthRequest, } from 'expo-auth-session/providers/google';
+import { makeRedirectUri } from 'expo-auth-session';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
+
+
+GoogleSignin.configure({
+  // Firebase STRICTLY requires the Web Client ID for the idToken
+  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+});
 
 /**
  * Sign-in screen.
@@ -21,6 +31,8 @@ import { useTheme } from '../components/ThemeContext';
  * - Google OAuth sign-in.
  * - Navigation to sign-up or guest/main flow.
  */
+
+
 export default function Signin() {
   const [password, setPassword] = useState<string>("");
   const [email, setEmail] = useState<string>("");
@@ -35,33 +47,32 @@ export default function Signin() {
     Lato_400Regular,
   });
 
-  const [request, response, promptAsync] = useAuthRequest({
-    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-    androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
-    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-    redirectUri: "https://auth.expo.io/@ahmed100th/focus-space",
-  });
 
-  // Completes Firebase sign-in after Google provider returns an id token.
-  useEffect(() => {
-    const handleSignIn = async () => {
-      try {
-        if (response?.type === 'success') {
-          const { id_token } = response.params;
-          const credentials = GoogleAuthProvider.credential(id_token);
-          await signInWithCredential(auth, credentials);
-          router.replace('/(tabs)/main');
-        }
-      } catch (error) {
-        console.error('Firebase sign-in error:', error);
+
+ const handleGoogleSignIn = async () => {
+    try {
+      setLoading(true); // Optional: if you want your button spinner to trigger
+      
+      // Ensure Google Play Services are available
+      await GoogleSignin.hasPlayServices();
+      
+      // Prompt the native Google login modal
+      const userInfo = await GoogleSignin.signIn();
+      
+      // Extract the ID token and pass it to Firebase
+      if (userInfo.data?.idToken) {
+        const credential = GoogleAuthProvider.credential(userInfo.data.idToken);
+        await signInWithCredential(auth, credential);
+        router.replace('/(tabs)/main');
+      } else {
+        throw new Error('No ID token present!');
       }
-    };
-    handleSignIn();
-  }, [response]);
-
-  // Starts Google OAuth flow in Expo Auth Session.
-  const handleGoogleSignIn = () => {
-    promptAsync();
+    } catch (error: any) {
+      console.error('Google Sign-In Error:', error);
+      setError("Failed to sign in with Google.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Opens app in guest mode by ensuring no authenticated user remains.
@@ -176,17 +187,20 @@ export default function Signin() {
               {loading ? (
                 <ActivityIndicator size="large" color={colors.text} />
               ) : (
-                <OrganicCard
-                  title="Sign In"
-                  onPress={handlesignin}
-                  color={isDark ? '#4A5568' : organicTheme.charcoal}
-                  textColor={isDark ? colors.text : organicTheme.bone}
-                  height={50}
-                  borderRadius={25}
-                  fontSize={20}
-                  showArrow={false}
-                  paddingVertical={0}
-                />
+                <>
+                  <OrganicCard
+                    title="Sign In"
+                    onPress={handlesignin}
+                    color={isDark ? '#4A5568' : organicTheme.charcoal}
+                    textColor={isDark ? colors.text : organicTheme.bone}
+                    height={50}
+                    borderRadius={25}
+                    fontSize={20}
+                    showArrow={false}
+                    paddingVertical={0}
+                  />
+                  
+                </>
               )}
             </View>
 
@@ -199,6 +213,12 @@ export default function Signin() {
                 <Text style={[styles.footerLink, { color: colors.text }]}>  Sign Up</Text>
               </Pressable>
             </View>
+
+            <GoogleAuthButton
+                    onPress={handleGoogleSignIn}
+                    label="Continue with Google"
+                    disabled={loading}
+                  />
 
           </ScrollView>
         </TouchableWithoutFeedback>
@@ -286,6 +306,7 @@ const styles = StyleSheet.create({
     color: organicTheme.dark,
   },
   buttonSection: {
+    gap: 10,
     marginBottom: 30,
   },
   footerSection: {
