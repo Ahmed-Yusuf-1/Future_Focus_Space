@@ -196,11 +196,11 @@ const styles = StyleSheet.create({
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
     color: organicTheme.dark,
     opacity: 0.8,
-    marginBottom: 10,
+    marginBottom: 5,
     marginLeft: 5,
   },
   gridContainer: {
-    gap: 15,
+    gap: 12,
   },
   // --- Card Styles ---
   cardContainer: {
