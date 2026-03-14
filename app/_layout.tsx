@@ -38,6 +38,11 @@ import HamburgerMenu from '@/components/HamburgerMenu';
 // Dark mode theme provider
 import { ThemeProvider, useTheme } from '@/components/ThemeContext';
 import { recordDailyLaunch } from '@/components/launchStreak';
+import {
+  PlayfairDisplay_400Regular,
+  PlayfairDisplay_400Regular_Italic,
+} from '@expo-google-fonts/playfair-display';
+import { Lato_400Regular } from '@expo-google-fonts/lato';
 
 // Prevent the splash screen from auto-hiding until we're ready
 SplashScreen.preventAutoHideAsync();
@@ -55,7 +60,10 @@ export default function Layout(){
     'KGBrokenVesselsSketch': require('../assets/fonts/KGBrokenVesselsSketch.ttf'),
     'ArchivoBlack-Regular': require('../assets/fonts/ArchivoBlack-Regular.ttf'),
     'digital-7.regular': require('../assets/fonts/digital-7.regular.ttf'),
-    'bungee.shade-regular': require('../assets/fonts/bungee.shade-regular.otf')
+    'bungee.shade-regular': require('../assets/fonts/bungee.shade-regular.otf'),
+    PlayfairDisplay_400Regular,
+    PlayfairDisplay_400Regular_Italic,
+    Lato_400Regular,
   });
 
   // State for tracking the current authenticated user (null if not logged in)
@@ -259,8 +267,26 @@ export default function Layout(){
         {/* Index/Landing page - typically redirects based on auth state */}
         <Stack.Screen name='index' options={{headerShown: false}}/>
         {/* Authentication screens */}
-        <Stack.Screen name='signin' options={{headerShown: false}}/>
-        <Stack.Screen name='signup'options={{headerShown: false}}/>
+        <Stack.Screen
+          name='signin'
+          options={{
+            headerShown: false,
+            animation: 'slide_from_right',
+            gestureEnabled: true,
+            freezeOnBlur: true,
+            animationDuration: 220,
+          }}
+        />
+        <Stack.Screen
+          name='signup'
+          options={{
+            headerShown: false,
+            animation: 'slide_from_right',
+            gestureEnabled: true,
+            freezeOnBlur: true,
+            animationDuration: 220,
+          }}
+        />
         {/* Main tabbed interface (home, calendar, profile, settings) */}
         <Stack.Screen name='(tabs)'options={{headerShown: false}}/>
         {/* Feature screens accessible from main app */}

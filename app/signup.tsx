@@ -1,17 +1,16 @@
 import { View, Text, TextInput, Image, StyleSheet, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, Pressable } from 'react-native';
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { FontAwesome, Feather } from '@expo/vector-icons';
+import { FontAwesome } from '@expo/vector-icons';
 import { auth, db } from '../firebase/firebaseConfig';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { emailregex, passwordregex } from '@/components/regex';
 import { doc, setDoc } from 'firebase/firestore';
 import { LinearGradient } from 'expo-linear-gradient';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
-import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
-import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../components/ThemeContext';
+import { useIsFocused } from '@react-navigation/native';
 
 /**
  * Sign-up screen.
@@ -28,12 +27,7 @@ export default function SignUp() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { isDark, colors } = useTheme();
-
-  const [fontsLoaded] = useFonts({
-    PlayfairDisplay_400Regular,
-    PlayfairDisplay_400Regular_Italic,
-    Lato_400Regular,
-  });
+  const isFocused = useIsFocused();
 
   // Validates user input, creates the account, then stores profile metadata.
   const handleSignUp = async () => {
@@ -85,15 +79,6 @@ export default function SignUp() {
     }
   };
 
-  // Navigates existing users back to the sign-in screen.
-  const handlesignin = () => {
-    router.push('/signin');
-  };
-
-  if (!fontsLoaded) {
-    return null;
-  }
-
   return (
     <LinearGradient
       colors={[colors.gradientStart, colors.gradientEnd]}
@@ -113,7 +98,7 @@ export default function SignUp() {
           >
             {/* Logo with beat animation */}
             <View style={{ alignItems: 'center', zIndex: 0 }}>
-              <FocusSpaceLogo animationScale={1.85} fontScale={0.24} />
+              <FocusSpaceLogo animationScale={1.85} fontScale={0.24} isActive={isFocused} />
             </View>
 
             {/* Header */}

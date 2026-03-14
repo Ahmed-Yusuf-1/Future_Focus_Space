@@ -1,21 +1,17 @@
 import { View, Text, TextInput, Image, StyleSheet, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, Pressable } from 'react-native';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { FontAwesome, Feather } from '@expo/vector-icons';
+import { FontAwesome } from '@expo/vector-icons';
 import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithCredential, signOut } from 'firebase/auth';
 import { auth } from '../firebase/firebaseConfig';
 import { emailregex, passwordregex } from '@/components/regex';
 import { LinearGradient } from 'expo-linear-gradient';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
-import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
-import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../components/ThemeContext';
 import { GoogleAuthButton } from '@/components/GoogleAuthButton';
-import * as WebBrowser from 'expo-web-browser';
-import { useAuthRequest, } from 'expo-auth-session/providers/google';
-import { makeRedirectUri } from 'expo-auth-session';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import { useIsFocused } from '@react-navigation/native';
 
 
 GoogleSignin.configure({
@@ -40,12 +36,7 @@ export default function Signin() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { isDark, colors } = useTheme();
-
-  const [fontsLoaded] = useFonts({
-    PlayfairDisplay_400Regular,
-    PlayfairDisplay_400Regular_Italic,
-    Lato_400Regular,
-  });
+  const isFocused = useIsFocused();
 
 
 
@@ -112,10 +103,6 @@ export default function Signin() {
     }
   };
 
-  if (!fontsLoaded) {
-    return null;
-  }
-
   return (
     <LinearGradient
       colors={[colors.gradientStart, colors.gradientEnd]}
@@ -135,7 +122,7 @@ export default function Signin() {
           >
             {/* Logo with beat animation - zIndex 0 so animation stays behind */}
             <View style={{ alignItems: 'center', justifyContent: 'flex-start', zIndex: 0 }}>
-              <FocusSpaceLogo animationScale={1.85} fontScale={0.24}/>
+              <FocusSpaceLogo animationScale={1.85} fontScale={0.24} isActive={isFocused} />
             </View>
           
             

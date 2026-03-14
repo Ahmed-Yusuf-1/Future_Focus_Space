@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, memo, useCallback } from 'react';
 import { View, Text, StyleSheet, Dimensions } from 'react-native';
 import LottieView from 'lottie-react-native';
 import { useTheme } from './ThemeContext';
@@ -18,6 +18,7 @@ interface FocusSpaceLogoProps {
   startFrame?: number;
   endFrame?: number;
   speed?: number;
+  isActive?: boolean;
 }
 
 /**
@@ -31,6 +32,7 @@ export const FocusSpaceLogo: React.FC<FocusSpaceLogoProps> = ({
   startFrame = 40,
   endFrame = 90,
   speed = .35,
+  isActive = true,
 }) => {
   const animationRef = useRef<LottieView>(null);
   const { colors } = useTheme();
@@ -42,16 +44,18 @@ export const FocusSpaceLogo: React.FC<FocusSpaceLogoProps> = ({
   const marginBottom = SCREEN_HEIGHT * 0.12;
 
   useEffect(() => {
-    if (animationRef.current) {
+    if (animationRef.current && isActive) {
       animationRef.current.play(startFrame, endFrame);
+      return;
     }
-  }, [startFrame, endFrame]);
+    animationRef.current?.pause();
+  }, [startFrame, endFrame, isActive]);
 
-  const handleAnimationFinish = () => {
-    if (animationRef.current) {
+  const handleAnimationFinish = useCallback(() => {
+    if (animationRef.current && isActive) {
       animationRef.current.play(startFrame, endFrame);
     }
-  };
+  }, [startFrame, endFrame, isActive]);
 
   return (
     <View style={[styles.container, { marginBottom }]} pointerEvents="box-none">
@@ -65,7 +69,7 @@ export const FocusSpaceLogo: React.FC<FocusSpaceLogoProps> = ({
           source={require('../assets/animations/Splash animations/beat.json')}
           loop={false}
           speed={speed}
-          renderMode="SOFTWARE"
+          renderMode="AUTOMATIC"
           onAnimationFinish={handleAnimationFinish}
           style={styles.animation}
         />
@@ -127,4 +131,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default FocusSpaceLogo;
+export default memo(FocusSpaceLogo);
