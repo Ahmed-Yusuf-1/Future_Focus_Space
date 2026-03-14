@@ -161,6 +161,7 @@ export default function Pomodoro(){
     const { isDark, colors } = useTheme();
     const user = auth.currentUser;
     const email = user?.email;
+    const normalizedUserEmail = user?.email?.trim().toLowerCase() ?? null;
     const lastStatus = useRef<string | null>(null);
     const lastSyncedTime = useRef<number | null>(null);
     const timeLeftRef = useRef<number | null>(null);
@@ -575,11 +576,21 @@ Rules:
 
         if (latestInvite.status === 'pending') {
             sethostName(latestInvite.senderName || null);
+            if (!isFocused) {
+                return;
+            }
+
             if (invitationData?.id !== latestInvite.id) {
                 setInvitationData(latestInvite);
             }
         }
-    }, [invitations, pendingInviteId, hasJoined, currentInviteId, invitationData, params.invite]);
+    }, [invitations, pendingInviteId, hasJoined, currentInviteId, invitationData, params.invite, isFocused]);
+
+    useEffect(() => {
+        if (!isFocused && invitationData) {
+            setInvitationData(null);
+        }
+    }, [isFocused, invitationData]);
 
     // Reset hold progress when returning to setup (new session)
     useEffect(() => {
@@ -800,11 +811,11 @@ Rules:
     };
 
     useEffect(() => {
-        if (!user?.email) return; 
+        if (!normalizedUserEmail) return; 
 
         const q = query(
             collection(db, 'invitations'),
-            where("receiverEmail", "==", user.email),
+            where("receiverEmail", "==", normalizedUserEmail),
             where("status", "==", "pending")
         );
 
@@ -826,30 +837,32 @@ Rules:
         );
 
         return () => unsubscribe();
-    }, [user?.email]);
+    }, [normalizedUserEmail]);
 
     useEffect(() => {
-    const fetchInvite = async () => {
-      if (currentInviteId) {
-        // Call our helper function
-                const data = await getInvitationDetails(currentInviteId as string);
-        
-        if (data?.receiverEmail === user?.email) {
-          sethostName(data?.senderName)
-          
-          // Only show invitation popup if status is 'pending' (not yet accepted)
-          // If already accepted/started/paused, the user has already joined
-          if (data?.status === 'pending') {
-                        setInvitationData({ id: currentInviteId, ...(data as Invitation) }); // Save it to state to show popup
-                    } else {
-                        setInvitationData(null);
-          }
-        }
-      }
-    };
+        const fetchInvite = async () => {
+            if (!currentInviteId || !normalizedUserEmail) {
+                return;
+            }
 
-    fetchInvite();
-  }, [currentInviteId]);
+            // Call our helper function
+            const data = await getInvitationDetails(currentInviteId as string);
+            const inviteReceiverEmail = data?.receiverEmail?.toLowerCase?.() ?? '';
+
+            if (inviteReceiverEmail === normalizedUserEmail) {
+                sethostName(data?.senderName || null);
+
+                // Only show invitation popup if status is 'pending' and this screen is focused.
+                if (data?.status === 'pending' && isFocused) {
+                    setInvitationData({ id: currentInviteId, ...(data as Invitation) });
+                } else {
+                    setInvitationData(null);
+                }
+            }
+        };
+
+        fetchInvite();
+    }, [currentInviteId, normalizedUserEmail, isFocused]);
 
   const acceptInvitation  = async () => {
     if (!currentInviteId) return;
@@ -1931,7 +1944,7 @@ const handleSyncedPause = async () => {
             <Modal
                 animationType="fade"
                 transparent={true}
-                visible={!!invitationData}
+                visible={isFocused && !!invitationData}
                 onRequestClose={() => {
                     setInvitationData(null);
                 }}
