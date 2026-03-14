@@ -11,6 +11,7 @@ import { Expo, ExpoPushMessage } from "expo-server-sdk";
 initializeApp();
 const db = getFirestore();
 const expo = new Expo();
+const INVITE_NOTIFICATION_CHANNEL_ID = "focus-alerts-invites";
 
 const API_KEY = process.env.GEMINI_API_KEY;
 
@@ -162,7 +163,8 @@ export const sendInviteNotification = onDocumentCreated("invitations/{inviteId}"
     }
     
     const inviteData = snapshot.data();
-    const recipientEmail = inviteData.receiverEmail;
+  const rawRecipientEmail = String(inviteData.receiverEmail || '').trim();
+  const recipientEmail = rawRecipientEmail.toLowerCase();
     // Sanitize display name to prevent spoofing in notification body
     const rawSenderName = String(inviteData.senderName || inviteData.senderEmail || 'Someone').slice(0, 50);
     const senderName = rawSenderName.replace(/[\n\r\t]/g, ' ');
@@ -172,41 +174,149 @@ export const sendInviteNotification = onDocumentCreated("invitations/{inviteId}"
         return;
     }
 
-    // 2. Find the recipient in our "Phone Book" (Users collection)
-    // We search for the user who owns this email address
+    // 2. Find recipient user documents via normalized + fallback email lookups.
     const usersRef = db.collection('users');
-    const querySnapshot = await usersRef.where('email', '==', recipientEmail).get();
+    const userSnapshots = await Promise.all([
+      usersRef.where('emailLower', '==', recipientEmail).get(),
+      usersRef.where('email', '==', recipientEmail).get(),
+      rawRecipientEmail !== recipientEmail
+        ? usersRef.where('email', '==', rawRecipientEmail).get()
+        : Promise.resolve(null),
+    ]);
 
-    if (querySnapshot.empty) {
+    const matchedUsers = new Map<string, FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>>();
+    for (const querySnapshot of userSnapshots) {
+      if (!querySnapshot) continue;
+      for (const userDoc of querySnapshot.docs) {
+        matchedUsers.set(userDoc.id, userDoc);
+      }
+    }
+
+    if (matchedUsers.size === 0) {
         logger.log(`No user found with email: ${recipientEmail}`);
         return;
     }
 
-    // 3. Get their Push Token
-    // (We assume the first match is the right user)
-    const userDoc = querySnapshot.docs[0].data();
-    const pushToken = userDoc.pushToken;
+    // 3. Gather all unique, valid Expo tokens for matched users.
+    const tokenToUserIds = new Map<string, string[]>();
+    for (const [userId, userDoc] of matchedUsers.entries()) {
+      const pushTokenRaw = userDoc.data().pushToken;
+      const pushToken = typeof pushTokenRaw === 'string' ? pushTokenRaw.trim() : '';
 
-    if (!Expo.isExpoPushToken(pushToken)) {
-        logger.error(`Push token ${pushToken} is not a valid Expo push token`);
+      if (!pushToken) {
+        continue;
+      }
+
+      if (!Expo.isExpoPushToken(pushToken)) {
+        logger.error(`Push token ${pushToken} is not a valid Expo push token`, { userId, inviteId: event.params.inviteId });
+        continue;
+      }
+
+      const linkedUsers = tokenToUserIds.get(pushToken) || [];
+      linkedUsers.push(userId);
+      tokenToUserIds.set(pushToken, linkedUsers);
+    }
+
+    const pushTokens = Array.from(tokenToUserIds.keys());
+    if (pushTokens.length === 0) {
+        logger.error("No valid Expo push token found for invite recipient", {
+          recipientEmail,
+          matchedUserCount: matchedUsers.size,
+          inviteId: event.params.inviteId,
+        });
         return;
     }
 
+    const clearInvalidToken = async (token: string, reason: string) => {
+      const linkedUserIds = tokenToUserIds.get(token) || [];
+      if (linkedUserIds.length === 0) return;
+
+      await Promise.all(
+        linkedUserIds.map((userId) => (
+          db.collection('users').doc(userId).set({ pushToken: null }, { merge: true })
+        ))
+      );
+
+      logger.warn("Cleared invalid Expo token from user docs", {
+        inviteId: event.params.inviteId,
+        reason,
+        userIds: linkedUserIds,
+      });
+    };
+
     // 4. Send the Message! 📨
-    const messages: ExpoPushMessage[] = [];
-    messages.push({
+    const messages: ExpoPushMessage[] = pushTokens.map((pushToken) => ({
         to: pushToken,
         sound: 'default',
-        channelId: 'focus-alerts',
+        channelId: INVITE_NOTIFICATION_CHANNEL_ID,
         priority: 'high',
         title: 'New Invitation! 📬',
         body: `${senderName} wants to focus with you!`,
         data: { inviteId: event.params.inviteId }, // We can use this later to open the specific invite
-    });
+    }));
 
     try {
-        await expo.sendPushNotificationsAsync(messages);
-        logger.log("Notification sent successfully!");
+        const tickets = await expo.sendPushNotificationsAsync(messages);
+        logger.log("Expo push ticket response", {
+          tickets,
+          inviteId: event.params.inviteId,
+          recipientEmail,
+          tokenCount: pushTokens.length,
+        });
+
+        const receiptIdToToken = new Map<string, string>();
+        for (let index = 0; index < tickets.length; index += 1) {
+          const ticket = tickets[index];
+          const token = pushTokens[index];
+          if (!ticket || !token) continue;
+
+          if (ticket.status === "ok" && ticket.id) {
+            receiptIdToToken.set(ticket.id, token);
+            continue;
+          }
+
+          if (ticket.status === "error") {
+            logger.error("Expo push ticket error", {
+              inviteId: event.params.inviteId,
+              token,
+              details: ticket.details,
+              message: ticket.message,
+            });
+
+            const errorCode = String(ticket.details?.error || "");
+            if (errorCode === "DeviceNotRegistered") {
+              await clearInvalidToken(token, "DeviceNotRegistered(ticket)");
+            }
+          }
+        }
+
+        const receiptIds = Array.from(receiptIdToToken.keys());
+
+        if (receiptIds.length > 0) {
+          const receiptIdChunks = expo.chunkPushNotificationReceiptIds(receiptIds);
+          for (const chunk of receiptIdChunks) {
+            const receipts = await expo.getPushNotificationReceiptsAsync(chunk);
+            for (const [receiptId, receipt] of Object.entries(receipts)) {
+              if (receipt.status === "error") {
+                const token = receiptIdToToken.get(receiptId);
+                logger.error("Expo push receipt error", {
+                  inviteId: event.params.inviteId,
+                  receiptId,
+                  token,
+                  details: receipt.details,
+                  message: receipt.message,
+                });
+
+                const errorCode = String(receipt.details?.error || "");
+                if (token && errorCode === "DeviceNotRegistered") {
+                  await clearInvalidToken(token, "DeviceNotRegistered(receipt)");
+                }
+              }
+            }
+          }
+        }
+
+        logger.log("Notification send flow completed", { inviteId: event.params.inviteId });
     } catch (error) {
         logger.error("Error sending notification", error);
     }
