@@ -263,42 +263,32 @@ export default function Layout(){
   <SafeAreaProvider>
     <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
       {/* Stack Navigator - manages screen transitions and navigation history */}
-      <Stack>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'slide_from_right',
+          gestureEnabled: true,
+          freezeOnBlur: true,
+          animationDuration: 90,
+        }}
+      >
         {/* Index/Landing page - typically redirects based on auth state */}
-        <Stack.Screen name='index' options={{headerShown: false}}/>
+        <Stack.Screen name='index' />
         {/* Authentication screens */}
-        <Stack.Screen
-          name='signin'
-          options={{
-            headerShown: false,
-            animation: 'slide_from_right',
-            gestureEnabled: true,
-            freezeOnBlur: true,
-            animationDuration: 220,
-          }}
-        />
-        <Stack.Screen
-          name='signup'
-          options={{
-            headerShown: false,
-            animation: 'slide_from_right',
-            gestureEnabled: true,
-            freezeOnBlur: true,
-            animationDuration: 220,
-          }}
-        />
+        <Stack.Screen name='signin' />
+        <Stack.Screen name='signup' />
         {/* Main tabbed interface (home, calendar, profile, settings) */}
-        <Stack.Screen name='(tabs)'options={{headerShown: false}}/>
+        <Stack.Screen name='(tabs)' />
         {/* Feature screens accessible from main app */}
-        <Stack.Screen name='activeRecall'options={{headerShown: false}}/>
-        <Stack.Screen name='pomodoro'options={{headerShown: false}}/>
-        <Stack.Screen name='spacedRepetition'options={{headerShown: false}}/>
-        <Stack.Screen name='deepWork'options={{headerShown: false}}/>
-        <Stack.Screen name='editProfile'options={{headerShown: false}}/>
-        <Stack.Screen name='autoStartTimers'options={{headerShown: false}}/>
-        <Stack.Screen name='about'options={{headerShown: false}}/>
-        <Stack.Screen name='helpSupport'options={{headerShown: false}}/>
-        <Stack.Screen name='privacySecurity'options={{headerShown: false}}/>
+        <Stack.Screen name='activeRecall' />
+        <Stack.Screen name='pomodoro' />
+        <Stack.Screen name='spacedRepetition' />
+        <Stack.Screen name='deepWork' />
+        <Stack.Screen name='editProfile' />
+        <Stack.Screen name='autoStartTimers' />
+        <Stack.Screen name='about' />
+        <Stack.Screen name='helpSupport' />
+        <Stack.Screen name='privacySecurity' />
       </Stack>
     </SafeAreaView>
     {/* Hamburger menu overlay — only on authenticated screens */}
