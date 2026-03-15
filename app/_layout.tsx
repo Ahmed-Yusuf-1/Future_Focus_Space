@@ -43,6 +43,9 @@ import {
   PlayfairDisplay_400Regular_Italic,
 } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
+import * as Linking from 'expo-linking';
+import { applyActionCode } from 'firebase/auth';
+import { Alert } from 'react-native';
 
 // Prevent the splash screen from auto-hiding until we're ready
 SplashScreen.preventAutoHideAsync();
@@ -149,6 +152,50 @@ export default function Layout(){
 
     // Cleanup: unsubscribe from auth listener when component unmounts
     return unsubscribe;
+  }, []);
+
+  /**
+   * Deep Link Listener Effect
+   * Catches incoming links (like email verification) and processes them
+   */
+  useEffect(() => {
+    const handleUrl = async (url: string | null) => {
+      if (!url) return;
+
+      // Parse the URL to get the query parameters
+      const parsedUrl = Linking.parse(url);
+      const { queryParams } = parsedUrl;
+
+      // Check if this is an email verification link
+      if (queryParams?.mode === 'verifyEmail' && typeof queryParams?.oobCode === 'string') {
+        try {
+          // Tell Firebase to verify the email using the code from the link
+          await applyActionCode(auth, queryParams.oobCode);
+          
+          Alert.alert("Success! 🎉", "Your email has been successfully verified.");
+          
+          // If the user is currently logged in, refresh their profile so the app knows they are verified
+          if (auth.currentUser) {
+            await auth.currentUser.reload();
+          }
+        } catch (error) {
+          Alert.alert("Verification Failed", "The verification link is invalid or has expired.");
+        }
+      }
+    };
+
+    // 1. Check if the app was opened from a cold start via a deep link
+    Linking.getInitialURL().then(handleUrl);
+
+    // 2. Listen for incoming links while the app is already open/in the background
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      handleUrl(url);
+    });
+
+    // Cleanup listener on unmount
+    return () => {
+      subscription.remove();
+    };
   }, []);
 
   useEffect(() => {
