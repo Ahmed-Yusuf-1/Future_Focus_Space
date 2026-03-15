@@ -10,13 +10,14 @@ import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
 import { useTheme } from '../components/ThemeContext';
 import { GoogleAuthButton } from '@/components/GoogleAuthButton';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 import { useIsFocused } from '@react-navigation/native';
 
+const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 
 GoogleSignin.configure({
-  // Firebase STRICTLY requires the Web Client ID for the idToken
-  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+  // Firebase requires a Web Client ID to mint an idToken accepted by Firebase Auth.
+  webClientId: GOOGLE_WEB_CLIENT_ID,
 });
 
 /**
@@ -43,24 +44,42 @@ export default function Signin() {
  const handleGoogleSignIn = async () => {
     try {
       setLoading(true); // Optional: if you want your button spinner to trigger
+
+      if (!GOOGLE_WEB_CLIENT_ID) {
+        throw new Error('Missing EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID in build environment.');
+      }
       
       // Ensure Google Play Services are available
       await GoogleSignin.hasPlayServices();
       
       // Prompt the native Google login modal
       const userInfo = await GoogleSignin.signIn();
+
+      const responseIdToken = (userInfo as any)?.data?.idToken ?? (userInfo as any)?.idToken;
+      const tokens = !responseIdToken ? await GoogleSignin.getTokens() : null;
+      const idToken = responseIdToken ?? tokens?.idToken;
       
       // Extract the ID token and pass it to Firebase
-      if (userInfo.data?.idToken) {
-        const credential = GoogleAuthProvider.credential(userInfo.data.idToken);
+      if (idToken) {
+        const credential = GoogleAuthProvider.credential(idToken);
         await signInWithCredential(auth, credential);
         router.replace('/(tabs)/main');
       } else {
-        throw new Error('No ID token present!');
+        throw new Error('Google sign-in returned no idToken.');
       }
     } catch (error: any) {
       console.error('Google Sign-In Error:', error);
-      setError("Failed to sign in with Google.");
+      if (error?.code === statusCodes.SIGN_IN_CANCELLED) {
+        setError('Google sign-in was cancelled.');
+      } else if (error?.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+        setError('Google Play Services is unavailable or outdated on this device.');
+      } else if (error?.code === statusCodes.IN_PROGRESS) {
+        setError('Google sign-in is already in progress. Please wait.');
+      } else if (error?.code === '10' || error?.message?.includes('DEVELOPER_ERROR')) {
+        setError('Google Sign-In setup mismatch detected. Add your Play App Signing SHA-1/SHA-256 to Firebase and download a fresh google-services.json.');
+      } else {
+        setError('Failed to sign in with Google. Check Google/Firebase client ID and Play signing SHA setup.');
+      }
     } finally {
       setLoading(false);
     }
