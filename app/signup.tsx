@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { FontAwesome } from '@expo/vector-icons';
 import { auth, db } from '../firebase/firebaseConfig';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile, sendEmailVerification } from 'firebase/auth';
+import { FirebaseError } from 'firebase/app';
 import { emailregex, passwordregex } from '@/components/regex';
 import { doc, setDoc } from 'firebase/firestore';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,6 +12,27 @@ import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
 import { useTheme } from '../components/ThemeContext';
 import { useIsFocused } from '@react-navigation/native';
+
+const getSignupErrorMessage = (error: unknown): string => {
+  if (!(error instanceof FirebaseError)) {
+    return 'Failed to sign up. Please try again.';
+  }
+
+  switch (error.code) {
+    case 'auth/email-already-in-use':
+      return 'This email is already registered. Please sign in instead.';
+    case 'auth/invalid-email':
+      return 'The email address is invalid.';
+    case 'auth/weak-password':
+      return 'Password is too weak. Use at least 8 characters.';
+    case 'auth/operation-not-allowed':
+      return 'Email/password sign-up is disabled in Firebase Auth settings.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a moment and try again.';
+    default:
+      return 'Failed to sign up. Please try again.';
+  }
+};
 
 /**
  * Sign-up screen.
@@ -32,6 +54,7 @@ export default function SignUp() {
   // Validates user input, creates the account, then stores profile metadata.
   const handleSignUp = async () => {
     Keyboard.dismiss();
+    setError('');
     if (!name.trim()) {
       setError("Please enter your full name.");
       return;
@@ -60,10 +83,42 @@ export default function SignUp() {
     }
     try {
       setLoading(true);
+
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
       await updateProfile(user, { displayName: name });
+
+      const authDomain = (process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || '').trim();
+      const verificationUrl = authDomain ? `https://${authDomain}` : 'https://focusspace.dev';
+
+      const actionCodeSettings = {
+        // Use the Firebase Auth domain as a safe default for continue URL.
+        url: verificationUrl,
+        handleCodeInApp: true,
+        iOS: {
+          bundleId: 'com.ahmed.focusSpace',
+        },
+        android: {
+          packageName: 'com.ahmed.focusSpace',
+          installApp: true,
+          minimumVersion: '1',
+        },
+      };
+
+      let verificationSent = false;
+      try {
+        await sendEmailVerification(user, actionCodeSettings);
+        verificationSent = true;
+      } catch (verificationError) {
+        console.warn('Verification email with actionCodeSettings failed, retrying default send.', verificationError);
+        try {
+          await sendEmailVerification(user);
+          verificationSent = true;
+        } catch (fallbackError) {
+          console.error('Verification email fallback send failed.', fallbackError);
+        }
+      }
 
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
@@ -72,10 +127,24 @@ export default function SignUp() {
         createdAt: new Date(),
         pushToken: null,
       });
+
+      if (verificationSent) {
+        console.log(
+          'Verify your email',
+          'A verification email was sent. Please check your inbox (and spam folder).'
+        );
+      } else {
+        console.log(
+          'Account created',
+          'Your account was created, but the verification email could not be sent. Check Firebase Auth Email Templates and Authorized Domains.'
+        );
+      }
+
       router.replace("/(tabs)/main");
     } catch (err) {
+      setError(getSignupErrorMessage(err));
+    } finally {
       setLoading(false);
-      setError("Failed to sign up, perhaps your email exists already?");
     }
   };
 
