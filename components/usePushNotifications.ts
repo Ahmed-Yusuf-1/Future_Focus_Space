@@ -13,6 +13,9 @@ import {
   getSoundEffectsEnabled,
 } from './notificationSettings';
 
+const INVITE_NOTIFICATION_CHANNEL_ID = 'focus-alerts-invites';
+const LEGACY_EAS_PROJECT_IDS = ['61e1ae1b-2078-4c34-ad5f-6ff41a019a7b'];
+
 Notifications.setNotificationHandler({
   handleNotification: async () => {
     const [enabled, soundEnabled] = await Promise.all([
@@ -29,10 +32,23 @@ Notifications.setNotificationHandler({
 });
 
 export function usePushNotifications(user: User | null) {
-  // 2. Create a "Ref" to remember the last notification we handled
+  // Prevent duplicate handling when Expo emits repeated response events.
   const lastHandledResponseId = useRef<string | null>(null);
   const notificationsEnabledRef = useRef<boolean>(true);
   const pathname = usePathname();
+
+  const getInviteIdFromNotificationData = (data: unknown): string | undefined => {
+    if (!data || typeof data !== 'object') {
+      return undefined;
+    }
+
+    const inviteId = (data as Record<string, unknown>).inviteId;
+    if (typeof inviteId === 'string' && inviteId.trim().length > 0) {
+      return inviteId;
+    }
+
+    return undefined;
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -54,6 +70,18 @@ export function usePushNotifications(user: User | null) {
   }, []);
 
   useEffect(() => {
+    const receivedListener = Notifications.addNotificationReceivedListener(notification => {
+      if (!notificationsEnabledRef.current) return;
+
+      const data = notification.request.content.data;
+      const inviteId = getInviteIdFromNotificationData(data);
+
+      // Keep invite route param in sync when already on Pomodoro so the modal can open in-place.
+      if (inviteId && pathname === '/pomodoro') {
+        router.setParams({ invite: inviteId });
+      }
+    });
+
     const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
       if (!notificationsEnabledRef.current) return;
 
@@ -66,9 +94,10 @@ export function usePushNotifications(user: User | null) {
       lastHandledResponseId.current = notificationId;
 
       const data = response.notification.request.content.data;
-      const inviteId = data.inviteId as string | undefined;
+      const inviteId = getInviteIdFromNotificationData(data);
 
       if (inviteId) {
+          // If already on Pomodoro, update params only; otherwise navigate in.
           if (pathname === '/pomodoro') {
             router.setParams({ invite: inviteId });
             return;
@@ -82,6 +111,7 @@ export function usePushNotifications(user: User | null) {
     });
 
     return () => {
+      receivedListener.remove();
       responseListener.remove();
     };
   }, [pathname]); 
@@ -124,14 +154,15 @@ export function usePushNotifications(user: User | null) {
   }, [user]);
 
   async function registerForPushNotificationsAsync() {
-    // ... (Keep this function exactly the same as you had it) ...
-    // Copy/paste your existing register logic here
+    // Keep token registration isolated so both auth and settings listeners can reuse it.
     
     if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('focus-alerts', {
+      await Notifications.setNotificationChannelAsync(INVITE_NOTIFICATION_CHANNEL_ID, {
         name: 'focus-alerts',
         importance: Notifications.AndroidImportance.MAX,
+        sound: 'default',
         vibrationPattern: [0, 250, 250, 250],
+        enableVibrate: true,
         lightColor: '#FF231F7C',
       });
     }
@@ -150,17 +181,48 @@ export function usePushNotifications(user: User | null) {
         return;
       }
 
-      const projectId = Constants?.expoConfig?.extra?.eas?.projectId ?? Constants?.easConfig?.projectId;
-      const pushTokenString = (
-        await Notifications.getExpoPushTokenAsync({ projectId })
-      ).data;
+      const configuredProjectId = String(
+        Constants?.expoConfig?.extra?.eas?.projectId ??
+        Constants?.easConfig?.projectId ??
+        ''
+      ).trim();
+
+      const projectIdCandidates = [
+        configuredProjectId,
+        ...LEGACY_EAS_PROJECT_IDS,
+      ].filter((candidateProjectId, index, list) => (
+        Boolean(candidateProjectId) && list.indexOf(candidateProjectId) === index
+      ));
+
+      let pushTokenString = '';
+      let resolvedProjectId: string | null = null;
+
+      // Try current EAS project first, then known legacy IDs for backward compatibility.
+      for (const candidateProjectId of projectIdCandidates) {
+        try {
+          const candidateToken = await Notifications.getExpoPushTokenAsync({ projectId: candidateProjectId });
+          if (candidateToken?.data) {
+            pushTokenString = candidateToken.data;
+            resolvedProjectId = candidateProjectId;
+            break;
+          }
+        } catch (tokenError) {
+          console.warn('Push token fetch failed for projectId', candidateProjectId, tokenError);
+        }
+      }
+
+      if (!pushTokenString) {
+        return;
+      }
 
      
 
       const currentUser = user || auth.currentUser;
       if (currentUser) {
         await setDoc(doc(db, 'users', currentUser.uid), {
-            email: currentUser.email,
+            email: currentUser.email?.trim().toLowerCase() || null,
+            emailLower: currentUser.email?.trim().toLowerCase() || null,
+            pushProjectId: resolvedProjectId,
             pushToken: pushTokenString,
             lastActive: Date.now(),
         }, { merge: true });

@@ -1,17 +1,25 @@
-import { View, Text, TextInput, Image, StyleSheet, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, Pressable } from 'react-native';
-import { useState, useEffect } from 'react';
+import { View, Text, TextInput, StyleSheet, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, Pressable, Alert } from 'react-native';
+import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { FontAwesome, Feather } from '@expo/vector-icons';
-import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithCredential, signOut } from 'firebase/auth';
+import { FontAwesome } from '@expo/vector-icons';
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithCredential, signOut, getAdditionalUserInfo, sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '../firebase/firebaseConfig';
 import { emailregex, passwordregex } from '@/components/regex';
-import { useAuthRequest } from 'expo-auth-session/providers/google';
 import { LinearGradient } from 'expo-linear-gradient';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
-import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
-import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../components/ThemeContext';
+import { GoogleAuthButton } from '@/components/GoogleAuthButton';
+import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
+import { useIsFocused } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+
+GoogleSignin.configure({
+  // Firebase requires a Web Client ID to mint an idToken accepted by Firebase Auth.
+  webClientId: GOOGLE_WEB_CLIENT_ID,
+});
 
 /**
  * Sign-in screen.
@@ -21,6 +29,8 @@ import { useTheme } from '../components/ThemeContext';
  * - Google OAuth sign-in.
  * - Navigation to sign-up or guest/main flow.
  */
+
+
 export default function Signin() {
   const [password, setPassword] = useState<string>("");
   const [email, setEmail] = useState<string>("");
@@ -28,40 +38,62 @@ export default function Signin() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { isDark, colors } = useTheme();
+  const isFocused = useIsFocused();
 
-  const [fontsLoaded] = useFonts({
-    PlayfairDisplay_400Regular,
-    PlayfairDisplay_400Regular_Italic,
-    Lato_400Regular,
-  });
 
-  const [request, response, promptAsync] = useAuthRequest({
-    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-    androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
-    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-    redirectUri: "https://auth.expo.io/@ahmed100th/focus-space",
-  });
 
-  // Completes Firebase sign-in after Google provider returns an id token.
-  useEffect(() => {
-    const handleSignIn = async () => {
-      try {
-        if (response?.type === 'success') {
-          const { id_token } = response.params;
-          const credentials = GoogleAuthProvider.credential(id_token);
-          await signInWithCredential(auth, credentials);
-          router.replace('/(tabs)/main');
-        }
-      } catch (error) {
-        console.error('Firebase sign-in error:', error);
+ const handleGoogleSignIn = async () => {
+   let googleAuthSucceeded = false;
+    try {
+      setLoading(true); // Optional: if you want your button spinner to trigger
+
+      if (!GOOGLE_WEB_CLIENT_ID) {
+        throw new Error('Missing EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID in build environment.');
       }
-    };
-    handleSignIn();
-  }, [response]);
+      
+      // Ensure Google Play Services are available
+      await GoogleSignin.hasPlayServices();
+      
+      // Prompt the native Google login modal
+      const userInfo = await GoogleSignin.signIn();
 
-  // Starts Google OAuth flow in Expo Auth Session.
-  const handleGoogleSignIn = () => {
-    promptAsync();
+      const responseIdToken = (userInfo as any)?.data?.idToken ?? (userInfo as any)?.idToken;
+      const tokens = !responseIdToken ? await GoogleSignin.getTokens() : null;
+      const idToken = responseIdToken ?? tokens?.idToken;
+      
+      // Extract the ID token and pass it to Firebase
+      if (idToken) {
+        const credential = GoogleAuthProvider.credential(idToken);
+        const userCredential = await signInWithCredential(auth, credential);
+        const additionalInfo = getAdditionalUserInfo(userCredential);
+
+        if (additionalInfo?.isNewUser) {
+          await AsyncStorage.setItem(`forceOnboarding:${userCredential.user.uid}`, '1');
+        }
+
+        // Root layout auth guard decides onboarding/main destination.
+        googleAuthSucceeded = true;
+      } else {
+        throw new Error('Google sign-in returned no idToken.');
+      }
+    } catch (error: any) {
+      console.error('Google Sign-In Error:', error);
+      if (error?.code === statusCodes.SIGN_IN_CANCELLED) {
+        setError('Google sign-in was cancelled.');
+      } else if (error?.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+        setError('Google Play Services is unavailable or outdated on this device.');
+      } else if (error?.code === statusCodes.IN_PROGRESS) {
+        setError('Google sign-in is already in progress. Please wait.');
+      } else if (error?.code === '10' || error?.message?.includes('DEVELOPER_ERROR')) {
+        setError('Google Sign-In setup mismatch detected. Add your Play App Signing SHA-1/SHA-256 to Firebase and download a fresh google-services.json.');
+      } else {
+        setError('Failed to sign in with Google. Check Google/Firebase client ID and Play signing SHA setup.');
+      }
+    } finally {
+      if (!googleAuthSucceeded && !auth.currentUser) {
+        setLoading(false);
+      }
+    }
   };
 
   // Opens app in guest mode by ensuring no authenticated user remains.
@@ -72,6 +104,27 @@ export default function Signin() {
 
   const handlesignup = () => {
     router.push('/signup');
+  };
+
+  // Triggers the Firebase password reset email
+  const handleForgotPassword = async () => {
+    Keyboard.dismiss();
+    // First, check if they actually typed an email before hitting "Forgot Password"
+    if (!email || !emailregex.test(email)) {
+      setError("Please enter your valid email address above to reset your password.");
+      return;
+    }
+    
+    try {
+      setLoading(true);
+      await sendPasswordResetEmail(auth, email);
+      setLoading(false);
+      setError(""); // Clear any previous errors
+      Alert.alert("Check your inbox 📧", "A password reset link has been sent to your email.");
+    } catch (err) {
+      setLoading(false);
+      setError("Failed to send reset email. Make sure your email is correct.");
+    }
   };
 
   // Runs local validation before attempting Firebase email/password auth.
@@ -94,16 +147,12 @@ export default function Signin() {
     try {
       setLoading(true);
       await signInWithEmailAndPassword(auth, email, password);
-      router.replace('/(tabs)/main');
+      // Root layout auth guard decides onboarding/main destination.
     } catch (err) {
       setLoading(false);
       setError("Failed to Sign in, Check your credentials.");
     }
   };
-
-  if (!fontsLoaded) {
-    return null;
-  }
 
   return (
     <LinearGradient
@@ -124,7 +173,7 @@ export default function Signin() {
           >
             {/* Logo with beat animation - zIndex 0 so animation stays behind */}
             <View style={{ alignItems: 'center', justifyContent: 'flex-start', zIndex: 0 }}>
-              <FocusSpaceLogo animationScale={1.85} fontScale={0.24}/>
+              <FocusSpaceLogo animationScale={1.85} fontScale={0.24} isActive={isFocused} />
             </View>
           
             
@@ -176,17 +225,20 @@ export default function Signin() {
               {loading ? (
                 <ActivityIndicator size="large" color={colors.text} />
               ) : (
-                <OrganicCard
-                  title="Sign In"
-                  onPress={handlesignin}
-                  color={isDark ? '#4A5568' : organicTheme.charcoal}
-                  textColor={isDark ? colors.text : organicTheme.bone}
-                  height={50}
-                  borderRadius={25}
-                  fontSize={20}
-                  showArrow={false}
-                  paddingVertical={0}
-                />
+                <>
+                  <OrganicCard
+                    title="Sign In"
+                    onPress={handlesignin}
+                    color={isDark ? '#4A5568' : organicTheme.charcoal}
+                    textColor={isDark ? colors.text : organicTheme.bone}
+                    height={50}
+                    borderRadius={25}
+                    fontSize={20}
+                    showArrow={false}
+                    paddingVertical={0}
+                  />
+                  
+                </>
               )}
             </View>
 
@@ -200,9 +252,23 @@ export default function Signin() {
               </Pressable>
             </View>
 
+            <GoogleAuthButton
+                    onPress={handleGoogleSignIn}
+                    label="Continue with Google"
+                    disabled={loading}
+                  />
+
+
           </ScrollView>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
+
+      <View style={styles.forgotPasswordRow}>
+        <Text style={[styles.footerText, { color: colors.text }]}>Forgot Password?</Text>
+        <Pressable onPress={handleForgotPassword}>
+          <Text style={[styles.footerLink, { color: colors.text }]}> Reset here</Text>
+        </Pressable>
+      </View>
     </LinearGradient>
   );
 }
@@ -286,13 +352,14 @@ const styles = StyleSheet.create({
     color: organicTheme.dark,
   },
   buttonSection: {
+    gap: 10,
     marginBottom: 30,
   },
   footerSection: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 15,
   },
   footerText: {
     fontFamily: 'Lato_400Regular',
@@ -321,5 +388,14 @@ const styles = StyleSheet.create({
     opacity: 0.5,
     textTransform: 'uppercase',
     letterSpacing: 1,
+  },
+  forgotPasswordRow: {
+    position: 'absolute',
+    bottom: 30,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });

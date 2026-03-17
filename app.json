@@ -2,16 +2,14 @@
   "expo": {
     "name": "Focus Space",
     "slug": "focus-space",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "com.ahmed.focusSpace",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/images/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#F2F0E9"
     },
     "ios": {
       "supportsTablet": true,
@@ -43,6 +41,7 @@
       "expo-router",
       "expo-web-browser",
       "expo-font",
+      "@react-native-google-signin/google-signin",
       [
         "expo-notifications",
         {

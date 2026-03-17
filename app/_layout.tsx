@@ -22,13 +22,11 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { Asset } from 'expo-asset';
 // React hooks
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 // Firebase authentication instance
 import {auth} from '@/firebase/firebaseConfig';
 // Firebase auth types and listener
 import { User, onAuthStateChanged } from 'firebase/auth';
-// Lottie animation library for loading animations
-import LottieView from 'lottie-react-native';
 import {View} from 'react-native';
 // Custom hook for handling push notifications
 import { usePushNotifications } from '@/components/usePushNotifications';
@@ -38,6 +36,15 @@ import HamburgerMenu from '@/components/HamburgerMenu';
 // Dark mode theme provider
 import { ThemeProvider, useTheme } from '@/components/ThemeContext';
 import { recordDailyLaunch } from '@/components/launchStreak';
+import {
+  PlayfairDisplay_400Regular,
+  PlayfairDisplay_400Regular_Italic,
+} from '@expo-google-fonts/playfair-display';
+import { Lato_400Regular } from '@expo-google-fonts/lato';
+import * as Linking from 'expo-linking';
+import { applyActionCode } from 'firebase/auth';
+import { Alert } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Prevent the splash screen from auto-hiding until we're ready
 SplashScreen.preventAutoHideAsync();
@@ -55,7 +62,10 @@ export default function Layout(){
     'KGBrokenVesselsSketch': require('../assets/fonts/KGBrokenVesselsSketch.ttf'),
     'ArchivoBlack-Regular': require('../assets/fonts/ArchivoBlack-Regular.ttf'),
     'digital-7.regular': require('../assets/fonts/digital-7.regular.ttf'),
-    'bungee.shade-regular': require('../assets/fonts/bungee.shade-regular.otf')
+    'bungee.shade-regular': require('../assets/fonts/bungee.shade-regular.otf'),
+    PlayfairDisplay_400Regular,
+    PlayfairDisplay_400Regular_Italic,
+    Lato_400Regular,
   });
 
   // State for tracking the current authenticated user (null if not logged in)
@@ -63,6 +73,7 @@ export default function Layout(){
   // Tracks whether Firebase auth has finished initializing
   const [authInitialized, setAuthInitialized] = useState(false);
   const [assetsLoaded, setAssetsLoaded] = useState(false);
+  const [hasSeenOnboarding, setHasSeenOnboarding] = useState<boolean | null>(null);
   // Ensures minimum loading animation display time for better UX
   const [minLoadingComplete, setMinLoadingComplete] = useState(false);
   
@@ -89,7 +100,6 @@ export default function Layout(){
     const preloadAssets = async () => {
       try {
         await Asset.loadAsync([
-          require('../assets/animations/Splash animations/hour glass.json'),
           require('../assets/animations/Loading sand clock.json'),
           require('../assets/animations/Business team.json'),
           require('../assets/animations/Education.json'),
@@ -106,7 +116,6 @@ export default function Layout(){
           require('../assets/animations/break animations/walk.json'),
           require('../assets/animations/Tree.json'),
           require('../assets/images/icon.png'),
-          require('../assets/images/splash-icon.png'),
           require('../assets/sounds/session time.mp3'),
           require('../assets/sounds/break time.mp3'),
           require('../assets/sounds/long_break_time.wav'),
@@ -133,6 +142,8 @@ export default function Layout(){
   useEffect(() => {
     // onAuthStateChanged returns an unsubscribe function
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      // Block redirects until onboarding state is recalculated for newly signed-in users.
+      setHasSeenOnboarding(currentUser ? null : true);
       // Update user state with current auth user (or null if signed out)
       setUser(currentUser);
       // Mark auth as initialized so navigation logic can proceed
@@ -144,27 +155,125 @@ export default function Layout(){
   }, []);
 
   useEffect(() => {
+    let isMounted = true;
+
+    const loadOnboardingStatus = async () => {
+      if (!user) {
+        if (isMounted) {
+          setHasSeenOnboarding(true);
+        }
+        return;
+      }
+
+      const onboardingKey = `onboardingSeen:${user.uid}`;
+      const forceOnboardingKey = `forceOnboarding:${user.uid}`;
+
+      try {
+        const forceOnboarding = await AsyncStorage.getItem(forceOnboardingKey);
+        if (!isMounted) return;
+
+        if (forceOnboarding === '1') {
+          setHasSeenOnboarding(false);
+          return;
+        }
+
+        const stored = await AsyncStorage.getItem(onboardingKey);
+        if (!isMounted) return;
+
+        if (stored === '1') {
+          setHasSeenOnboarding(true);
+          return;
+        }
+
+        const creationTime = user.metadata?.creationTime;
+        const lastSignInTime = user.metadata?.lastSignInTime;
+        const isFirstLogin = !!creationTime && !!lastSignInTime && creationTime === lastSignInTime;
+
+        if (!isFirstLogin) {
+          await AsyncStorage.setItem(onboardingKey, '1');
+          if (!isMounted) return;
+          setHasSeenOnboarding(true);
+          return;
+        }
+
+        setHasSeenOnboarding(false);
+      } catch {
+        if (isMounted) {
+          setHasSeenOnboarding(true);
+        }
+      }
+    };
+
+    setHasSeenOnboarding(null);
+    loadOnboardingStatus();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [user, segments[0]]);
+
+  /**
+   * Deep Link Listener Effect
+   * Catches incoming links (like email verification) and processes them
+   */
+  useEffect(() => {
+    const handleUrl = async (url: string | null) => {
+      if (!url) return;
+
+      // Parse the URL to get the query parameters
+      const parsedUrl = Linking.parse(url);
+      const { queryParams } = parsedUrl;
+
+      // Check if this is an email verification link
+      if (queryParams?.mode === 'verifyEmail' && typeof queryParams?.oobCode === 'string') {
+        try {
+          // Tell Firebase to verify the email using the code from the link
+          await applyActionCode(auth, queryParams.oobCode);
+          
+          Alert.alert("Success! 🎉", "Your email has been successfully verified.");
+          
+          // If the user is currently logged in, refresh their profile so the app knows they are verified
+          if (auth.currentUser) {
+            await auth.currentUser.reload();
+          }
+        } catch (error) {
+          Alert.alert("Verification Failed", "The verification link is invalid or has expired.");
+        }
+      }
+    };
+
+    // 1. Check if the app was opened from a cold start via a deep link
+    Linking.getInitialURL().then(handleUrl);
+
+    // 2. Listen for incoming links while the app is already open/in the background
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      handleUrl(url);
+    });
+
+    // Cleanup listener on unmount
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!authInitialized) return;
 
     recordDailyLaunch(user?.uid);
   }, [authInitialized, user?.uid]);
  
   const appBootReady = (!!loaded || !!error) && authInitialized && minLoadingComplete && assetsLoaded;
-  // Fonts are bundled and ready first; hide the native splash as soon as they load
-  // so the in-app hourglass animation is visible while the rest of the app initialises.
-  const fontsReady = !!loaded || !!error;
 
   /**
    * Splash Screen Visibility Effect
-   * Hides the native splash screen once fonts are loaded (or if there's an error).
-   * This reveals the in-app hourglass loading animation while auth and assets
-   * finish loading in the background.
+   * Keep native splash visible until app boot is fully ready,
+   * then hide exactly once to avoid startup flicker.
    */
   useEffect(() => {
-    if (fontsReady) {
+    if (appBootReady) {
       SplashScreen.hideAsync();
     }
-  }, [fontsReady]);
+  }, [appBootReady]);
 
   /**
    * Navigation Guard Effect
@@ -180,12 +289,40 @@ export default function Layout(){
     // - Minimum loading time must pass for smooth UX
     // - Navigation must be ready to accept route changes
     if (!appBootReady || !navigationState?.key) return;
+    if (user && hasSeenOnboarding === null) return;
 
     // Check if user is currently on an authentication page (signin or signup)
     const inAuthGroup = segments[0] === 'signin' || segments[0] === 'signup';
     const currentSegment = segments[0] as string | undefined;
+    const inOnboarding = currentSegment === 'onboarding';
+    const inTabsGroup = currentSegment === '(tabs)';
     // Check if user is on the root index page
     const isIndexPage = (segments as string[]).length === 0 || currentSegment === 'index' || currentSegment === undefined;
+
+    // During onboarding -> main transition, avoid acting on stale onboarding state.
+    if (user && inTabsGroup && hasSeenOnboarding === false) {
+      return;
+    }
+
+    if (user && hasSeenOnboarding === false && !inOnboarding && currentSegment !== 'signup') {
+      router.replace('/onboarding');
+      return;
+    }
+
+    if (user && hasSeenOnboarding === true && inOnboarding) {
+      router.replace('/(tabs)/main');
+      return;
+    }
+
+    // Resolve signup destination explicitly to avoid flashing main before onboarding.
+    if (user && currentSegment === 'signup') {
+      if (hasSeenOnboarding === false) {
+        router.replace('/onboarding');
+      } else {
+        router.replace('/(tabs)/main');
+      }
+      return;
+    }
 
     if (user && inAuthGroup) {
       // Scenario 1: User is signed in but viewing auth pages
@@ -204,30 +341,18 @@ export default function Layout(){
         router.replace('/signin');        // Not authenticated -> go to sign in
       }
     }
-  }, [user, appBootReady, segments, navigationState?.key]);
+  }, [user, appBootReady, segments, navigationState?.key, hasSeenOnboarding]);
 
   // Determine if the app is still in a loading state
-  // True if: fonts not loaded OR auth not initialized OR minimum display time not met
+  // While true, keep native splash on screen.
   const isLoading = !appBootReady;
 
   /**
    * Loading State UI
-   * Displays an hourglass animation while the app is initializing
-   * This covers: font loading, auth state checking, and minimum display duration
+   * Keep rendering paused while native splash is visible.
    */
   if (isLoading) {
-    return (
-      <View style={{flex: 1, justifyContent:'center', alignItems:'center', backgroundColor: '#ffffff'}}>
-        {/* Lottie hourglass animation for visual feedback during loading */}
-        <LottieView
-          source={require('../assets/animations/Splash animations/hour glass.json')}
-          autoPlay
-          loop
-            renderMode="SOFTWARE"
-          style={{width: 300, height: 300}}
-        />
-      </View>
-    );
+    return null;
   }
 
   /**
@@ -248,38 +373,60 @@ export default function Layout(){
     !currentSegment ||
     currentSegment === 'index' ||
     currentSegment === 'signin' ||
-    currentSegment === 'signup';
+    currentSegment === 'signup' ||
+    currentSegment === 'onboarding';
 
   return (
-  <ThemeProvider>
-  <SafeAreaProvider>
-    <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
-      {/* Stack Navigator - manages screen transitions and navigation history */}
-      <Stack>
-        {/* Index/Landing page - typically redirects based on auth state */}
-        <Stack.Screen name='index' options={{headerShown: false}}/>
-        {/* Authentication screens */}
-        <Stack.Screen name='signin' options={{headerShown: false}}/>
-        <Stack.Screen name='signup'options={{headerShown: false}}/>
-        {/* Main tabbed interface (home, calendar, profile, settings) */}
-        <Stack.Screen name='(tabs)'options={{headerShown: false}}/>
-        {/* Feature screens accessible from main app */}
-        <Stack.Screen name='activeRecall'options={{headerShown: false}}/>
-        <Stack.Screen name='pomodoro'options={{headerShown: false}}/>
-        <Stack.Screen name='spacedRepetition'options={{headerShown: false}}/>
-        <Stack.Screen name='deepWork'options={{headerShown: false}}/>
-        <Stack.Screen name='editProfile'options={{headerShown: false}}/>
-        <Stack.Screen name='autoStartTimers'options={{headerShown: false}}/>
-        <Stack.Screen name='about'options={{headerShown: false}}/>
-        <Stack.Screen name='helpSupport'options={{headerShown: false}}/>
-        <Stack.Screen name='privacySecurity'options={{headerShown: false}}/>
-      </Stack>
-    </SafeAreaView>
-    {/* Hamburger menu overlay — only on authenticated screens */}
-    {!isAuthScreen && user && <HamburgerMenu />}
-    {/* Status bar with dark text for light backgrounds */}
-    <ThemedStatusBar />
-  </SafeAreaProvider>
-  </ThemeProvider>
+    <ThemeProvider>
+      <SafeAreaProvider>
+        <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
+          {/* Stack Navigator - manages screen transitions and navigation history */}
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: 'slide_from_right',
+              gestureEnabled: true,
+              freezeOnBlur: true,
+              animationDuration: 90,
+            }}
+          >
+            {/* Index/Landing page - typically redirects based on auth state */}
+            <Stack.Screen name='index' />
+            {/* Authentication screens */}
+            <Stack.Screen name='signin' />
+            <Stack.Screen name='signup' />
+            <Stack.Screen
+              name='onboarding'
+              options={{
+                animation: 'slide_from_right',
+                animationDuration: 180,
+              }}
+            />
+            {/* Main tabbed interface (home, calendar, profile, settings) */}
+            <Stack.Screen
+              name='(tabs)'
+              options={{
+                animation: 'fade_from_bottom',
+                animationDuration: 180,
+              }}
+            />
+            {/* Feature screens accessible from main app */}
+            <Stack.Screen name='activeRecall' />
+            <Stack.Screen name='pomodoro' />
+            <Stack.Screen name='spacedRepetition' />
+            <Stack.Screen name='deepWork' />
+            <Stack.Screen name='editProfile' />
+            <Stack.Screen name='autoStartTimers' />
+            <Stack.Screen name='about' />
+            <Stack.Screen name='helpSupport' />
+            <Stack.Screen name='privacySecurity' />
+          </Stack>
+        </SafeAreaView>
+        {/* Hamburger menu overlay — only on authenticated screens */}
+        {!isAuthScreen && user && <HamburgerMenu />}
+        {/* Status bar with dark text for light backgrounds */}
+        <ThemedStatusBar />
+      </SafeAreaProvider>
+    </ThemeProvider>
   );
 }
