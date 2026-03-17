@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, StatusBar, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {useRouter} from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,9 +37,11 @@ export default function Main() {
   });
   
   // Read lightweight user metadata for the welcome banner.
-  const user = auth.currentUser?.displayName?.split(" ")[0];
-  const creationTime = auth.currentUser?.metadata?.creationTime;
-  const lastSigninTime = auth.currentUser?.metadata?.lastSignInTime;
+  const currentUser = auth.currentUser;
+  const user = currentUser?.displayName?.trim().split(/\s+/)[0];
+  const creationTime = currentUser?.metadata?.creationTime;
+  const lastSigninTime = currentUser?.metadata?.lastSignInTime;
+  const isWelcomeLoading = !!currentUser && !user;
 
   if (!fontsLoaded) {
     return <View style={{ flex: 1, backgroundColor: colors.gradientStart }} />;
@@ -60,7 +62,12 @@ export default function Main() {
                   
             <View style={[styles.tagContainer, { borderColor: colors.tagBorder }]}>
               {/* Display different welcome messages based on user state */}
-              {user ? (
+              {isWelcomeLoading ? (
+                <View style={styles.loadingWelcomeRow}>
+                  <ActivityIndicator size="small" color={colors.text} />
+                  <Text style={[styles.tagText, { color: colors.text }]}>Loading welcome...</Text>
+                </View>
+              ) : user ? (
                 // Check if this is user's first login
                 creationTime === lastSigninTime ? (
                   <View style={{flexDirection: 'row'}}>
@@ -171,6 +178,11 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 1.5,
     color: organicTheme.dark,
+  },
+  loadingWelcomeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   heroTitle: {
     fontSize: 35,
