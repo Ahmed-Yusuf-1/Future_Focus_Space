@@ -46,6 +46,7 @@ import { Lato_400Regular } from '@expo-google-fonts/lato';
 import * as Linking from 'expo-linking';
 import { applyActionCode } from 'firebase/auth';
 import { Alert } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Prevent the splash screen from auto-hiding until we're ready
 SplashScreen.preventAutoHideAsync();
@@ -74,6 +75,7 @@ export default function Layout(){
   // Tracks whether Firebase auth has finished initializing
   const [authInitialized, setAuthInitialized] = useState(false);
   const [assetsLoaded, setAssetsLoaded] = useState(false);
+  const [hasSeenOnboarding, setHasSeenOnboarding] = useState<boolean | null>(null);
   // Ensures minimum loading animation display time for better UX
   const [minLoadingComplete, setMinLoadingComplete] = useState(false);
   
@@ -153,6 +155,55 @@ export default function Layout(){
     // Cleanup: unsubscribe from auth listener when component unmounts
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadOnboardingStatus = async () => {
+      if (!user) {
+        if (isMounted) {
+          setHasSeenOnboarding(true);
+        }
+        return;
+      }
+
+      const onboardingKey = `onboardingSeen:${user.uid}`;
+
+      try {
+        const stored = await AsyncStorage.getItem(onboardingKey);
+        if (!isMounted) return;
+
+        if (stored === '1') {
+          setHasSeenOnboarding(true);
+          return;
+        }
+
+        const creationTime = user.metadata?.creationTime;
+        const lastSignInTime = user.metadata?.lastSignInTime;
+        const isFirstLogin = !!creationTime && !!lastSignInTime && creationTime === lastSignInTime;
+
+        if (!isFirstLogin) {
+          await AsyncStorage.setItem(onboardingKey, '1');
+          if (!isMounted) return;
+          setHasSeenOnboarding(true);
+          return;
+        }
+
+        setHasSeenOnboarding(false);
+      } catch {
+        if (isMounted) {
+          setHasSeenOnboarding(true);
+        }
+      }
+    };
+
+    setHasSeenOnboarding(null);
+    loadOnboardingStatus();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [user]);
 
   /**
    * Deep Link Listener Effect
@@ -235,12 +286,24 @@ export default function Layout(){
     // - Minimum loading time must pass for smooth UX
     // - Navigation must be ready to accept route changes
     if (!appBootReady || !navigationState?.key) return;
+    if (user && hasSeenOnboarding === null) return;
 
     // Check if user is currently on an authentication page (signin or signup)
     const inAuthGroup = segments[0] === 'signin' || segments[0] === 'signup';
     const currentSegment = segments[0] as string | undefined;
+    const inOnboarding = currentSegment === 'onboarding';
     // Check if user is on the root index page
     const isIndexPage = (segments as string[]).length === 0 || currentSegment === 'index' || currentSegment === undefined;
+
+    if (user && hasSeenOnboarding === false && !inOnboarding) {
+      router.replace('/onboarding');
+      return;
+    }
+
+    if (user && hasSeenOnboarding === true && inOnboarding) {
+      router.replace('/(tabs)/main');
+      return;
+    }
 
     if (user && inAuthGroup) {
       // Scenario 1: User is signed in but viewing auth pages
@@ -259,7 +322,7 @@ export default function Layout(){
         router.replace('/signin');        // Not authenticated -> go to sign in
       }
     }
-  }, [user, appBootReady, segments, navigationState?.key]);
+  }, [user, appBootReady, segments, navigationState?.key, hasSeenOnboarding]);
 
   // Determine if the app is still in a loading state
   // True if: fonts not loaded OR auth not initialized OR minimum display time not met
@@ -303,7 +366,8 @@ export default function Layout(){
     !currentSegment ||
     currentSegment === 'index' ||
     currentSegment === 'signin' ||
-    currentSegment === 'signup';
+    currentSegment === 'signup' ||
+    currentSegment === 'onboarding';
 
   return (
   <ThemeProvider>
@@ -324,6 +388,7 @@ export default function Layout(){
         {/* Authentication screens */}
         <Stack.Screen name='signin' />
         <Stack.Screen name='signup' />
+        <Stack.Screen name='onboarding' />
         {/* Main tabbed interface (home, calendar, profile, settings) */}
         <Stack.Screen name='(tabs)' />
         {/* Feature screens accessible from main app */}
