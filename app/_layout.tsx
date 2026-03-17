@@ -292,7 +292,10 @@ export default function Layout(){
     if (user && hasSeenOnboarding === null) return;
 
     // Check if user is currently on an authentication page (signin or signup)
-    const inAuthGroup = segments[0] === 'signin' || segments[0] === 'signup';
+    const inAuthGroup =
+      segments[0] === 'signin' ||
+      segments[0] === 'signup' ||
+      segments[0] === 'forgot-password';
     const currentSegment = segments[0] as string | undefined;
     const inOnboarding = currentSegment === 'onboarding';
     const inTabsGroup = currentSegment === '(tabs)';
@@ -374,6 +377,7 @@ export default function Layout(){
     currentSegment === 'index' ||
     currentSegment === 'signin' ||
     currentSegment === 'signup' ||
+    currentSegment === 'forgot-password' ||
     currentSegment === 'onboarding';
 
   return (
@@ -395,6 +399,7 @@ export default function Layout(){
             {/* Authentication screens */}
             <Stack.Screen name='signin' />
             <Stack.Screen name='signup' />
+            <Stack.Screen name='forgot-password' />
             <Stack.Screen
               name='onboarding'
               options={{
