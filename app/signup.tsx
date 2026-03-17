@@ -12,6 +12,7 @@ import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
 import { useTheme } from '../components/ThemeContext';
 import { useIsFocused } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const getSignupErrorMessage = (error: unknown): string => {
   if (!(error instanceof FirebaseError)) {
@@ -128,6 +129,9 @@ export default function SignUp() {
         pushToken: null,
       });
 
+      // Force a first-time onboarding route before any main screen redirect can occur.
+      await AsyncStorage.setItem(`forceOnboarding:${user.uid}`, '1');
+
       if (verificationSent) {
         console.log(
           'Verify your email',
@@ -140,11 +144,14 @@ export default function SignUp() {
         );
       }
 
-      router.replace("/(tabs)/main");
+      // Root layout auth guard handles post-signup routing to onboarding/main.
     } catch (err) {
       setError(getSignupErrorMessage(err));
     } finally {
-      setLoading(false);
+      // Keep loader visible after successful signup while auth guard redirects.
+      if (!auth.currentUser) {
+        setLoading(false);
+      }
     }
   };
 
