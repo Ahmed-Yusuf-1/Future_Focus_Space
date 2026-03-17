@@ -10,6 +10,7 @@ interface GoogleAuthButtonProps {
   loading?: boolean;
 }
 
+// Reusable CTA for Google auth that keeps visual parity with OrganicCard buttons.
 export function GoogleAuthButton({
   onPress,
   label = 'Continue with Google',
@@ -17,6 +18,7 @@ export function GoogleAuthButton({
   loading = false,
 }: GoogleAuthButtonProps) {
   const { isDark, colors } = useTheme();
+  // Disable interaction when parent auth flow is busy.
   const isDisabled = disabled || loading;
   const buttonColor = isDark ? '#3E556D' : colors.bone;
   const iconColor = isDark ? colors.text : '#2C3E50';
