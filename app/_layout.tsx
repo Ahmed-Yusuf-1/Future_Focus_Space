@@ -22,13 +22,11 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { Asset } from 'expo-asset';
 // React hooks
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 // Firebase authentication instance
 import {auth} from '@/firebase/firebaseConfig';
 // Firebase auth types and listener
 import { User, onAuthStateChanged } from 'firebase/auth';
-// Lottie animation library for loading animations
-import LottieView from 'lottie-react-native';
 import {View} from 'react-native';
 // Custom hook for handling push notifications
 import { usePushNotifications } from '@/components/usePushNotifications';
@@ -102,7 +100,6 @@ export default function Layout(){
     const preloadAssets = async () => {
       try {
         await Asset.loadAsync([
-          require('../assets/animations/Splash animations/hour glass.json'),
           require('../assets/animations/Loading sand clock.json'),
           require('../assets/animations/Business team.json'),
           require('../assets/animations/Education.json'),
@@ -119,7 +116,6 @@ export default function Layout(){
           require('../assets/animations/break animations/walk.json'),
           require('../assets/animations/Tree.json'),
           require('../assets/images/icon.png'),
-          require('../assets/images/splash-icon.png'),
           require('../assets/sounds/session time.mp3'),
           require('../assets/sounds/break time.mp3'),
           require('../assets/sounds/long_break_time.wav'),
@@ -267,21 +263,17 @@ export default function Layout(){
   }, [authInitialized, user?.uid]);
  
   const appBootReady = (!!loaded || !!error) && authInitialized && minLoadingComplete && assetsLoaded;
-  // Fonts are bundled and ready first; hide the native splash as soon as they load
-  // so the in-app hourglass animation is visible while the rest of the app initialises.
-  const fontsReady = !!loaded || !!error;
 
   /**
    * Splash Screen Visibility Effect
-   * Hides the native splash screen once fonts are loaded (or if there's an error).
-   * This reveals the in-app hourglass loading animation while auth and assets
-   * finish loading in the background.
+   * Keep native splash visible until app boot is fully ready,
+   * then hide exactly once to avoid startup flicker.
    */
   useEffect(() => {
-    if (fontsReady) {
+    if (appBootReady) {
       SplashScreen.hideAsync();
     }
-  }, [fontsReady]);
+  }, [appBootReady]);
 
   /**
    * Navigation Guard Effect
@@ -352,27 +344,15 @@ export default function Layout(){
   }, [user, appBootReady, segments, navigationState?.key, hasSeenOnboarding]);
 
   // Determine if the app is still in a loading state
-  // True if: fonts not loaded OR auth not initialized OR minimum display time not met
+  // While true, keep native splash on screen.
   const isLoading = !appBootReady;
 
   /**
    * Loading State UI
-   * Displays an hourglass animation while the app is initializing
-   * This covers: font loading, auth state checking, and minimum display duration
+   * Keep rendering paused while native splash is visible.
    */
   if (isLoading) {
-    return (
-      <View style={{flex: 1, justifyContent:'center', alignItems:'center', backgroundColor: '#ffffff'}}>
-        {/* Lottie hourglass animation for visual feedback during loading */}
-        <LottieView
-          source={require('../assets/animations/Splash animations/hour glass.json')}
-          autoPlay
-          loop
-            renderMode="SOFTWARE"
-          style={{width: 300, height: 300}}
-        />
-      </View>
-    );
+    return null;
   }
 
   /**
@@ -397,56 +377,56 @@ export default function Layout(){
     currentSegment === 'onboarding';
 
   return (
-  <ThemeProvider>
-  <SafeAreaProvider>
-    <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
-      {/* Stack Navigator - manages screen transitions and navigation history */}
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          animation: 'slide_from_right',
-          gestureEnabled: true,
-          freezeOnBlur: true,
-          animationDuration: 90,
-        }}
-      >
-        {/* Index/Landing page - typically redirects based on auth state */}
-        <Stack.Screen name='index' />
-        {/* Authentication screens */}
-        <Stack.Screen name='signin' />
-        <Stack.Screen name='signup' />
-        <Stack.Screen
-          name='onboarding'
-          options={{
-            animation: 'slide_from_right',
-            animationDuration: 180,
-          }}
-        />
-        {/* Main tabbed interface (home, calendar, profile, settings) */}
-        <Stack.Screen
-          name='(tabs)'
-          options={{
-            animation: 'fade_from_bottom',
-            animationDuration: 180,
-          }}
-        />
-        {/* Feature screens accessible from main app */}
-        <Stack.Screen name='activeRecall' />
-        <Stack.Screen name='pomodoro' />
-        <Stack.Screen name='spacedRepetition' />
-        <Stack.Screen name='deepWork' />
-        <Stack.Screen name='editProfile' />
-        <Stack.Screen name='autoStartTimers' />
-        <Stack.Screen name='about' />
-        <Stack.Screen name='helpSupport' />
-        <Stack.Screen name='privacySecurity' />
-      </Stack>
-    </SafeAreaView>
-    {/* Hamburger menu overlay — only on authenticated screens */}
-    {!isAuthScreen && user && <HamburgerMenu />}
-    {/* Status bar with dark text for light backgrounds */}
-    <ThemedStatusBar />
-  </SafeAreaProvider>
-  </ThemeProvider>
+    <ThemeProvider>
+      <SafeAreaProvider>
+        <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
+          {/* Stack Navigator - manages screen transitions and navigation history */}
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: 'slide_from_right',
+              gestureEnabled: true,
+              freezeOnBlur: true,
+              animationDuration: 90,
+            }}
+          >
+            {/* Index/Landing page - typically redirects based on auth state */}
+            <Stack.Screen name='index' />
+            {/* Authentication screens */}
+            <Stack.Screen name='signin' />
+            <Stack.Screen name='signup' />
+            <Stack.Screen
+              name='onboarding'
+              options={{
+                animation: 'slide_from_right',
+                animationDuration: 180,
+              }}
+            />
+            {/* Main tabbed interface (home, calendar, profile, settings) */}
+            <Stack.Screen
+              name='(tabs)'
+              options={{
+                animation: 'fade_from_bottom',
+                animationDuration: 180,
+              }}
+            />
+            {/* Feature screens accessible from main app */}
+            <Stack.Screen name='activeRecall' />
+            <Stack.Screen name='pomodoro' />
+            <Stack.Screen name='spacedRepetition' />
+            <Stack.Screen name='deepWork' />
+            <Stack.Screen name='editProfile' />
+            <Stack.Screen name='autoStartTimers' />
+            <Stack.Screen name='about' />
+            <Stack.Screen name='helpSupport' />
+            <Stack.Screen name='privacySecurity' />
+          </Stack>
+        </SafeAreaView>
+        {/* Hamburger menu overlay — only on authenticated screens */}
+        {!isAuthScreen && user && <HamburgerMenu />}
+        {/* Status bar with dark text for light backgrounds */}
+        <ThemedStatusBar />
+      </SafeAreaProvider>
+    </ThemeProvider>
   );
 }
