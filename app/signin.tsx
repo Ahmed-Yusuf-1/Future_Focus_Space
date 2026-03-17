@@ -1,8 +1,8 @@
-import { View, Text, TextInput, Image, StyleSheet, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, Pressable } from 'react-native';
+import { View, Text, TextInput, StyleSheet, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, Pressable, Alert } from 'react-native';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { FontAwesome } from '@expo/vector-icons';
-import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithCredential, signOut, getAdditionalUserInfo } from 'firebase/auth';
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithCredential, signOut, getAdditionalUserInfo, sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '../firebase/firebaseConfig';
 import { emailregex, passwordregex } from '@/components/regex';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -104,6 +104,27 @@ export default function Signin() {
 
   const handlesignup = () => {
     router.push('/signup');
+  };
+
+  // Triggers the Firebase password reset email
+  const handleForgotPassword = async () => {
+    Keyboard.dismiss();
+    // First, check if they actually typed an email before hitting "Forgot Password"
+    if (!email || !emailregex.test(email)) {
+      setError("Please enter your valid email address above to reset your password.");
+      return;
+    }
+    
+    try {
+      setLoading(true);
+      await sendPasswordResetEmail(auth, email);
+      setLoading(false);
+      setError(""); // Clear any previous errors
+      Alert.alert("Check your inbox 📧", "A password reset link has been sent to your email.");
+    } catch (err) {
+      setLoading(false);
+      setError("Failed to send reset email. Make sure your email is correct.");
+    }
   };
 
   // Runs local validation before attempting Firebase email/password auth.
@@ -237,9 +258,17 @@ export default function Signin() {
                     disabled={loading}
                   />
 
+
           </ScrollView>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
+
+      <View style={styles.forgotPasswordRow}>
+        <Text style={[styles.footerText, { color: colors.text }]}>Forgot Password?</Text>
+        <Pressable onPress={handleForgotPassword}>
+          <Text style={[styles.footerLink, { color: colors.text }]}> Reset here</Text>
+        </Pressable>
+      </View>
     </LinearGradient>
   );
 }
@@ -330,7 +359,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 15,
   },
   footerText: {
     fontFamily: 'Lato_400Regular',
@@ -359,5 +388,14 @@ const styles = StyleSheet.create({
     opacity: 0.5,
     textTransform: 'uppercase',
     letterSpacing: 1,
+  },
+  forgotPasswordRow: {
+    position: 'absolute',
+    bottom: 30,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
