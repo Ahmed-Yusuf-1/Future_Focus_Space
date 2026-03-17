@@ -2,7 +2,7 @@ import { View, Text, TextInput, Image, StyleSheet, ActivityIndicator, ScrollView
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { FontAwesome } from '@expo/vector-icons';
-import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithCredential, signOut } from 'firebase/auth';
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithCredential, signOut, getAdditionalUserInfo } from 'firebase/auth';
 import { auth } from '../firebase/firebaseConfig';
 import { emailregex, passwordregex } from '@/components/regex';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -12,6 +12,7 @@ import { useTheme } from '../components/ThemeContext';
 import { GoogleAuthButton } from '@/components/GoogleAuthButton';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 import { useIsFocused } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 
@@ -42,6 +43,7 @@ export default function Signin() {
 
 
  const handleGoogleSignIn = async () => {
+   let googleAuthSucceeded = false;
     try {
       setLoading(true); // Optional: if you want your button spinner to trigger
 
@@ -62,8 +64,15 @@ export default function Signin() {
       // Extract the ID token and pass it to Firebase
       if (idToken) {
         const credential = GoogleAuthProvider.credential(idToken);
-        await signInWithCredential(auth, credential);
-        router.replace('/(tabs)/main');
+        const userCredential = await signInWithCredential(auth, credential);
+        const additionalInfo = getAdditionalUserInfo(userCredential);
+
+        if (additionalInfo?.isNewUser) {
+          await AsyncStorage.setItem(`forceOnboarding:${userCredential.user.uid}`, '1');
+        }
+
+        // Root layout auth guard decides onboarding/main destination.
+        googleAuthSucceeded = true;
       } else {
         throw new Error('Google sign-in returned no idToken.');
       }
@@ -81,7 +90,9 @@ export default function Signin() {
         setError('Failed to sign in with Google. Check Google/Firebase client ID and Play signing SHA setup.');
       }
     } finally {
-      setLoading(false);
+      if (!googleAuthSucceeded && !auth.currentUser) {
+        setLoading(false);
+      }
     }
   };
 
@@ -115,7 +126,7 @@ export default function Signin() {
     try {
       setLoading(true);
       await signInWithEmailAndPassword(auth, email, password);
-      router.replace('/(tabs)/main');
+      // Root layout auth guard decides onboarding/main destination.
     } catch (err) {
       setLoading(false);
       setError("Failed to Sign in, Check your credentials.");
