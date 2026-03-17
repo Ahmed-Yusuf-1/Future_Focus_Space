@@ -32,25 +32,25 @@ const SLIDES: Slide[] = [
   {
     id: '1',
     title: 'Welcome to Focus Space',
-    subtitle: 'Build calm, consistent study habits with tools made for deep focus.',
+    subtitle: 'This is your calm study hub. Learn with your mind, not against it.',
     icon: 'rocket-launch-outline',
   },
   {
     id: '2',
     title: 'Use Active Recall',
-    subtitle: 'Strengthen memory by pulling answers from your mind instead of re-reading notes.',
+    subtitle: 'Train long-term memory by retrieving answers instead of rereading.',
     icon: 'brain',
   },
   {
     id: '3',
     title: 'Flow with Pomodoro',
-    subtitle: 'Balance intense focus sessions with smart breaks to sustain energy.',
+    subtitle: 'Work in focused sprints with intentional breaks to keep energy high.',
     icon: 'timer-sand',
   },
   {
     id: '4',
-    title: 'Stay Consistent',
-    subtitle: 'Small daily wins compound into long-term mastery. Your space is ready.',
+    title: 'Build Your Focus Rhythm',
+    subtitle: 'Small daily wins compound fast. You are ready to start your first session.',
     icon: 'calendar-check-outline',
   },
 ];
@@ -73,6 +73,7 @@ export default function Onboarding() {
     try {
       setSaving(true);
       await AsyncStorage.setItem(`onboardingSeen:${uid}`, '1');
+      await AsyncStorage.removeItem(`forceOnboarding:${uid}`);
       router.replace('/(tabs)/main');
     } finally {
       setSaving(false);
@@ -93,6 +94,17 @@ export default function Onboarding() {
     listRef.current?.scrollToIndex({ index: currentIndex + 1, animated: true });
   };
 
+  if (saving) {
+    return (
+      <LinearGradient colors={[colors.gradientStart, colors.gradientEnd]} style={styles.container}>
+        <View style={styles.fullScreenLoader}>
+          <ActivityIndicator size="large" color={colors.text} />
+          <Text style={[styles.loaderText, { color: colors.text }]}>Preparing your Focus Space...</Text>
+        </View>
+      </LinearGradient>
+    );
+  }
+
   return (
     <LinearGradient colors={[colors.gradientStart, colors.gradientEnd]} style={styles.container}>
       <View style={[styles.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 20 }]}> 
@@ -102,6 +114,10 @@ export default function Onboarding() {
           keyExtractor={(item) => item.id}
           horizontal
           pagingEnabled
+          bounces={false}
+          decelerationRate="fast"
+          removeClippedSubviews={false}
+          scrollEventThrottle={16}
           showsHorizontalScrollIndicator={false}
           onMomentumScrollEnd={handleScrollEnd}
           renderItem={({ item }) => (
@@ -240,5 +256,18 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     fontFamily: 'Lato_400Regular',
+  },
+  fullScreenLoader: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 14,
+    paddingHorizontal: 24,
+  },
+  loaderText: {
+    fontSize: 16,
+    textAlign: 'center',
+    fontFamily: 'Lato_400Regular',
+    opacity: 0.8,
   },
 });
