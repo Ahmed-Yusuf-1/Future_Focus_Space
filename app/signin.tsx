@@ -1,4 +1,4 @@
-import { View, Text, TextInput, StyleSheet, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, Pressable, Alert } from 'react-native';
+import { View, Text, TextInput, StyleSheet, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, Pressable } from 'react-native';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { FontAwesome } from '@expo/vector-icons';
@@ -35,6 +35,7 @@ export default function Signin() {
   const [password, setPassword] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { isDark, colors } = useTheme();
@@ -109,6 +110,7 @@ export default function Signin() {
   // Triggers the Firebase password reset email
   const handleForgotPassword = async () => {
     Keyboard.dismiss();
+    setSuccessMessage("");
     // First, check if they actually typed an email before hitting "Forgot Password"
     if (!email || !emailregex.test(email)) {
       setError("Please enter your valid email address above to reset your password.");
@@ -120,9 +122,10 @@ export default function Signin() {
       await sendPasswordResetEmail(auth, email);
       setLoading(false);
       setError(""); // Clear any previous errors
-      Alert.alert("Check your inbox 📧", "A password reset link has been sent to your email.");
+      setSuccessMessage("Check your inbox. A password reset link has been sent to your email.");
     } catch (err) {
       setLoading(false);
+      setSuccessMessage("");
       setError("Failed to send reset email. Make sure your email is correct.");
     }
   };
@@ -130,6 +133,7 @@ export default function Signin() {
   // Runs local validation before attempting Firebase email/password auth.
   const handlesignin = async () => {
     Keyboard.dismiss();
+    setSuccessMessage("");
     if (!email || !emailregex.test(email)) {
       setError("Email is Incorrect, Check Your Credentials.");
       return;
@@ -189,6 +193,13 @@ export default function Signin() {
             {error ? (
               <View style={[styles.errorContainer, { zIndex: 1 }, isDark && { backgroundColor: 'rgba(192, 57, 43, 0.15)', borderColor: 'rgba(192, 57, 43, 0.3)' }]}>
                 <Text style={[styles.errorText, isDark && { color: '#E74C3C' }]}>{error}</Text>
+              </View>
+            ) : null}
+
+            {/* Success message */}
+            {successMessage ? (
+              <View style={[styles.successContainer, { zIndex: 1 }, isDark && { backgroundColor: 'rgba(39, 174, 96, 0.2)', borderColor: 'rgba(39, 174, 96, 0.45)' }]}>
+                <Text style={[styles.successText, isDark && { color: '#7DFFB3' }]}>{successMessage}</Text>
               </View>
             ) : null}
 
@@ -325,6 +336,20 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: '#922B21',
+    fontFamily: 'Lato_400Regular',
+    fontSize: 13,
+  },
+  successContainer: {
+    backgroundColor: 'rgba(39, 174, 96, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(39, 174, 96, 0.3)',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    marginBottom: 16,
+  },
+  successText: {
+    color: '#1E8449',
     fontFamily: 'Lato_400Regular',
     fontSize: 13,
   },
