@@ -2,14 +2,14 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/firebaseConfig';
 
 export const getInvitationDetails = async (inviteId: string) => {
-  // 1. Create the reference (You got this part!)
+  // Resolve the invitation document directly by id.
   const inviteRef = doc(db, "invitations", inviteId);
 
   try {
-    // 2. Fetch the snapshot
+    // Fetch the latest server-cached snapshot for this invitation.
     const snapshot = await getDoc(inviteRef);
 
-    // 3. Check if it exists and return data
+    // Return payload when found, otherwise signal missing invite with null.
     if (snapshot.exists()) {
        return snapshot.data(); 
     } else {
