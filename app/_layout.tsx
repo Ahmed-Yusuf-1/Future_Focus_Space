@@ -146,6 +146,8 @@ export default function Layout(){
   useEffect(() => {
     // onAuthStateChanged returns an unsubscribe function
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      // Block redirects until onboarding state is recalculated for newly signed-in users.
+      setHasSeenOnboarding(currentUser ? null : true);
       // Update user state with current auth user (or null if signed out)
       setUser(currentUser);
       // Mark auth as initialized so navigation logic can proceed
@@ -168,8 +170,17 @@ export default function Layout(){
       }
 
       const onboardingKey = `onboardingSeen:${user.uid}`;
+      const forceOnboardingKey = `forceOnboarding:${user.uid}`;
 
       try {
+        const forceOnboarding = await AsyncStorage.getItem(forceOnboardingKey);
+        if (!isMounted) return;
+
+        if (forceOnboarding === '1') {
+          setHasSeenOnboarding(false);
+          return;
+        }
+
         const stored = await AsyncStorage.getItem(onboardingKey);
         if (!isMounted) return;
 
@@ -203,7 +214,7 @@ export default function Layout(){
     return () => {
       isMounted = false;
     };
-  }, [user]);
+  }, [user, segments[0]]);
 
   /**
    * Deep Link Listener Effect
@@ -292,16 +303,32 @@ export default function Layout(){
     const inAuthGroup = segments[0] === 'signin' || segments[0] === 'signup';
     const currentSegment = segments[0] as string | undefined;
     const inOnboarding = currentSegment === 'onboarding';
+    const inTabsGroup = currentSegment === '(tabs)';
     // Check if user is on the root index page
     const isIndexPage = (segments as string[]).length === 0 || currentSegment === 'index' || currentSegment === undefined;
 
-    if (user && hasSeenOnboarding === false && !inOnboarding) {
+    // During onboarding -> main transition, avoid acting on stale onboarding state.
+    if (user && inTabsGroup && hasSeenOnboarding === false) {
+      return;
+    }
+
+    if (user && hasSeenOnboarding === false && !inOnboarding && currentSegment !== 'signup') {
       router.replace('/onboarding');
       return;
     }
 
     if (user && hasSeenOnboarding === true && inOnboarding) {
       router.replace('/(tabs)/main');
+      return;
+    }
+
+    // Resolve signup destination explicitly to avoid flashing main before onboarding.
+    if (user && currentSegment === 'signup') {
+      if (hasSeenOnboarding === false) {
+        router.replace('/onboarding');
+      } else {
+        router.replace('/(tabs)/main');
+      }
       return;
     }
 
@@ -388,9 +415,21 @@ export default function Layout(){
         {/* Authentication screens */}
         <Stack.Screen name='signin' />
         <Stack.Screen name='signup' />
-        <Stack.Screen name='onboarding' />
+        <Stack.Screen
+          name='onboarding'
+          options={{
+            animation: 'slide_from_right',
+            animationDuration: 180,
+          }}
+        />
         {/* Main tabbed interface (home, calendar, profile, settings) */}
-        <Stack.Screen name='(tabs)' />
+        <Stack.Screen
+          name='(tabs)'
+          options={{
+            animation: 'fade_from_bottom',
+            animationDuration: 180,
+          }}
+        />
         {/* Feature screens accessible from main app */}
         <Stack.Screen name='activeRecall' />
         <Stack.Screen name='pomodoro' />
