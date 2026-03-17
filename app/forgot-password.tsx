@@ -36,12 +36,13 @@ export default function ForgotPassword() {
     Keyboard.dismiss();
     setSuccessMessage('');
 
-    if (!email.trim()) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) {
       setError('Please enter your email for reset.');
       return;
     }
 
-    if (!emailregex.test(email.trim())) {
+    if (!emailregex.test(normalizedEmail)) {
       setError('Please enter a valid email address.');
       return;
     }
@@ -49,7 +50,7 @@ export default function ForgotPassword() {
     try {
       setLoading(true);
       setError('');
-      await sendPasswordResetEmail(auth, email.trim());
+      await sendPasswordResetEmail(auth, normalizedEmail);
       setLoading(false);
       setSuccessMessage('Check your inbox. A password reset link has been sent to your email.');
     } catch {
@@ -126,6 +127,9 @@ export default function ForgotPassword() {
                   onChangeText={setEmail}
                   keyboardType="email-address"
                   autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="email"
+                  textContentType="emailAddress"
                 />
               </View>
             </View>
