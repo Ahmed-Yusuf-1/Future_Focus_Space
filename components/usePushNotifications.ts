@@ -32,7 +32,7 @@ Notifications.setNotificationHandler({
 });
 
 export function usePushNotifications(user: User | null) {
-  // 2. Create a "Ref" to remember the last notification we handled
+  // Prevent duplicate handling when Expo emits repeated response events.
   const lastHandledResponseId = useRef<string | null>(null);
   const notificationsEnabledRef = useRef<boolean>(true);
   const pathname = usePathname();
@@ -97,6 +97,7 @@ export function usePushNotifications(user: User | null) {
       const inviteId = getInviteIdFromNotificationData(data);
 
       if (inviteId) {
+          // If already on Pomodoro, update params only; otherwise navigate in.
           if (pathname === '/pomodoro') {
             router.setParams({ invite: inviteId });
             return;
@@ -153,8 +154,7 @@ export function usePushNotifications(user: User | null) {
   }, [user]);
 
   async function registerForPushNotificationsAsync() {
-    // ... (Keep this function exactly the same as you had it) ...
-    // Copy/paste your existing register logic here
+    // Keep token registration isolated so both auth and settings listeners can reuse it.
     
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(INVITE_NOTIFICATION_CHANNEL_ID, {
@@ -197,6 +197,7 @@ export function usePushNotifications(user: User | null) {
       let pushTokenString = '';
       let resolvedProjectId: string | null = null;
 
+      // Try current EAS project first, then known legacy IDs for backward compatibility.
       for (const candidateProjectId of projectIdCandidates) {
         try {
           const candidateToken = await Notifications.getExpoPushTokenAsync({ projectId: candidateProjectId });
