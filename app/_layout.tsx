@@ -299,6 +299,9 @@ export default function Layout(){
     const currentSegment = segments[0] as string | undefined;
     const inOnboarding = currentSegment === 'onboarding';
     const inTabsGroup = currentSegment === '(tabs)';
+    const requiresEmailVerification =
+      !!user?.providerData?.some((provider) => provider.providerId === 'password') &&
+      !user?.emailVerified;
     // Check if user is on the root index page
     const isIndexPage = (segments as string[]).length === 0 || currentSegment === 'index' || currentSegment === undefined;
 
@@ -312,14 +315,19 @@ export default function Layout(){
       return;
     }
 
-    if (user && hasSeenOnboarding === true && inOnboarding) {
+    if (user && requiresEmailVerification && !inOnboarding) {
+      router.replace('/onboarding');
+      return;
+    }
+
+    if (user && hasSeenOnboarding === true && inOnboarding && !requiresEmailVerification) {
       router.replace('/(tabs)/main');
       return;
     }
 
     // Resolve signup destination explicitly to avoid flashing main before onboarding.
     if (user && currentSegment === 'signup') {
-      if (hasSeenOnboarding === false) {
+      if (hasSeenOnboarding === false || requiresEmailVerification) {
         router.replace('/onboarding');
       } else {
         router.replace('/(tabs)/main');
@@ -330,7 +338,11 @@ export default function Layout(){
     if (user && inAuthGroup) {
       // Scenario 1: User is signed in but viewing auth pages
       // Redirect them to the main app since they're already authenticated
-      router.replace('/(tabs)/main');
+      if (requiresEmailVerification) {
+        router.replace('/onboarding');
+      } else {
+        router.replace('/(tabs)/main');
+      }
     } else if (!user && !inAuthGroup && !isIndexPage) {
       // Scenario 2: User is NOT signed in and trying to access protected routes
       // Redirect them to sign-in page
@@ -339,7 +351,11 @@ export default function Layout(){
       // Scenario 3: User is on the index/landing page
       // Route them based on their authentication status
       if (user) {
-        router.replace('/(tabs)/main');  // Authenticated -> go to main app
+        if (requiresEmailVerification) {
+          router.replace('/onboarding');
+        } else {
+          router.replace('/(tabs)/main');
+        }
       } else {
         router.replace('/signin');        // Not authenticated -> go to sign in
       }
