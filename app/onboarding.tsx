@@ -9,12 +9,14 @@ import {
   NativeSyntheticEvent,
   NativeScrollEvent,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
+import { sendEmailVerification } from 'firebase/auth';
 
 import { auth } from '@/firebase/firebaseConfig';
 import { useTheme } from '@/components/ThemeContext';
@@ -53,6 +55,12 @@ const SLIDES: Slide[] = [
     subtitle: 'Small daily wins compound fast. You are ready to start your first session.',
     icon: 'calendar-check-outline',
   },
+  {
+    id: '5',
+    title: 'Verify Your Email',
+    subtitle: 'Before entering the app, verify your email from your inbox (or spam folder), then tap Get Started.',
+    icon: 'email-check-outline',
+  },
 ];
 
 export default function Onboarding() {
@@ -60,7 +68,13 @@ export default function Onboarding() {
   const { colors, isDark } = useTheme();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const listRef = useRef<FlatList<Slide>>(null);
+
+  const requiresEmailVerification =
+    !!auth.currentUser?.providerData?.some((provider) => provider.providerId === 'password') &&
+    !auth.currentUser?.emailVerified;
 
   const finishOnboarding = async () => {
     const uid = auth.currentUser?.uid;
@@ -72,11 +86,41 @@ export default function Onboarding() {
 
     try {
       setSaving(true);
+
+      if (auth.currentUser) {
+        await auth.currentUser.reload();
+      }
+
+      const stillUnverified =
+        !!auth.currentUser?.providerData?.some((provider) => provider.providerId === 'password') &&
+        !auth.currentUser?.emailVerified;
+
+      if (stillUnverified) {
+        setErrorMessage('Please verify your email before continuing. Check inbox/spam, then tap Get Started again.');
+        return;
+      }
+
       await AsyncStorage.setItem(`onboardingSeen:${uid}`, '1');
       await AsyncStorage.removeItem(`forceOnboarding:${uid}`);
       router.replace('/(tabs)/main');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const resendVerificationEmail = async () => {
+    if (!auth.currentUser) {
+      return;
+    }
+
+    try {
+      setResending(true);
+      await sendEmailVerification(auth.currentUser);
+      Alert.alert('Verification Email Sent', 'Please check your inbox and spam folder for the verification link.');
+    } catch {
+      setErrorMessage('Could not resend verification email right now. Please try again shortly.');
+    } finally {
+      setResending(false);
     }
   };
 
@@ -86,6 +130,8 @@ export default function Onboarding() {
   };
 
   const onNext = () => {
+    setErrorMessage('');
+
     if (currentIndex >= SLIDES.length - 1) {
       finishOnboarding();
       return;
@@ -132,6 +178,10 @@ export default function Onboarding() {
         />
 
         <View style={styles.footer}>
+          {!!errorMessage && (
+            <Text style={[styles.errorText, { color: isDark ? '#FCA5A5' : '#B42318' }]}>{errorMessage}</Text>
+          )}
+
           <View style={styles.dots}>
             {SLIDES.map((slide, index) => {
               const isActive = index === currentIndex;
@@ -156,7 +206,26 @@ export default function Onboarding() {
                 <Text style={[styles.linkText, { color: colors.text }]}>Skip</Text>
               </Pressable>
             ) : (
-              <View style={styles.linkButton} />
+              <Pressable
+                onPress={resendVerificationEmail}
+                style={styles.linkButton}
+                disabled={saving || resending || !requiresEmailVerification}
+              >
+                {resending ? (
+                  <ActivityIndicator size="small" color={colors.text} />
+                ) : (
+                  <Text
+                    style={[
+                      styles.linkText,
+                      {
+                        color: requiresEmailVerification ? colors.text : isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.35)',
+                      },
+                    ]}
+                  >
+                    Resend Email
+                  </Text>
+                )}
+              </Pressable>
             )}
 
             <Pressable
@@ -218,6 +287,12 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: 28,
     paddingTop: 12,
+  },
+  errorText: {
+    fontSize: 14,
+    textAlign: 'center',
+    fontFamily: 'Lato_400Regular',
+    marginBottom: 10,
   },
   dots: {
     flexDirection: 'row',
