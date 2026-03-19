@@ -18,6 +18,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { logSignupStart, logSignupSuccess, logSignupFail } from '@/components/analytics';
 
 const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+const TERMS_URL = process.env.EXPO_PUBLIC_TERMS_URL || 'https://focusspace.dev/terms.html';
+const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL || 'https://focusspace.dev/privacy.html';
 
 GoogleSignin.configure({
   webClientId: GOOGLE_WEB_CLIENT_ID,
@@ -344,14 +346,14 @@ export default function SignUp() {
               By signing up, you agree to our{' '}
               <Text
                 style={styles.consentLink}
-                onPress={() => Linking.openURL('https://focusspace.dev/terms.html')}
+                onPress={() => Linking.openURL(TERMS_URL)}
               >
                 Terms of Service
               </Text>
               {' '}and{' '}
               <Text
                 style={styles.consentLink}
-                onPress={() => Linking.openURL('https://focusspace.dev/privacy.html')}
+                onPress={() => Linking.openURL(PRIVACY_URL)}
               >
                 Privacy Policy
               </Text>
