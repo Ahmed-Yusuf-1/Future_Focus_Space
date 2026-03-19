@@ -15,6 +15,7 @@ const expo = new Expo();
 const INVITE_NOTIFICATION_CHANNEL_ID = "focus-alerts-invites";
 const ENFORCE_APP_CHECK = process.env.ENFORCE_APP_CHECK === "true";
 
+// Shared callable defaults keep security/perf behavior consistent across endpoints.
 const callableOptions = {
   timeoutSeconds: 300,
   enforceAppCheck: ENFORCE_APP_CHECK,
@@ -36,9 +37,11 @@ const enforceRateLimit = async (
   const uid = request.auth?.uid || "";
   const ip = String(request.rawRequest?.ip || "unknown");
   const actor = uid ? `uid:${uid}` : `ip:${ip}`;
+  // Bucket requests into fixed windows (for example, 60-second slices).
   const bucket = Math.floor(Date.now() / (config.windowSeconds * 1000));
 
   const key = `${config.endpoint}:${actor}:${bucket}`;
+  // Store hashed identifiers only so raw uid/ip values are not persisted in docs.
   const keyHash = crypto.createHash("sha256").update(key).digest("hex");
   const actorHash = crypto.createHash("sha256").update(actor).digest("hex");
   const ref = db.collection("_rate_limits").doc(keyHash);

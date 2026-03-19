@@ -22,6 +22,7 @@ const TERMS_URL = process.env.EXPO_PUBLIC_TERMS_URL || 'https://focusspace.dev/t
 const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL || 'https://focusspace.dev/privacy.html';
 
 GoogleSignin.configure({
+  // Firebase Google Auth in React Native requires the OAuth Web Client ID.
   webClientId: GOOGLE_WEB_CLIENT_ID,
 });
 
@@ -65,6 +66,7 @@ export default function SignUp() {
   const isFocused = useIsFocused();
   const router = useRouter();
 
+  // Handles Google signup/signin and initializes profile data for new accounts.
   const handleGoogleSignIn = async () => {
     let googleAuthSucceeded = false;
 
@@ -80,6 +82,7 @@ export default function SignUp() {
       await GoogleSignin.hasPlayServices();
       const userInfo = await GoogleSignin.signIn();
 
+      // Newer SDK responses may nest idToken under data, so we check both shapes.
       const responseIdToken = (userInfo as any)?.data?.idToken ?? (userInfo as any)?.idToken;
       const tokens = !responseIdToken ? await GoogleSignin.getTokens() : null;
       const idToken = responseIdToken ?? tokens?.idToken;
@@ -94,6 +97,7 @@ export default function SignUp() {
       const user = userCredential.user;
 
       if (additionalInfo?.isNewUser) {
+        // Keep Firestore profile creation idempotent if retries happen.
         await setDoc(doc(db, 'users', user.uid), {
           uid: user.uid,
           email: user.email ?? '',
@@ -196,11 +200,13 @@ export default function SignUp() {
 
       let verificationSent = false;
       try {
+        // Try dynamic-link aware settings first for better cross-platform behavior.
         await sendEmailVerification(user, actionCodeSettings);
         verificationSent = true;
       } catch (verificationError) {
         console.warn('Verification email with actionCodeSettings failed, retrying default send.', verificationError);
         try {
+          // Fallback prevents total signup failure if action-code settings are rejected.
           await sendEmailVerification(user);
           verificationSent = true;
         } catch (fallbackError) {
