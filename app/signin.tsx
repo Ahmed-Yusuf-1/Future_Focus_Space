@@ -43,6 +43,7 @@ export default function Signin() {
 
 
 
+  // Signs in with Google, then lets the root auth guard route to onboarding/main.
  const handleGoogleSignIn = async () => {
    let googleAuthSucceeded = false;
     try {
@@ -58,6 +59,7 @@ export default function Signin() {
       // Prompt the native Google login modal
       const userInfo = await GoogleSignin.signIn();
 
+      // Newer SDK responses may nest idToken under data, so we check both shapes.
       const responseIdToken = (userInfo as any)?.data?.idToken ?? (userInfo as any)?.idToken;
       const tokens = !responseIdToken ? await GoogleSignin.getTokens() : null;
       const idToken = responseIdToken ?? tokens?.idToken;
@@ -69,6 +71,7 @@ export default function Signin() {
         const additionalInfo = getAdditionalUserInfo(userCredential);
 
         if (additionalInfo?.isNewUser) {
+          // Force onboarding once for first-time Google accounts.
           await AsyncStorage.setItem(`forceOnboarding:${userCredential.user.uid}`, '1');
         }
 

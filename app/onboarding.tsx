@@ -72,6 +72,7 @@ export default function Onboarding() {
   const [errorMessage, setErrorMessage] = useState('');
   const listRef = useRef<FlatList<Slide>>(null);
 
+  // Enforce verification only for password-auth users; social providers are already trusted.
   const requiresEmailVerification =
     !!auth.currentUser?.providerData?.some((provider) => provider.providerId === 'password') &&
     !auth.currentUser?.emailVerified;
@@ -87,6 +88,7 @@ export default function Onboarding() {
     try {
       setSaving(true);
 
+      // Refresh user metadata so emailVerified reflects the latest server state.
       if (auth.currentUser) {
         await auth.currentUser.reload();
       }
@@ -115,6 +117,7 @@ export default function Onboarding() {
 
     try {
       setResending(true);
+      // Resend is only shown on final slide for verification-gated accounts.
       await sendEmailVerification(auth.currentUser);
       Alert.alert('Verification Email Sent', 'Please check your inbox and spam folder for the verification link.');
     } catch {
