@@ -47,7 +47,7 @@ export default function Signin() {
  const handleGoogleSignIn = async () => {
    let googleAuthSucceeded = false;
     try {
-      setLoading(true); // Optional: if you want your button spinner to trigger
+      setLoading(true); // (Optional): if you want your button spinner to trigger
 
       if (!GOOGLE_WEB_CLIENT_ID) {
         throw new Error('Missing EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID in build environment.');
