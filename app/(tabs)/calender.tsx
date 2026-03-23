@@ -110,6 +110,7 @@ export default function Calendar() {
                         'July', 'August', 'September', 'October', 'November', 'December'];
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const techniqueOptions: StudyTechnique[] = ['Active Recall', 'Pomodoro', 'Spaced Repetition', 'Deep Work', 'Flashcards', 'Custom'];
+    const implementedTechniques = new Set<StudyTechnique>(['Active Recall', 'Pomodoro', 'Spaced Repetition', 'Deep Work', 'Custom']);
 
     const formatDateKey = (date: Date) => {
         const year = date.getFullYear();
@@ -431,26 +432,40 @@ export default function Calendar() {
                         <Text style={[styles.fieldLabel, { color: colors.text }]}>Technique</Text>
                         <View style={styles.techniqueWrap}>
                             {techniqueOptions.map((option) => {
+                                const implemented = implementedTechniques.has(option);
                                 const active = option === selectedTechnique;
                                 return (
                                     <TouchableOpacity
                                         key={option}
-                                        onPress={() => setSelectedTechnique(option)}
+                                        onPress={() => {
+                                            if (implemented) {
+                                                setSelectedTechnique(option);
+                                            }
+                                        }}
+                                        disabled={!implemented}
                                         style={[
                                             styles.techniqueChip,
+                                            !implemented && styles.techniqueChipDisabled,
                                             {
-                                                backgroundColor: active ? colors.charcoal : colors.iconBadge,
+                                                backgroundColor: active && implemented ? colors.charcoal : colors.iconBadge,
                                                 borderColor: colors.cardBorder,
                                             },
                                         ]}
                                     >
-                                        <Text style={[styles.techniqueChipText, { color: active ? (isDark ? '#1A1D21' : organicTheme.bone) : colors.text }]}>
+                                        <Text
+                                            style={[
+                                                styles.techniqueChipText,
+                                                { color: active && implemented ? (isDark ? '#1A1D21' : organicTheme.bone) : colors.text },
+                                                !implemented && styles.techniqueChipTextDisabled,
+                                            ]}
+                                        >
                                             {option}
                                         </Text>
                                     </TouchableOpacity>
                                 );
                             })}
                         </View>
+                        <Text style={[styles.disabledHintText, { color: colors.text }]}>Gray options are coming soon and are not selectable yet.</Text>
 
                         {selectedTechnique === 'Custom' && (
                             <TextInput
@@ -874,9 +889,21 @@ const styles = StyleSheet.create({
         paddingHorizontal: 10,
         paddingVertical: 7,
     },
+    techniqueChipDisabled: {
+        opacity: 0.45,
+    },
     techniqueChipText: {
         fontSize: 12,
         fontFamily: 'Lato_400Regular',
+    },
+    techniqueChipTextDisabled: {
+        opacity: 0.85,
+    },
+    disabledHintText: {
+        fontSize: 11,
+        fontFamily: 'Lato_400Regular',
+        opacity: 0.65,
+        marginTop: 8,
     },
     rowInputs: {
         flexDirection: 'row',
