@@ -110,7 +110,7 @@ export default function Calendar() {
                         'July', 'August', 'September', 'October', 'November', 'December'];
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const techniqueOptions: StudyTechnique[] = ['Active Recall', 'Pomodoro', 'Spaced Repetition', 'Deep Work', 'Flashcards', 'Custom'];
-    const implementedTechniques = new Set<StudyTechnique>(['Active Recall', 'Pomodoro', 'Spaced Repetition', 'Deep Work', 'Custom']);
+    const implementedTechniques = new Set<StudyTechnique>(['Active Recall', 'Pomodoro', 'Custom']);
 
     const formatDateKey = (date: Date) => {
         const year = date.getFullYear();
