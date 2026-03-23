@@ -63,6 +63,7 @@ export default function Calendar() {
     // (separate from selectedDate to allow browsing without changing selection)
     const [currentMonth, setCurrentMonth] = useState(new Date());
     const [events, setEvents] = useState<StudyEvent[]>([]);
+    const [isAddEventExpanded, setIsAddEventExpanded] = useState(true);
 
     // Form state for creating a calendar event on the currently selected date.
     const [eventTitle, setEventTitle] = useState('');
@@ -478,7 +479,24 @@ export default function Calendar() {
 
                 {/* Study Sessions for Selected Date */}
                 <View style={styles.sectionContainer}>
-                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Add Study Event</Text>
+                    <View style={styles.sectionHeaderRow}>
+                        <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>Add Study Event</Text>
+                        <TouchableOpacity
+                            onPress={() => setIsAddEventExpanded((prev) => !prev)}
+                            style={[styles.collapseButton, { backgroundColor: colors.iconBadge, borderColor: colors.cardBorder }]}
+                        >
+                            <Text style={[styles.collapseButtonText, { color: colors.text }]}>
+                                {isAddEventExpanded ? 'Collapse' : 'Expand'}
+                            </Text>
+                            <MaterialIcons
+                                name={isAddEventExpanded ? 'expand-less' : 'expand-more'}
+                                size={18}
+                                color={colors.text}
+                            />
+                        </TouchableOpacity>
+                    </View>
+
+                    {isAddEventExpanded && (
                     <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                         <Text style={[styles.selectedDateText, { color: colors.text }]}>Date: {selectedDate.toLocaleDateString('en-US', {
                             month: 'long',
@@ -809,6 +827,7 @@ export default function Calendar() {
                             <Text style={[styles.addButtonText, { color: isDark ? '#1A1D21' : organicTheme.bone }]}>Add to Calendar</Text>
                         </TouchableOpacity>
                     </View>
+                    )}
 
                     <Text style={[styles.sectionTitle, { color: colors.text }]}>
                         {selectedDate.toLocaleDateString('en-US', { 
@@ -965,14 +984,14 @@ const styles = StyleSheet.create({
         color: organicTheme.dark,
     },
     heroTitle: {
-        fontSize: 30,
+        fontSize: 25,
         fontFamily: 'PlayfairDisplay_400Regular',
         color: organicTheme.dark,
-        lineHeight: 30,
+        lineHeight: 26,
     },
     heroTitleItalic: {
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
-        fontSize: 30,
+        fontSize: 25,
     },
     // Descriptive subtitle text
     heroSubtitle: {
@@ -1113,6 +1132,26 @@ const styles = StyleSheet.create({
     sectionContainer: {
         paddingHorizontal: 24,
         paddingTop: 10,
+    },
+    sectionHeaderRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 12,
+    },
+    collapseButton: {
+        borderWidth: 1,
+        borderRadius: 999,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 2,
+    },
+    collapseButtonText: {
+        fontSize: 12,
+        fontFamily: 'Lato_400Regular',
+        fontWeight: '600',
     },
     formCard: {
         borderWidth: 1,
