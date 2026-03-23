@@ -12,15 +12,15 @@
  * consistent learning schedules.
  */
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 // React Native core UI components
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, TextInput, Alert } from 'react-native';
 // Smooth gradient backgrounds
 import { LinearGradient } from 'expo-linear-gradient';
 // Handle safe areas for notches and system UI
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-// Reusable card component and theme colors (OrganicCard not used but imported for consistency)
-import { OrganicCard, organicTheme } from '../../components/OrganicCard';
+// Theme constants for shared palette fallback values
+import { organicTheme } from '../../components/OrganicCard';
 // Icon libraries for calendar navigation and session types
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AntDesign from '@expo/vector-icons/AntDesign';
@@ -29,6 +29,18 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../../components/ThemeContext';
+
+type StudyTechnique = 'Active Recall' | 'Pomodoro' | 'Spaced Repetition' | 'Deep Work' | 'Flashcards' | 'Custom';
+
+interface StudyEvent {
+    id: string;
+    title: string;
+    dateKey: string;
+    time: string;
+    durationMinutes: number;
+    technique: string;
+    notes?: string;
+}
 
 /**
  * Main Calendar component that renders the study calendar page.
@@ -49,6 +61,15 @@ export default function Calendar() {
     // Current month being displayed in the calendar view
     // (separate from selectedDate to allow browsing without changing selection)
     const [currentMonth, setCurrentMonth] = useState(new Date());
+    const [events, setEvents] = useState<StudyEvent[]>([]);
+
+    // Form state for creating a calendar event on the currently selected date.
+    const [eventTitle, setEventTitle] = useState('');
+    const [selectedTechnique, setSelectedTechnique] = useState<StudyTechnique>('Active Recall');
+    const [customTechnique, setCustomTechnique] = useState('');
+    const [eventTime, setEventTime] = useState('');
+    const [durationMinutes, setDurationMinutes] = useState('45');
+    const [eventNotes, setEventNotes] = useState('');
 
     // Load custom Google Fonts asynchronously
     const [fontsLoaded] = useFonts({
@@ -88,6 +109,132 @@ export default function Calendar() {
     const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
                         'July', 'August', 'September', 'October', 'November', 'December'];
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const techniqueOptions: StudyTechnique[] = ['Active Recall', 'Pomodoro', 'Spaced Repetition', 'Deep Work', 'Flashcards', 'Custom'];
+
+    const formatDateKey = (date: Date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+
+    const parseTimeToMinutes = (time: string) => {
+        const [hours, minutes] = time.split(':').map(Number);
+        return hours * 60 + minutes;
+    };
+
+    const selectedDateKey = useMemo(() => formatDateKey(selectedDate), [selectedDate]);
+
+    const selectedDateEvents = useMemo(() => {
+        return events
+            .filter((event) => event.dateKey === selectedDateKey)
+            .sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
+    }, [events, selectedDateKey]);
+
+    const upcomingEvents = useMemo(() => {
+        const todayKey = formatDateKey(new Date());
+        return events
+            .filter((event) => event.dateKey >= todayKey)
+            .sort((a, b) => {
+                if (a.dateKey === b.dateKey) {
+                    return parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time);
+                }
+                return a.dateKey.localeCompare(b.dateKey);
+            })
+            .slice(0, 5);
+    }, [events]);
+
+    const monthEvents = useMemo(() => {
+        return events.filter((event) => {
+            const [year, month] = event.dateKey.split('-').map(Number);
+            return year === currentMonth.getFullYear() && month - 1 === currentMonth.getMonth();
+        });
+    }, [events, currentMonth]);
+
+    const monthlyStudyDays = useMemo(() => new Set(monthEvents.map((event) => event.dateKey)).size, [monthEvents]);
+    const monthlyTotalMinutes = useMemo(
+        () => monthEvents.reduce((total, event) => total + event.durationMinutes, 0),
+        [monthEvents]
+    );
+    const monthlyAverageMinutes = useMemo(
+        () => (monthlyStudyDays === 0 ? 0 : Math.round(monthlyTotalMinutes / monthlyStudyDays)),
+        [monthlyStudyDays, monthlyTotalMinutes]
+    );
+
+    const formatMinutes = (minutes: number) => {
+        if (minutes <= 0) {
+            return '0m';
+        }
+        const hours = Math.floor(minutes / 60);
+        const remaining = minutes % 60;
+        if (hours === 0) {
+            return `${remaining}m`;
+        }
+        if (remaining === 0) {
+            return `${hours}h`;
+        }
+        return `${hours}h ${remaining}m`;
+    };
+
+    const getTechniqueIcon = (technique: string) => {
+        const normalized = technique.toLowerCase();
+        if (normalized.includes('recall')) {
+            return <MaterialIcons name="psychology" size={22} color={colors.text} />;
+        }
+        return <AntDesign name="hourglass" size={22} color={colors.text} />;
+    };
+
+    const hasEventsOnDay = (day: number) => {
+        const dateKey = formatDateKey(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day));
+        return events.some((event) => event.dateKey === dateKey);
+    };
+
+    const handleAddEvent = () => {
+        const trimmedTitle = eventTitle.trim();
+        const trimmedTime = eventTime.trim();
+        const trimmedNotes = eventNotes.trim();
+        const enteredDuration = Number(durationMinutes);
+
+        if (!trimmedTitle) {
+            Alert.alert('Missing title', 'Please enter what you plan to study.');
+            return;
+        }
+
+        if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(trimmedTime)) {
+            Alert.alert('Invalid time', 'Enter time using 24-hour format (HH:MM), for example 14:30.');
+            return;
+        }
+
+        if (!Number.isFinite(enteredDuration) || enteredDuration <= 0) {
+            Alert.alert('Invalid duration', 'Please enter a duration in minutes greater than 0.');
+            return;
+        }
+
+        const resolvedTechnique = selectedTechnique === 'Custom' ? customTechnique.trim() : selectedTechnique;
+        if (!resolvedTechnique) {
+            Alert.alert('Missing technique', 'Please choose a technique or provide a custom one.');
+            return;
+        }
+
+        const newEvent: StudyEvent = {
+            id: `${selectedDateKey}-${Date.now()}`,
+            title: trimmedTitle,
+            dateKey: selectedDateKey,
+            time: trimmedTime,
+            durationMinutes: enteredDuration,
+            technique: resolvedTechnique,
+            notes: trimmedNotes || undefined,
+        };
+
+        setEvents((previous) => [...previous, newEvent]);
+        setEventTitle('');
+        setEventTime('');
+        setDurationMinutes('45');
+        setEventNotes('');
+        if (selectedTechnique === 'Custom') {
+            setCustomTechnique('');
+        }
+    };
 
     /**
      * Navigate to the previous month in the calendar view
@@ -171,9 +318,8 @@ export default function Calendar() {
                             {day}
                         </Text>
                     </View>
-                    {/* Activity indicator dots - shows days with study sessions */}
-                    {/* TODO: Replace hardcoded dates with actual session data */}
-                    {(day === 5 || day === 12 || day === 18 || day === 25) && (
+                    {/* Activity indicator dots - shows days with user-created study sessions */}
+                    {hasEventsOnDay(day) && (
                         <View style={[styles.activityDot, { backgroundColor: colors.charcoal }]} />
                     )}
                 </TouchableOpacity>
@@ -182,26 +328,6 @@ export default function Calendar() {
         
         return days;
     };
-
-    // ============================================
-    // SAMPLE DATA (TODO: Replace with actual data from Firebase)
-    // ============================================
-    
-    /**
-     * Sample study sessions for demonstration
-     * In production, this should be fetched from Firebase based on selectedDate
-     * Each session contains:
-     * - id: Unique identifier
-     * - title: Session name/subject
-     * - time: Start time of the session
-     * - duration: How long the session lasted
-     * - type: 'pomodoro' or 'recall' (determines icon displayed)
-     */
-    const studySessions = [
-        { id: 1, title: 'Mathematics Study', time: '09:00 AM', duration: '2h 30m', type: 'pomodoro' },
-        { id: 2, title: 'Active Recall - Biology', time: '02:00 PM', duration: '1h 15m', type: 'recall' },
-        { id: 3, title: 'Programming Practice', time: '05:30 PM', duration: '3h 00m', type: 'pomodoro' },
-    ];
 
     if (!fontsLoaded) {
         return <View style={{ flex: 1, backgroundColor: colors.gradientStart }} />;
@@ -278,6 +404,137 @@ export default function Calendar() {
 
                 {/* Study Sessions for Selected Date */}
                 <View style={styles.sectionContainer}>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Add Study Event</Text>
+                    <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <Text style={[styles.selectedDateText, { color: colors.text }]}>Date: {selectedDate.toLocaleDateString('en-US', {
+                            month: 'long',
+                            day: 'numeric',
+                            year: 'numeric',
+                        })}</Text>
+
+                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Session title</Text>
+                        <TextInput
+                            value={eventTitle}
+                            onChangeText={setEventTitle}
+                            placeholder="What are you studying?"
+                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                            style={[
+                                styles.textInput,
+                                {
+                                    color: colors.text,
+                                    backgroundColor: colors.iconBadge,
+                                    borderColor: colors.cardBorder,
+                                },
+                            ]}
+                        />
+
+                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Technique</Text>
+                        <View style={styles.techniqueWrap}>
+                            {techniqueOptions.map((option) => {
+                                const active = option === selectedTechnique;
+                                return (
+                                    <TouchableOpacity
+                                        key={option}
+                                        onPress={() => setSelectedTechnique(option)}
+                                        style={[
+                                            styles.techniqueChip,
+                                            {
+                                                backgroundColor: active ? colors.charcoal : colors.iconBadge,
+                                                borderColor: colors.cardBorder,
+                                            },
+                                        ]}
+                                    >
+                                        <Text style={[styles.techniqueChipText, { color: active ? (isDark ? '#1A1D21' : organicTheme.bone) : colors.text }]}>
+                                            {option}
+                                        </Text>
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </View>
+
+                        {selectedTechnique === 'Custom' && (
+                            <TextInput
+                                value={customTechnique}
+                                onChangeText={setCustomTechnique}
+                                placeholder="Enter custom technique"
+                                placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                                style={[
+                                    styles.textInput,
+                                    {
+                                        color: colors.text,
+                                        backgroundColor: colors.iconBadge,
+                                        borderColor: colors.cardBorder,
+                                    },
+                                ]}
+                            />
+                        )}
+
+                        <View style={styles.rowInputs}>
+                            <View style={styles.halfInput}>
+                                <Text style={[styles.fieldLabel, { color: colors.text }]}>Time (HH:MM)</Text>
+                                <TextInput
+                                    value={eventTime}
+                                    onChangeText={setEventTime}
+                                    placeholder="14:00"
+                                    keyboardType="numbers-and-punctuation"
+                                    placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                                    style={[
+                                        styles.textInput,
+                                        {
+                                            color: colors.text,
+                                            backgroundColor: colors.iconBadge,
+                                            borderColor: colors.cardBorder,
+                                        },
+                                    ]}
+                                />
+                            </View>
+                            <View style={styles.halfInput}>
+                                <Text style={[styles.fieldLabel, { color: colors.text }]}>Duration (min)</Text>
+                                <TextInput
+                                    value={durationMinutes}
+                                    onChangeText={setDurationMinutes}
+                                    placeholder="45"
+                                    keyboardType="numeric"
+                                    placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                                    style={[
+                                        styles.textInput,
+                                        {
+                                            color: colors.text,
+                                            backgroundColor: colors.iconBadge,
+                                            borderColor: colors.cardBorder,
+                                        },
+                                    ]}
+                                />
+                            </View>
+                        </View>
+
+                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Notes (optional)</Text>
+                        <TextInput
+                            value={eventNotes}
+                            onChangeText={setEventNotes}
+                            placeholder="Add context, goals, or chapter details"
+                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                            multiline
+                            textAlignVertical="top"
+                            style={[
+                                styles.textInput,
+                                styles.notesInput,
+                                {
+                                    color: colors.text,
+                                    backgroundColor: colors.iconBadge,
+                                    borderColor: colors.cardBorder,
+                                },
+                            ]}
+                        />
+
+                        <TouchableOpacity
+                            onPress={handleAddEvent}
+                            style={[styles.addButton, { backgroundColor: colors.charcoal }]}
+                        >
+                            <Text style={[styles.addButtonText, { color: isDark ? '#1A1D21' : organicTheme.bone }]}>Add to Calendar</Text>
+                        </TouchableOpacity>
+                    </View>
+
                     <Text style={[styles.sectionTitle, { color: colors.text }]}>
                         {selectedDate.toLocaleDateString('en-US', { 
                             month: 'long', 
@@ -286,32 +543,58 @@ export default function Calendar() {
                         })}
                     </Text>
 
-                    {studySessions.map((session, index) => (
-                        <View key={session.id} style={[styles.sessionCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                    {selectedDateEvents.map((session) => (
+                        <View key={session.id} style={[styles.sessionCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}> 
                             <View style={[styles.sessionIconContainer, { backgroundColor: colors.iconBadge }]}>
-                                {session.type === 'pomodoro' ? (
-                                    <AntDesign name="hourglass" size={22} color={colors.text} />
-                                ) : (
-                                    <MaterialIcons name="psychology" size={22} color={colors.text} />
-                                )}
+                                {getTechniqueIcon(session.technique)}
                             </View>
                             <View style={styles.sessionDetails}>
                                 <Text style={[styles.sessionTitle, { color: colors.text }]}>{session.title}</Text>
+                                <Text style={[styles.sessionTechnique, { color: colors.text }]}>{session.technique}</Text>
                                 <View style={styles.sessionMeta}>
                                     <AntDesign name="clock-circle" size={12} color={colors.text} style={{ opacity: 0.6 }} />
                                     <Text style={[styles.sessionTime, { color: colors.text }]}>{session.time}</Text>
-                                    <Text style={[styles.sessionDuration, { color: colors.text }]}>• {session.duration}</Text>
+                                    <Text style={[styles.sessionDuration, { color: colors.text }]}>• {formatMinutes(session.durationMinutes)}</Text>
                                 </View>
+                                {session.notes ? (
+                                    <Text style={[styles.sessionNotes, { color: colors.text }]}>{session.notes}</Text>
+                                ) : null}
                             </View>
                             <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
                         </View>
                     ))}
 
-                    {studySessions.length === 0 && (
+                    {selectedDateEvents.length === 0 && (
                         <View style={[styles.emptyStateCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                             <MaterialIcons name="event-available" size={48} color={colors.text} style={{ opacity: 0.3 }} />
-                            <Text style={[styles.emptyStateText, { color: colors.text }]}>No study sessions scheduled</Text>
-                            <Text style={[styles.emptyStateSubtext, { color: colors.text }]}>Start a study session to track your progress</Text>
+                            <Text style={[styles.emptyStateText, { color: colors.text }]}>No events for this day</Text>
+                            <Text style={[styles.emptyStateSubtext, { color: colors.text }]}>Add a study event above and it will appear here.</Text>
+                        </View>
+                    )}
+                </View>
+
+                {/* Upcoming Events */}
+                <View style={styles.sectionContainer}>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Upcoming Events</Text>
+                    {upcomingEvents.map((event) => (
+                        <View key={`upcoming-${event.id}`} style={[styles.sessionCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}> 
+                            <View style={[styles.sessionIconContainer, { backgroundColor: colors.iconBadge }]}> 
+                                {getTechniqueIcon(event.technique)}
+                            </View>
+                            <View style={styles.sessionDetails}>
+                                <Text style={[styles.sessionTitle, { color: colors.text }]}>{event.title}</Text>
+                                <Text style={[styles.sessionTechnique, { color: colors.text }]}>
+                                    {event.dateKey} • {event.time} • {formatMinutes(event.durationMinutes)}
+                                </Text>
+                            </View>
+                        </View>
+                    ))}
+
+                    {upcomingEvents.length === 0 && (
+                        <View style={[styles.emptyStateCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}> 
+                            <MaterialIcons name="event-busy" size={40} color={colors.text} style={{ opacity: 0.3 }} />
+                            <Text style={[styles.emptyStateText, { color: colors.text }]}>No upcoming events</Text>
+                            <Text style={[styles.emptyStateSubtext, { color: colors.text }]}>Your next sessions will show up here.</Text>
                         </View>
                     )}
                 </View>
@@ -324,7 +607,7 @@ export default function Calendar() {
                             <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
                                 <MaterialIcons name="event-available" size={20} color={colors.text} />
                             </View>
-                            <Text style={[styles.miniStatNumber, { color: colors.text }]}>12</Text>
+                            <Text style={[styles.miniStatNumber, { color: colors.text }]}>{monthlyStudyDays}</Text>
                             <Text style={[styles.miniStatLabel, { color: colors.text }]}>Study Days</Text>
                         </View>
 
@@ -332,7 +615,7 @@ export default function Calendar() {
                             <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
                                 <AntDesign name="clock-circle" size={20} color={colors.text} />
                             </View>
-                            <Text style={[styles.miniStatNumber, { color: colors.text }]}>48h</Text>
+                            <Text style={[styles.miniStatNumber, { color: colors.text }]}>{formatMinutes(monthlyTotalMinutes)}</Text>
                             <Text style={[styles.miniStatLabel, { color: colors.text }]}>Total Time</Text>
                         </View>
 
@@ -340,7 +623,7 @@ export default function Calendar() {
                             <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
                                 <Ionicons name="trending-up" size={20} color={colors.text} />
                             </View>
-                            <Text style={[styles.miniStatNumber, { color: colors.text }]}>4h</Text>
+                            <Text style={[styles.miniStatNumber, { color: colors.text }]}>{formatMinutes(monthlyAverageMinutes)}</Text>
                             <Text style={[styles.miniStatLabel, { color: colors.text }]}>Daily Avg</Text>
                         </View>
                     </View>
@@ -550,6 +833,70 @@ const styles = StyleSheet.create({
         paddingHorizontal: 24,
         paddingTop: 10,
     },
+    formCard: {
+        borderWidth: 1,
+        borderRadius: 18,
+        padding: 14,
+        marginBottom: 20,
+    },
+    selectedDateText: {
+        fontSize: 13,
+        fontFamily: 'Lato_400Regular',
+        opacity: 0.8,
+        marginBottom: 10,
+    },
+    fieldLabel: {
+        fontSize: 12,
+        fontFamily: 'Lato_400Regular',
+        opacity: 0.8,
+        marginBottom: 6,
+        marginTop: 8,
+    },
+    textInput: {
+        borderWidth: 1,
+        borderRadius: 12,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        fontFamily: 'Lato_400Regular',
+        fontSize: 14,
+    },
+    notesInput: {
+        minHeight: 80,
+    },
+    techniqueWrap: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 8,
+    },
+    techniqueChip: {
+        borderWidth: 1,
+        borderRadius: 20,
+        paddingHorizontal: 10,
+        paddingVertical: 7,
+    },
+    techniqueChipText: {
+        fontSize: 12,
+        fontFamily: 'Lato_400Regular',
+    },
+    rowInputs: {
+        flexDirection: 'row',
+        gap: 10,
+    },
+    halfInput: {
+        flex: 1,
+    },
+    addButton: {
+        marginTop: 14,
+        borderRadius: 12,
+        paddingVertical: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    addButtonText: {
+        fontSize: 14,
+        fontFamily: 'Lato_400Regular',
+        fontWeight: '600',
+    },
     // Section header text (date or "This Month")
     sectionTitle: {
         fontSize: 18,
@@ -587,6 +934,12 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         color: organicTheme.dark,
     },
+    sessionTechnique: {
+        fontSize: 12,
+        fontFamily: 'Lato_400Regular',
+        opacity: 0.7,
+        marginTop: 2,
+    },
     sessionMeta: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -604,6 +957,13 @@ const styles = StyleSheet.create({
         fontFamily: 'Lato_400Regular',
         color: organicTheme.dark,
         opacity: 0.6,
+    },
+    sessionNotes: {
+        fontSize: 12,
+        fontFamily: 'Lato_400Regular',
+        opacity: 0.65,
+        marginTop: 6,
+        lineHeight: 18,
     },
     emptyStateCard: {
         backgroundColor: 'rgba(255, 255, 255, 0.55)',
