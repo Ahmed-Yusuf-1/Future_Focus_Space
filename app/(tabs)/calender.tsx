@@ -14,7 +14,7 @@
 
 import React, { useMemo, useState } from 'react';
 // React Native core UI components
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, TextInput, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, TextInput, Alert, Platform, Modal } from 'react-native';
 // Smooth gradient backgrounds
 import { LinearGradient } from 'expo-linear-gradient';
 // Handle safe areas for notches and system UI
@@ -29,6 +29,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../../components/ThemeContext';
+import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 
 type StudyTechnique = 'Active Recall' | 'Pomodoro' | 'Spaced Repetition' | 'Deep Work' | 'Flashcards' | 'Custom';
 
@@ -72,6 +73,9 @@ export default function Calendar() {
     const [eventTime, setEventTime] = useState('');
     const [durationMinutes, setDurationMinutes] = useState('45');
     const [eventNotes, setEventNotes] = useState('');
+    const [showAndroidTimePicker, setShowAndroidTimePicker] = useState(false);
+    const [showIosTimePickerModal, setShowIosTimePickerModal] = useState(false);
+    const [pickerTime, setPickerTime] = useState(new Date());
 
     // Technique-specific options for richer scheduling.
     const [activeRecallMode, setActiveRecallMode] = useState<'Blurting' | 'Question Drill' | 'Teach Back'>('Blurting');
@@ -131,6 +135,22 @@ export default function Calendar() {
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const day = String(date.getDate()).padStart(2, '0');
         return `${year}-${month}-${day}`;
+    };
+
+    const formatTimeForField = (date: Date) => {
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        return `${hours}:${minutes}`;
+    };
+
+    const parseTimeStringToDate = (time: string) => {
+        const parsed = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time.trim());
+        const nextDate = new Date();
+        if (!parsed) {
+            return nextDate;
+        }
+        nextDate.setHours(Number(parsed[1]), Number(parsed[2]), 0, 0);
+        return nextDate;
     };
 
     const parseTimeToMinutes = (time: string) => {
@@ -212,6 +232,31 @@ export default function Calendar() {
     const hasEventsOnDay = (day: number) => {
         const dateKey = formatDateKey(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day));
         return events.some((event) => event.dateKey === dateKey);
+    };
+
+    const openTimePicker = () => {
+        const seedTime = eventTime ? parseTimeStringToDate(eventTime) : new Date();
+        setPickerTime(seedTime);
+
+        if (Platform.OS === 'ios') {
+            setShowIosTimePickerModal(true);
+            return;
+        }
+
+        setShowAndroidTimePicker(true);
+    };
+
+    const onAndroidTimeChange = (event: DateTimePickerEvent, date?: Date) => {
+        setShowAndroidTimePicker(false);
+        if (event.type === 'set' && date) {
+            setEventTime(formatTimeForField(date));
+            setPickerTime(date);
+        }
+    };
+
+    const confirmIosTime = () => {
+        setEventTime(formatTimeForField(pickerTime));
+        setShowIosTimePickerModal(false);
     };
 
     const handleAddEvent = () => {
@@ -784,22 +829,25 @@ export default function Calendar() {
                             />
                         )}
 
-                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Start time (HH:MM)</Text>
-                        <TextInput
-                            value={eventTime}
-                            onChangeText={setEventTime}
-                            placeholder="14:00"
-                            keyboardType="numbers-and-punctuation"
-                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Start time</Text>
+                        <TouchableOpacity
+                            onPress={openTimePicker}
                             style={[
-                                styles.textInput,
+                                styles.timePickerTrigger,
                                 {
-                                    color: colors.text,
                                     backgroundColor: colors.iconBadge,
                                     borderColor: colors.cardBorder,
                                 },
                             ]}
-                        />
+                        >
+                            <View style={styles.timePickerTriggerLeft}>
+                                <AntDesign name="clock-circle" size={14} color={colors.text} />
+                                <Text style={[styles.timePickerTriggerText, { color: colors.text }]}>
+                                    {eventTime || 'Select start time'}
+                                </Text>
+                            </View>
+                            <MaterialIcons name="expand-more" size={20} color={colors.text} />
+                        </TouchableOpacity>
 
                         <Text style={[styles.fieldLabel, { color: colors.text }]}>Notes (optional)</Text>
                         <TextInput
@@ -826,6 +874,50 @@ export default function Calendar() {
                         >
                             <Text style={[styles.addButtonText, { color: isDark ? '#1A1D21' : organicTheme.bone }]}>Add to Calendar</Text>
                         </TouchableOpacity>
+
+                        {showAndroidTimePicker && (
+                            <DateTimePicker
+                                value={pickerTime}
+                                mode="time"
+                                is24Hour
+                                display="default"
+                                onChange={onAndroidTimeChange}
+                            />
+                        )}
+
+                        <Modal
+                            visible={showIosTimePickerModal}
+                            transparent
+                            animationType="slide"
+                            onRequestClose={() => setShowIosTimePickerModal(false)}
+                        >
+                            <View style={styles.modalBackdrop}>
+                                <View style={[styles.modalCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                                    <View style={styles.modalHeader}>
+                                        <TouchableOpacity onPress={() => setShowIosTimePickerModal(false)}>
+                                            <Text style={[styles.modalButtonText, { color: colors.text }]}>Cancel</Text>
+                                        </TouchableOpacity>
+                                        <Text style={[styles.modalTitle, { color: colors.text }]}>Choose Time</Text>
+                                        <TouchableOpacity onPress={confirmIosTime}>
+                                            <Text style={[styles.modalButtonText, { color: colors.text }]}>Done</Text>
+                                        </TouchableOpacity>
+                                    </View>
+
+                                    <DateTimePicker
+                                        value={pickerTime}
+                                        mode="time"
+                                        is24Hour
+                                        display="spinner"
+                                        onChange={(_, date) => {
+                                            if (date) {
+                                                setPickerTime(date);
+                                            }
+                                        }}
+                                        style={styles.iosSpinner}
+                                    />
+                                </View>
+                            </View>
+                        </Modal>
                     </View>
                     )}
 
@@ -1179,6 +1271,56 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         fontFamily: 'Lato_400Regular',
         fontSize: 14,
+    },
+    timePickerTrigger: {
+        borderWidth: 1,
+        borderRadius: 12,
+        paddingHorizontal: 12,
+        paddingVertical: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+    },
+    timePickerTriggerLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    timePickerTriggerText: {
+        fontFamily: 'Lato_400Regular',
+        fontSize: 14,
+    },
+    modalBackdrop: {
+        flex: 1,
+        justifyContent: 'flex-end',
+        backgroundColor: 'rgba(0,0,0,0.28)',
+    },
+    modalCard: {
+        borderTopLeftRadius: 22,
+        borderTopRightRadius: 22,
+        borderWidth: 1,
+        borderBottomWidth: 0,
+        paddingBottom: 20,
+    },
+    modalHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingHorizontal: 18,
+        paddingTop: 14,
+        paddingBottom: 10,
+    },
+    modalTitle: {
+        fontFamily: 'PlayfairDisplay_400Regular',
+        fontSize: 16,
+    },
+    modalButtonText: {
+        fontFamily: 'Lato_400Regular',
+        fontWeight: '600',
+        fontSize: 14,
+    },
+    iosSpinner: {
+        alignSelf: 'center',
     },
     notesInput: {
         minHeight: 80,
