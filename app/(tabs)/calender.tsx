@@ -39,6 +39,7 @@ interface StudyEvent {
     time: string;
     durationMinutes: number;
     technique: string;
+    techniqueSummary?: string;
     notes?: string;
 }
 
@@ -70,6 +71,17 @@ export default function Calendar() {
     const [eventTime, setEventTime] = useState('');
     const [durationMinutes, setDurationMinutes] = useState('45');
     const [eventNotes, setEventNotes] = useState('');
+
+    // Technique-specific options for richer scheduling.
+    const [activeRecallMode, setActiveRecallMode] = useState<'Blurting' | 'Question Drill' | 'Teach Back'>('Blurting');
+    const [activeRecallRounds, setActiveRecallRounds] = useState('3');
+    const [activeRecallSource, setActiveRecallSource] = useState('');
+
+    const [pomodoroFocusMinutes, setPomodoroFocusMinutes] = useState('25');
+    const [pomodoroShortBreak, setPomodoroShortBreak] = useState('5');
+    const [pomodoroLongBreak, setPomodoroLongBreak] = useState('15');
+    const [pomodoroCycles, setPomodoroCycles] = useState('4');
+    const [pomodoroGoal, setPomodoroGoal] = useState('');
 
     // Load custom Google Fonts asynchronously
     const [fontsLoaded] = useFonts({
@@ -111,6 +123,7 @@ export default function Calendar() {
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const techniqueOptions: StudyTechnique[] = ['Active Recall', 'Pomodoro', 'Spaced Repetition', 'Deep Work', 'Flashcards', 'Custom'];
     const implementedTechniques = new Set<StudyTechnique>(['Active Recall', 'Pomodoro', 'Custom']);
+    const activeRecallModes: Array<'Blurting' | 'Question Drill' | 'Teach Back'> = ['Blurting', 'Question Drill', 'Teach Back'];
 
     const formatDateKey = (date: Date) => {
         const year = date.getFullYear();
@@ -185,6 +198,16 @@ export default function Calendar() {
         return <AntDesign name="hourglass" size={22} color={colors.text} />;
     };
 
+    const calculatePomodoroDuration = (focus: number, shortBreak: number, longBreak: number, cycles: number) => {
+        if (cycles <= 0) {
+            return 0;
+        }
+        const focusBlock = focus * cycles;
+        const shortBreakBlock = shortBreak * Math.max(cycles - 1, 0);
+        const longBreakBlock = cycles >= 4 ? longBreak : 0;
+        return focusBlock + shortBreakBlock + longBreakBlock;
+    };
+
     const hasEventsOnDay = (day: number) => {
         const dateKey = formatDateKey(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day));
         return events.some((event) => event.dateKey === dateKey);
@@ -207,8 +230,10 @@ export default function Calendar() {
         }
 
         if (!Number.isFinite(enteredDuration) || enteredDuration <= 0) {
-            Alert.alert('Invalid duration', 'Please enter a duration in minutes greater than 0.');
-            return;
+            if (selectedTechnique !== 'Pomodoro') {
+                Alert.alert('Invalid duration', 'Please enter a duration in minutes greater than 0.');
+                return;
+            }
         }
 
         const resolvedTechnique = selectedTechnique === 'Custom' ? customTechnique.trim() : selectedTechnique;
@@ -217,13 +242,59 @@ export default function Calendar() {
             return;
         }
 
+        let resolvedDuration = enteredDuration;
+        let techniqueSummary = '';
+
+        if (selectedTechnique === 'Active Recall') {
+            const rounds = Number(activeRecallRounds);
+            const source = activeRecallSource.trim();
+
+            if (!Number.isFinite(rounds) || rounds <= 0) {
+                Alert.alert('Invalid rounds', 'Please enter recall rounds greater than 0.');
+                return;
+            }
+            if (!source) {
+                Alert.alert('Missing source', 'Please add material/source for active recall.');
+                return;
+            }
+            if (!Number.isFinite(resolvedDuration) || resolvedDuration <= 0) {
+                Alert.alert('Invalid duration', 'Please enter a duration in minutes for active recall.');
+                return;
+            }
+
+            techniqueSummary = `${activeRecallMode} • ${rounds} rounds • ${source}`;
+        }
+
+        if (selectedTechnique === 'Pomodoro') {
+            const focus = Number(pomodoroFocusMinutes);
+            const shortBreak = Number(pomodoroShortBreak);
+            const longBreak = Number(pomodoroLongBreak);
+            const cycles = Number(pomodoroCycles);
+
+            if (!Number.isFinite(focus) || focus <= 0 || !Number.isFinite(shortBreak) || shortBreak < 0 || !Number.isFinite(longBreak) || longBreak < 0 || !Number.isFinite(cycles) || cycles <= 0) {
+                Alert.alert('Invalid Pomodoro settings', 'Use valid numbers for focus, breaks, and cycles.');
+                return;
+            }
+
+            resolvedDuration = calculatePomodoroDuration(focus, shortBreak, longBreak, cycles);
+            techniqueSummary = `${focus}/${shortBreak}/${longBreak} mins • ${cycles} cycles${pomodoroGoal.trim() ? ` • Goal: ${pomodoroGoal.trim()}` : ''}`;
+        }
+
+        if (selectedTechnique === 'Custom') {
+            if (!Number.isFinite(resolvedDuration) || resolvedDuration <= 0) {
+                Alert.alert('Invalid duration', 'Please enter a duration in minutes for this custom session.');
+                return;
+            }
+        }
+
         const newEvent: StudyEvent = {
             id: `${selectedDateKey}-${Date.now()}`,
             title: trimmedTitle,
             dateKey: selectedDateKey,
             time: trimmedTime,
-            durationMinutes: enteredDuration,
+            durationMinutes: resolvedDuration,
             technique: resolvedTechnique,
+            techniqueSummary: techniqueSummary || undefined,
             notes: trimmedNotes || undefined,
         };
 
@@ -232,6 +303,8 @@ export default function Calendar() {
         setEventTime('');
         setDurationMinutes('45');
         setEventNotes('');
+        setActiveRecallSource('');
+        setPomodoroGoal('');
         if (selectedTechnique === 'Custom') {
             setCustomTechnique('');
         }
@@ -467,31 +540,74 @@ export default function Calendar() {
                         </View>
                         <Text style={[styles.disabledHintText, { color: colors.text }]}>Gray options are coming soon and are not selectable yet.</Text>
 
-                        {selectedTechnique === 'Custom' && (
-                            <TextInput
-                                value={customTechnique}
-                                onChangeText={setCustomTechnique}
-                                placeholder="Enter custom technique"
-                                placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
-                                style={[
-                                    styles.textInput,
-                                    {
-                                        color: colors.text,
-                                        backgroundColor: colors.iconBadge,
-                                        borderColor: colors.cardBorder,
-                                    },
-                                ]}
-                            />
-                        )}
+                        {selectedTechnique === 'Active Recall' && (
+                            <View>
+                                <Text style={[styles.fieldLabel, { color: colors.text }]}>Recall mode</Text>
+                                <View style={styles.techniqueWrap}>
+                                    {activeRecallModes.map((mode) => {
+                                        const active = mode === activeRecallMode;
+                                        return (
+                                            <TouchableOpacity
+                                                key={mode}
+                                                onPress={() => setActiveRecallMode(mode)}
+                                                style={[
+                                                    styles.techniqueChip,
+                                                    {
+                                                        backgroundColor: active ? colors.charcoal : colors.iconBadge,
+                                                        borderColor: colors.cardBorder,
+                                                    },
+                                                ]}
+                                            >
+                                                <Text style={[styles.techniqueChipText, { color: active ? (isDark ? '#1A1D21' : organicTheme.bone) : colors.text }]}>{mode}</Text>
+                                            </TouchableOpacity>
+                                        );
+                                    })}
+                                </View>
 
-                        <View style={styles.rowInputs}>
-                            <View style={styles.halfInput}>
-                                <Text style={[styles.fieldLabel, { color: colors.text }]}>Time (HH:MM)</Text>
+                                <View style={styles.rowInputs}>
+                                    <View style={styles.halfInput}>
+                                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Rounds</Text>
+                                        <TextInput
+                                            value={activeRecallRounds}
+                                            onChangeText={setActiveRecallRounds}
+                                            keyboardType="numeric"
+                                            placeholder="3"
+                                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                                            style={[
+                                                styles.textInput,
+                                                {
+                                                    color: colors.text,
+                                                    backgroundColor: colors.iconBadge,
+                                                    borderColor: colors.cardBorder,
+                                                },
+                                            ]}
+                                        />
+                                    </View>
+                                    <View style={styles.halfInput}>
+                                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Duration (min)</Text>
+                                        <TextInput
+                                            value={durationMinutes}
+                                            onChangeText={setDurationMinutes}
+                                            keyboardType="numeric"
+                                            placeholder="45"
+                                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                                            style={[
+                                                styles.textInput,
+                                                {
+                                                    color: colors.text,
+                                                    backgroundColor: colors.iconBadge,
+                                                    borderColor: colors.cardBorder,
+                                                },
+                                            ]}
+                                        />
+                                    </View>
+                                </View>
+
+                                <Text style={[styles.fieldLabel, { color: colors.text }]}>Material/source</Text>
                                 <TextInput
-                                    value={eventTime}
-                                    onChangeText={setEventTime}
-                                    placeholder="14:00"
-                                    keyboardType="numbers-and-punctuation"
+                                    value={activeRecallSource}
+                                    onChangeText={setActiveRecallSource}
+                                    placeholder="e.g. Biology chapter 5 notes"
                                     placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
                                     style={[
                                         styles.textInput,
@@ -503,7 +619,117 @@ export default function Calendar() {
                                     ]}
                                 />
                             </View>
-                            <View style={styles.halfInput}>
+                        )}
+
+                        {selectedTechnique === 'Pomodoro' && (
+                            <View>
+                                <Text style={[styles.fieldLabel, { color: colors.text }]}>Pomodoro setup</Text>
+                                <View style={styles.rowInputs}>
+                                    <View style={styles.thirdInput}>
+                                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Focus</Text>
+                                        <TextInput
+                                            value={pomodoroFocusMinutes}
+                                            onChangeText={setPomodoroFocusMinutes}
+                                            keyboardType="numeric"
+                                            placeholder="25"
+                                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                                            style={[
+                                                styles.textInput,
+                                                {
+                                                    color: colors.text,
+                                                    backgroundColor: colors.iconBadge,
+                                                    borderColor: colors.cardBorder,
+                                                },
+                                            ]}
+                                        />
+                                    </View>
+                                    <View style={styles.thirdInput}>
+                                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Short break</Text>
+                                        <TextInput
+                                            value={pomodoroShortBreak}
+                                            onChangeText={setPomodoroShortBreak}
+                                            keyboardType="numeric"
+                                            placeholder="5"
+                                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                                            style={[
+                                                styles.textInput,
+                                                {
+                                                    color: colors.text,
+                                                    backgroundColor: colors.iconBadge,
+                                                    borderColor: colors.cardBorder,
+                                                },
+                                            ]}
+                                        />
+                                    </View>
+                                    <View style={styles.thirdInput}>
+                                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Long break</Text>
+                                        <TextInput
+                                            value={pomodoroLongBreak}
+                                            onChangeText={setPomodoroLongBreak}
+                                            keyboardType="numeric"
+                                            placeholder="15"
+                                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                                            style={[
+                                                styles.textInput,
+                                                {
+                                                    color: colors.text,
+                                                    backgroundColor: colors.iconBadge,
+                                                    borderColor: colors.cardBorder,
+                                                },
+                                            ]}
+                                        />
+                                    </View>
+                                </View>
+
+                                <View style={styles.rowInputs}>
+                                    <View style={styles.halfInput}>
+                                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Cycles</Text>
+                                        <TextInput
+                                            value={pomodoroCycles}
+                                            onChangeText={setPomodoroCycles}
+                                            keyboardType="numeric"
+                                            placeholder="4"
+                                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                                            style={[
+                                                styles.textInput,
+                                                {
+                                                    color: colors.text,
+                                                    backgroundColor: colors.iconBadge,
+                                                    borderColor: colors.cardBorder,
+                                                },
+                                            ]}
+                                        />
+                                    </View>
+                                    <View style={styles.halfInput}>
+                                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Auto duration</Text>
+                                        <View style={[styles.calculatedPill, { borderColor: colors.cardBorder, backgroundColor: colors.iconBadge }]}>
+                                            <Text style={[styles.calculatedPillText, { color: colors.text }]}>
+                                                {formatMinutes(calculatePomodoroDuration(Number(pomodoroFocusMinutes), Number(pomodoroShortBreak), Number(pomodoroLongBreak), Number(pomodoroCycles)))}
+                                            </Text>
+                                        </View>
+                                    </View>
+                                </View>
+
+                                <Text style={[styles.fieldLabel, { color: colors.text }]}>Session goal (optional)</Text>
+                                <TextInput
+                                    value={pomodoroGoal}
+                                    onChangeText={setPomodoroGoal}
+                                    placeholder="e.g. Finish 2 calculus problem sets"
+                                    placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                                    style={[
+                                        styles.textInput,
+                                        {
+                                            color: colors.text,
+                                            backgroundColor: colors.iconBadge,
+                                            borderColor: colors.cardBorder,
+                                        },
+                                    ]}
+                                />
+                            </View>
+                        )}
+
+                        {selectedTechnique === 'Custom' && (
+                            <View>
                                 <Text style={[styles.fieldLabel, { color: colors.text }]}>Duration (min)</Text>
                                 <TextInput
                                     value={durationMinutes}
@@ -521,7 +747,41 @@ export default function Calendar() {
                                     ]}
                                 />
                             </View>
-                        </View>
+                        )}
+
+                        {selectedTechnique === 'Custom' && (
+                            <TextInput
+                                value={customTechnique}
+                                onChangeText={setCustomTechnique}
+                                placeholder="Enter custom technique"
+                                placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                                style={[
+                                    styles.textInput,
+                                    {
+                                        color: colors.text,
+                                        backgroundColor: colors.iconBadge,
+                                        borderColor: colors.cardBorder,
+                                    },
+                                ]}
+                            />
+                        )}
+
+                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Start time (HH:MM)</Text>
+                        <TextInput
+                            value={eventTime}
+                            onChangeText={setEventTime}
+                            placeholder="14:00"
+                            keyboardType="numbers-and-punctuation"
+                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                            style={[
+                                styles.textInput,
+                                {
+                                    color: colors.text,
+                                    backgroundColor: colors.iconBadge,
+                                    borderColor: colors.cardBorder,
+                                },
+                            ]}
+                        />
 
                         <Text style={[styles.fieldLabel, { color: colors.text }]}>Notes (optional)</Text>
                         <TextInput
@@ -566,6 +826,9 @@ export default function Calendar() {
                             <View style={styles.sessionDetails}>
                                 <Text style={[styles.sessionTitle, { color: colors.text }]}>{session.title}</Text>
                                 <Text style={[styles.sessionTechnique, { color: colors.text }]}>{session.technique}</Text>
+                                {session.techniqueSummary ? (
+                                    <Text style={[styles.sessionConfig, { color: colors.text }]}>{session.techniqueSummary}</Text>
+                                ) : null}
                                 <View style={styles.sessionMeta}>
                                     <AntDesign name="clock-circle" size={12} color={colors.text} style={{ opacity: 0.6 }} />
                                     <Text style={[styles.sessionTime, { color: colors.text }]}>{session.time}</Text>
@@ -601,6 +864,9 @@ export default function Calendar() {
                                 <Text style={[styles.sessionTechnique, { color: colors.text }]}>
                                     {event.dateKey} • {event.time} • {formatMinutes(event.durationMinutes)}
                                 </Text>
+                                {event.techniqueSummary ? (
+                                    <Text style={[styles.sessionConfig, { color: colors.text }]}>{event.techniqueSummary}</Text>
+                                ) : null}
                             </View>
                         </View>
                     ))}
@@ -912,6 +1178,22 @@ const styles = StyleSheet.create({
     halfInput: {
         flex: 1,
     },
+    thirdInput: {
+        flex: 1,
+    },
+    calculatedPill: {
+        borderWidth: 1,
+        borderRadius: 12,
+        minHeight: 42,
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingHorizontal: 12,
+    },
+    calculatedPillText: {
+        fontSize: 13,
+        fontFamily: 'Lato_400Regular',
+        fontWeight: '600',
+    },
     addButton: {
         marginTop: 14,
         borderRadius: 12,
@@ -966,6 +1248,12 @@ const styles = StyleSheet.create({
         fontFamily: 'Lato_400Regular',
         opacity: 0.7,
         marginTop: 2,
+    },
+    sessionConfig: {
+        fontSize: 12,
+        fontFamily: 'Lato_400Regular',
+        opacity: 0.65,
+        marginTop: 3,
     },
     sessionMeta: {
         flexDirection: 'row',
