@@ -1,18 +1,30 @@
-import { View, Text, TextInput, Image, StyleSheet, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, Pressable } from 'react-native';
+import { View, Text, TextInput, StyleSheet, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, Pressable, Linking } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { router } from 'expo-router';
 import { FontAwesome } from '@expo/vector-icons';
 import { auth, db } from '../firebase/firebaseConfig';
-import { createUserWithEmailAndPassword, updateProfile, sendEmailVerification } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile, sendEmailVerification, GoogleAuthProvider, signInWithCredential, getAdditionalUserInfo } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { emailregex, passwordregex } from '@/components/regex';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { LinearGradient } from 'expo-linear-gradient';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
 import { useTheme } from '../components/ThemeContext';
+import { GoogleAuthButton } from '@/components/GoogleAuthButton';
+import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 import { useIsFocused } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { logSignupStart, logSignupSuccess, logSignupFail } from '@/components/analytics';
+
+const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+const TERMS_URL = process.env.EXPO_PUBLIC_TERMS_URL || 'https://focusspace.dev/terms.html';
+const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL || 'https://focusspace.dev/privacy.html';
+
+GoogleSignin.configure({
+  // Firebase Google Auth in React Native requires the OAuth Web Client ID.
+  webClientId: GOOGLE_WEB_CLIENT_ID,
+});
 
 const getSignupErrorMessage = (error: unknown): string => {
   if (!(error instanceof FirebaseError)) {
@@ -45,47 +57,126 @@ const getSignupErrorMessage = (error: unknown): string => {
  */
 export default function SignUp() {
   const [password, setPassword] = useState<string>("");
+  const [secureText, setSecureText] = useState(true);
   const [email, setEmail] = useState<string>("");
   const [name, setName] = useState<string>("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { isDark, colors } = useTheme();
   const isFocused = useIsFocused();
+  const router = useRouter();
+
+  // Handles Google signup/signin and initializes profile data for new accounts.
+  const handleGoogleSignIn = async () => {
+    let googleAuthSucceeded = false;
+
+    try {
+      setError('');
+      setLoading(true);
+      logSignupStart('google');
+
+      if (!GOOGLE_WEB_CLIENT_ID) {
+        throw new Error('Missing EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID in build environment.');
+      }
+
+      await GoogleSignin.hasPlayServices();
+      const userInfo = await GoogleSignin.signIn();
+
+      // Newer SDK responses may nest idToken under data, so we check both shapes.
+      const responseIdToken = (userInfo as any)?.data?.idToken ?? (userInfo as any)?.idToken;
+      const tokens = !responseIdToken ? await GoogleSignin.getTokens() : null;
+      const idToken = responseIdToken ?? tokens?.idToken;
+
+      if (!idToken) {
+        throw new Error('Google sign-in returned no idToken.');
+      }
+
+      const credential = GoogleAuthProvider.credential(idToken);
+      const userCredential = await signInWithCredential(auth, credential);
+      const additionalInfo = getAdditionalUserInfo(userCredential);
+      const user = userCredential.user;
+
+      if (additionalInfo?.isNewUser) {
+        // Keep Firestore profile creation idempotent if retries happen.
+        await setDoc(doc(db, 'users', user.uid), {
+          uid: user.uid,
+          email: user.email ?? '',
+          displayName: user.displayName ?? '',
+          createdAt: serverTimestamp(),
+          pushToken: null,
+        }, { merge: true });
+
+        await AsyncStorage.setItem(`forceOnboarding:${user.uid}`, '1');
+        logSignupSuccess('google');
+      }
+
+      googleAuthSucceeded = true;
+    } catch (googleError: any) {
+      console.error('Google Sign-In Error:', googleError);
+      if (googleError?.code === statusCodes.SIGN_IN_CANCELLED) {
+        setError('Google sign-in was cancelled.');
+        logSignupFail('google', 'google_cancelled');
+      } else if (googleError?.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+        setError('Google Play Services is unavailable or outdated on this device.');
+        logSignupFail('google', 'google_play_unavailable');
+      } else if (googleError?.code === statusCodes.IN_PROGRESS) {
+        setError('Google sign-in is already in progress. Please wait.');
+        logSignupFail('google', 'google_in_progress');
+      } else if (googleError?.code === '10' || googleError?.message?.includes('DEVELOPER_ERROR')) {
+        setError('Google Sign-In setup mismatch detected. Add your Play App Signing SHA-1/SHA-256 to Firebase and download a fresh google-services.json.');
+        logSignupFail('google', 'google_config_mismatch');
+      } else {
+        setError('Failed to sign up with Google. Check Google/Firebase client ID and Play signing SHA setup.');
+        logSignupFail('google', 'network_or_unknown');
+      }
+    } finally {
+      if (!googleAuthSucceeded && !auth.currentUser) {
+        setLoading(false);
+      }
+    }
+  };
 
   // Validates user input, creates the account, then stores profile metadata.
   const handleSignUp = async () => {
     Keyboard.dismiss();
     setError('');
+    logSignupStart('email');
+    const normalizedEmail = email.trim().toLowerCase();
     if (!name.trim()) {
       setError("Please enter your full name.");
+      logSignupFail('email', 'validation_error');
       return;
     }
 
     // Sanitize name: only allow letters, spaces, hyphens, and apostrophes
-    const nameRegex = /^[a-zA-Z\s'-]{1,50}$/;
+    const nameRegex = /^[\p{L}\s'-]{1,50}$/u;
     if (!nameRegex.test(name.trim())) {
       setError("Name can only contain letters, spaces, hyphens, and apostrophes (max 50 chars).");
       return;
     }
 
-    if (!email || !emailregex.test(email)) {
+    if (!normalizedEmail || !emailregex.test(normalizedEmail)) {
       setError("Email is Incorrect, Check Your Credentials.");
+      logSignupFail('email', 'invalid_email');
       return;
     }
     if (!password) {
       setError("Password is Incorrect, Check Your Credentials.");
+      logSignupFail('email', 'validation_error');
       return;
     } else if (password.length < 8) {
       setError("Password must be of at least length 8");
+      logSignupFail('email', 'weak_password');
       return;
     } else if (!passwordregex.test(password)) {
       setError("Password must contain Special Character, a Number and a Capital");
+      logSignupFail('email', 'weak_password');
       return;
     }
     try {
       setLoading(true);
 
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
       const user = userCredential.user;
 
       await updateProfile(user, { displayName: name });
@@ -109,11 +200,13 @@ export default function SignUp() {
 
       let verificationSent = false;
       try {
+        // Try dynamic-link aware settings first for better cross-platform behavior.
         await sendEmailVerification(user, actionCodeSettings);
         verificationSent = true;
       } catch (verificationError) {
         console.warn('Verification email with actionCodeSettings failed, retrying default send.', verificationError);
         try {
+          // Fallback prevents total signup failure if action-code settings are rejected.
           await sendEmailVerification(user);
           verificationSent = true;
         } catch (fallbackError) {
@@ -123,9 +216,9 @@ export default function SignUp() {
 
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
-        email: email,
+        email: normalizedEmail,
         displayName: name,
-        createdAt: new Date(),
+        createdAt: serverTimestamp(),
         pushToken: null,
       });
 
@@ -144,9 +237,20 @@ export default function SignUp() {
         );
       }
 
+      logSignupSuccess('email');
       // Root layout auth guard handles post-signup routing to onboarding/main.
     } catch (err) {
       setError(getSignupErrorMessage(err));
+      if (err instanceof FirebaseError) {
+        const reasonMap: Record<string, Parameters<typeof logSignupFail>[1]> = {
+          'auth/email-already-in-use': 'email_in_use',
+          'auth/invalid-email': 'invalid_email',
+          'auth/weak-password': 'weak_password',
+        };
+        logSignupFail('email', reasonMap[err.code] ?? 'network_or_unknown');
+      } else {
+        logSignupFail('email', 'network_or_unknown');
+      }
     } finally {
       // Keep loader visible after successful signup while auth guard redirects.
       if (!auth.currentUser) {
@@ -201,6 +305,9 @@ export default function SignUp() {
                   placeholderTextColor={colors.placeholder}
                   value={name}
                   onChangeText={setName}
+                  autoComplete="name"
+                  textContentType="name"
+                  autoCorrect={false}
                 />
               </View>
 
@@ -214,6 +321,9 @@ export default function SignUp() {
                   onChangeText={setEmail}
                   keyboardType="email-address"
                   autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="email"
+                  textContentType="emailAddress"
                 />
               </View>
 
@@ -225,28 +335,70 @@ export default function SignUp() {
                   placeholderTextColor={colors.placeholder}
                   value={password}
                   onChangeText={setPassword}
-                  secureTextEntry={true}
+                  secureTextEntry={secureText}
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                  autoCorrect={false}
+                  autoCapitalize="none"
                 />
+                <Pressable onPress={() => setSecureText((prev) => !prev)} style={styles.passwordToggle}>
+                  <FontAwesome name={secureText ? 'eye-slash' : 'eye'} size={16} color={colors.text} />
+                </Pressable>
               </View>
             </View>
+
+            {/* Terms & Privacy consent */}
+            <Text style={[styles.consentText, { color: colors.text }]}>
+              By signing up, you agree to our{' '}
+              <Text
+                style={styles.consentLink}
+                onPress={() => Linking.openURL(TERMS_URL)}
+              >
+                Terms of Service
+              </Text>
+              {' '}and{' '}
+              <Text
+                style={styles.consentLink}
+                onPress={() => Linking.openURL(PRIVACY_URL)}
+              >
+                Privacy Policy
+              </Text>
+              .
+            </Text>
 
             {/* Sign Up Button */}
             <View style={styles.buttonSection}>
               {loading ? (
                 <ActivityIndicator size="large" color={colors.text} />
               ) : (
-                <OrganicCard
-                  title="Sign Up"
-                  onPress={handleSignUp}
-                  color={isDark ? '#4A5568' : organicTheme.charcoal}
-                  textColor={isDark ? colors.text : organicTheme.bone}
-                  height={50}
-                  borderRadius={25}
-                  fontSize={20}
-                  showArrow={false}
-                  paddingVertical={0}
-                />
+                <>
+                  <OrganicCard
+                    title="Sign Up"
+                    onPress={handleSignUp}
+                    color={isDark ? '#4A5568' : organicTheme.charcoal}
+                    textColor={isDark ? colors.text : organicTheme.bone}
+                    height={50}
+                    borderRadius={25}
+                    fontSize={20}
+                    showArrow={false}
+                    paddingVertical={0}
+                  />
+
+                  <GoogleAuthButton
+                    onPress={handleGoogleSignIn}
+                    label="Start with Google"
+                    disabled={loading}
+                  />
+                </>
               )}
+            </View>
+
+            {/* Sign In CTA */}
+            <View style={styles.footerSection}>
+              <Text style={[styles.footerText, { color: colors.text }]}>Already have an account? </Text>
+              <Pressable onPress={() => router.back()}>
+                <Text style={[styles.footerLink, { color: colors.text }]}>Sign in</Text>
+              </Pressable>
             </View>
 
           </ScrollView>
@@ -334,8 +486,26 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: organicTheme.dark,
   },
+  passwordToggle: {
+    paddingLeft: 10,
+    paddingVertical: 6,
+  },
+  consentText: {
+    fontFamily: 'Lato_400Regular',
+    fontSize: 12,
+    textAlign: 'center',
+    opacity: 0.7,
+    lineHeight: 18,
+    marginBottom: 12,
+  },
+  consentLink: {
+    fontFamily: 'Lato_700Bold',
+    textDecorationLine: 'underline',
+    opacity: 1,
+  },
   buttonSection: {
     marginBottom: 16,
+    gap: 15
   },
   footerSection: {
     flexDirection: 'row',

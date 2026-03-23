@@ -1,0 +1,88 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userEmail() {
+      return isSignedIn() && request.auth.token.email is string
+        ? request.auth.token.email
+        : '';
+    }
+
+    function isInvitationParticipantByUid(data) {
+      return isSignedIn() && (
+        (data.senderUid is string && data.senderUid == request.auth.uid) ||
+        (data.receiverUid is string && data.receiverUid == request.auth.uid)
+      );
+    }
+
+    // Backward-compatible fallback while older docs may still be email-only.
+    function isInvitationParticipantByEmail(data) {
+      let email = userEmail();
+      return email != '' && (
+        (data.senderEmail is string && data.senderEmail == email) ||
+        (data.receiverEmail is string && data.receiverEmail == email)
+      );
+    }
+
+    function isInvitationParticipant(data) {
+      return isInvitationParticipantByUid(data) || isInvitationParticipantByEmail(data);
+    }
+
+    // Prevent identity/ownership fields from being rewritten by clients.
+    function invitationIdentityFieldsUnchanged() {
+      return request.resource.data.senderEmail == resource.data.senderEmail &&
+        request.resource.data.receiverEmail == resource.data.receiverEmail &&
+        request.resource.data.senderUid == resource.data.senderUid &&
+        request.resource.data.receiverUid == resource.data.receiverUid &&
+        request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    function isReservedPath(path) {
+      return path.matches('users/.*') || path.matches('invitations/.*');
+    }
+
+    // User Profiles
+    match /users/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Invitations
+    match /invitations/{invitationId} {
+      // Sender must be authenticated and can only claim their own identity.
+      // Supports uid-aware docs while remaining compatible with existing email docs.
+      allow create: if isSignedIn() &&
+        request.resource.data.senderEmail is string &&
+        request.resource.data.senderEmail == userEmail() &&
+        (
+          !(request.resource.data.senderUid is string) ||
+          request.resource.data.senderUid == request.auth.uid
+        ) &&
+        (
+          !(request.resource.data.receiverUid is string) ||
+          request.resource.data.receiverUid != ''
+        );
+
+      allow read, delete: if isInvitationParticipant(resource.data);
+
+      // Participants may update collaboration state, but cannot re-assign invite ownership.
+      allow update: if isInvitationParticipant(resource.data) && invitationIdentityFieldsUnchanged();
+    }
+
+    // Global Catch-all (Study data, timers, etc.), explicitly excluding reserved collections.
+    match /{document=**} {
+      allow create, update: if isSignedIn() &&
+        !isReservedPath(document) &&
+        request.resource.data.userId is string &&
+        request.resource.data.userId == request.auth.uid;
+
+      allow read, delete: if isSignedIn() &&
+        !isReservedPath(document) &&
+        resource.data.userId is string &&
+        resource.data.userId == request.auth.uid;
+    }
+  }
+}

@@ -3,15 +3,69 @@ import * as logger from "firebase-functions/logger";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { onDocumentCreated } from "firebase-functions/v2/firestore"; 
 import { getApp, initializeApp } from "firebase-admin/app";                  
-import { getFirestore } from "firebase-admin/firestore";             
+import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";             
 import { getAuth } from "firebase-admin/auth";
 import { getStorage } from "firebase-admin/storage";
 import { Expo, ExpoPushMessage } from "expo-server-sdk";
+import * as crypto from "crypto";
 
 initializeApp();
 const db = getFirestore();
 const expo = new Expo();
 const INVITE_NOTIFICATION_CHANNEL_ID = "focus-alerts-invites";
+const ENFORCE_APP_CHECK = process.env.ENFORCE_APP_CHECK === "true";
+
+// Shared callable defaults keep security/perf behavior consistent across endpoints.
+const callableOptions = {
+  timeoutSeconds: 300,
+  enforceAppCheck: ENFORCE_APP_CHECK,
+};
+
+type RateLimitConfig = {
+  endpoint: string;
+  maxRequests: number;
+  windowSeconds: number;
+};
+
+/**
+ * Lightweight Firestore-backed rate limiter for callable functions.
+ */
+const enforceRateLimit = async (
+  request: { auth?: { uid?: string | null } | null; rawRequest?: { ip?: string } },
+  config: RateLimitConfig,
+) => {
+  const uid = request.auth?.uid || "";
+  const ip = String(request.rawRequest?.ip || "unknown");
+  const actor = uid ? `uid:${uid}` : `ip:${ip}`;
+  // Bucket requests into fixed windows (for example, 60-second slices).
+  const bucket = Math.floor(Date.now() / (config.windowSeconds * 1000));
+
+  const key = `${config.endpoint}:${actor}:${bucket}`;
+  // Store hashed identifiers only so raw uid/ip values are not persisted in docs.
+  const keyHash = crypto.createHash("sha256").update(key).digest("hex");
+  const actorHash = crypto.createHash("sha256").update(actor).digest("hex");
+  const ref = db.collection("_rate_limits").doc(keyHash);
+  const expiresAt = Timestamp.fromMillis(Date.now() + config.windowSeconds * 1000);
+
+  await db.runTransaction(async (tx) => {
+    const snapshot = await tx.get(ref);
+    const previousCount = snapshot.exists ? Number(snapshot.get("count") || 0) : 0;
+    const nextCount = previousCount + 1;
+
+    if (nextCount > config.maxRequests) {
+      throw new HttpsError("resource-exhausted", "Too many requests. Please try again shortly.");
+    }
+
+    tx.set(ref, {
+      endpoint: config.endpoint,
+      actorHash,
+      count: nextCount,
+      windowSeconds: config.windowSeconds,
+      updatedAt: FieldValue.serverTimestamp(),
+      expiresAt,
+    }, { merge: true });
+  });
+};
 
 const API_KEY = process.env.GEMINI_API_KEY;
 
@@ -43,11 +97,17 @@ const getAIModel = (systemInstruction?: string) => {
  * - prompt: required user prompt string
  * - systemInstruction: optional system instruction string
  */
-export const generateContentProxy = onCall({ timeoutSeconds: 300 }, async (request) => {
+export const generateContentProxy = onCall(callableOptions, async (request) => {
   // Require authentication
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "User must be signed in.");
   }
+
+  await enforceRateLimit(request, {
+    endpoint: "generateContentProxy",
+    maxRequests: 20,
+    windowSeconds: 60,
+  });
 
   const { prompt, systemInstruction } = request.data;
   
@@ -90,11 +150,17 @@ export const generateContentProxy = onCall({ timeoutSeconds: 300 }, async (reque
  * - audio: optional base64-encoded m4a audio
  * - systemInstruction: optional system instruction string
  */
-export const evaluateScoreProxy = onCall({ timeoutSeconds: 300 }, async (request) => {
+export const evaluateScoreProxy = onCall(callableOptions, async (request) => {
   // Require authentication
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "User must be signed in.");
   }
+
+  await enforceRateLimit(request, {
+    endpoint: "evaluateScoreProxy",
+    maxRequests: 10,
+    windowSeconds: 60,
+  });
 
   const { prompt, audio, systemInstruction } = request.data;
 
@@ -332,10 +398,16 @@ export const sendInviteNotification = onDocumentCreated("invitations/{inviteId}"
  * - storage files under profilePictures/{uid}/
  * - Firebase Authentication user record
  */
-export const deleteMyAccountAndData = onCall({ timeoutSeconds: 300 }, async (request) => {
+export const deleteMyAccountAndData = onCall(callableOptions, async (request) => {
   if (!request.auth?.uid) {
     throw new HttpsError("unauthenticated", "User must be signed in.");
   }
+
+  await enforceRateLimit(request, {
+    endpoint: "deleteMyAccountAndData",
+    maxRequests: 2,
+    windowSeconds: 3600,
+  });
 
   const uid = request.auth.uid;
   const adminAuth = getAuth();

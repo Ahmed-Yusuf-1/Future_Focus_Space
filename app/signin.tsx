@@ -1,10 +1,10 @@
-import { View, Text, TextInput, StyleSheet, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, Pressable, Alert } from 'react-native';
+import { View, Text, TextInput, StyleSheet, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, Pressable } from 'react-native';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { FontAwesome } from '@expo/vector-icons';
-import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithCredential, signOut, getAdditionalUserInfo, sendPasswordResetEmail } from 'firebase/auth';
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithCredential, getAdditionalUserInfo } from 'firebase/auth';
 import { auth } from '../firebase/firebaseConfig';
-import { emailregex, passwordregex } from '@/components/regex';
+import { emailregex } from '@/components/regex';
 import { LinearGradient } from 'expo-linear-gradient';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
@@ -33,6 +33,7 @@ GoogleSignin.configure({
 
 export default function Signin() {
   const [password, setPassword] = useState<string>("");
+  const [secureText, setSecureText] = useState(true);
   const [email, setEmail] = useState<string>("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -42,10 +43,11 @@ export default function Signin() {
 
 
 
+  // Signs in with Google, then lets the root auth guard route to onboarding/main.
  const handleGoogleSignIn = async () => {
    let googleAuthSucceeded = false;
     try {
-      setLoading(true); // Optional: if you want your button spinner to trigger
+      setLoading(true); // (Optional): if you want your button spinner to trigger
 
       if (!GOOGLE_WEB_CLIENT_ID) {
         throw new Error('Missing EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID in build environment.');
@@ -57,6 +59,7 @@ export default function Signin() {
       // Prompt the native Google login modal
       const userInfo = await GoogleSignin.signIn();
 
+      // Newer SDK responses may nest idToken under data, so we check both shapes.
       const responseIdToken = (userInfo as any)?.data?.idToken ?? (userInfo as any)?.idToken;
       const tokens = !responseIdToken ? await GoogleSignin.getTokens() : null;
       const idToken = responseIdToken ?? tokens?.idToken;
@@ -68,6 +71,7 @@ export default function Signin() {
         const additionalInfo = getAdditionalUserInfo(userCredential);
 
         if (additionalInfo?.isNewUser) {
+          // Force onboarding once for first-time Google accounts.
           await AsyncStorage.setItem(`forceOnboarding:${userCredential.user.uid}`, '1');
         }
 
@@ -96,57 +100,29 @@ export default function Signin() {
     }
   };
 
-  // Opens app in guest mode by ensuring no authenticated user remains.
-  const handleguest = async () => {
-    await signOut(auth);
-    router.replace('/(tabs)/main');
-  };
-
   const handlesignup = () => {
     router.push('/signup');
   };
 
-  // Triggers the Firebase password reset email
-  const handleForgotPassword = async () => {
-    Keyboard.dismiss();
-    // First, check if they actually typed an email before hitting "Forgot Password"
-    if (!email || !emailregex.test(email)) {
-      setError("Please enter your valid email address above to reset your password.");
-      return;
-    }
-    
-    try {
-      setLoading(true);
-      await sendPasswordResetEmail(auth, email);
-      setLoading(false);
-      setError(""); // Clear any previous errors
-      Alert.alert("Check your inbox 📧", "A password reset link has been sent to your email.");
-    } catch (err) {
-      setLoading(false);
-      setError("Failed to send reset email. Make sure your email is correct.");
-    }
+  const handleForgotPasswordNavigation = () => {
+    router.push('/forgot-password');
   };
 
   // Runs local validation before attempting Firebase email/password auth.
   const handlesignin = async () => {
     Keyboard.dismiss();
-    if (!email || !emailregex.test(email)) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !emailregex.test(normalizedEmail)) {
       setError("Email is Incorrect, Check Your Credentials.");
       return;
     }
     if (!password) {
       setError("Password is Incorrect, Check Your Credentials.");
       return;
-    } else if (password.length < 8) {
-      setError("Password must be of length 8");
-      return;
-    } else if (!passwordregex.test(password)) {
-      setError("Password Must Contain Special Character, a Number and a Capital Letter");
-      return;
     }
     try {
       setLoading(true);
-      await signInWithEmailAndPassword(auth, email, password);
+      await signInWithEmailAndPassword(auth, normalizedEmail, password);
       // Root layout auth guard decides onboarding/main destination.
     } catch (err) {
       setLoading(false);
@@ -204,6 +180,9 @@ export default function Signin() {
                   onChangeText={setEmail}
                   keyboardType="email-address"
                   autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="email"
+                  textContentType="emailAddress"
                 />
               </View>
 
@@ -215,8 +194,15 @@ export default function Signin() {
                   placeholderTextColor={colors.placeholder}
                   value={password}
                   onChangeText={setPassword}
-                  secureTextEntry={true}
+                  secureTextEntry={secureText}
+                  autoComplete="current-password"
+                  textContentType="password"
+                  autoCorrect={false}
+                  autoCapitalize="none"
                 />
+                <Pressable onPress={() => setSecureText((prev) => !prev)} style={styles.passwordToggle}>
+                  <FontAwesome name={secureText ? 'eye-slash' : 'eye'} size={16} color={colors.text} />
+                </Pressable>
               </View>
             </View>
 
@@ -265,7 +251,7 @@ export default function Signin() {
 
       <View style={styles.forgotPasswordRow}>
         <Text style={[styles.footerText, { color: colors.text }]}>Forgot Password?</Text>
-        <Pressable onPress={handleForgotPassword}>
+        <Pressable onPress={handleForgotPasswordNavigation}>
           <Text style={[styles.footerLink, { color: colors.text }]}> Reset here</Text>
         </Pressable>
       </View>
@@ -351,6 +337,10 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: organicTheme.dark,
   },
+  passwordToggle: {
+    paddingLeft: 10,
+    paddingVertical: 6,
+  },
   buttonSection: {
     gap: 10,
     marginBottom: 30,
@@ -372,22 +362,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: organicTheme.dark,
     textDecorationLine: 'underline',
-  },
-  guestButton: {
-    alignSelf: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(44, 62, 80, 0.15)',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 50,
-  },
-  guestText: {
-    fontFamily: 'Lato_400Regular',
-    fontSize: 13,
-    color: organicTheme.dark,
-    opacity: 0.5,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
   },
   forgotPasswordRow: {
     position: 'absolute',
