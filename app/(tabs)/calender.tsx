@@ -45,6 +45,12 @@ interface StudyEvent {
     notes?: string;
 }
 
+interface RippleAdjustedEvent extends StudyEvent {
+    rippleOffsetMinutes: number;
+    rippleStartMinutes: number;
+    rippleTimeLabel: string;
+}
+
 interface TaskCapsulePlacement {
     id: string;
     title: string;
@@ -188,6 +194,13 @@ export default function Calendar() {
         return hours * 60 + minutes;
     };
 
+    const formatMinutesToTime = (totalMinutes: number) => {
+        const normalized = ((totalMinutes % (24 * 60)) + (24 * 60)) % (24 * 60);
+        const hours = Math.floor(normalized / 60);
+        const minutes = normalized % 60;
+        return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+    };
+
     const selectedDateKey = useMemo(() => formatDateKey(selectedDate), [selectedDate]);
 
     const selectedDateEvents = useMemo(() => {
@@ -199,6 +212,10 @@ export default function Calendar() {
     const selectedDateTaskCapsules = useMemo(() => {
         return taskCapsulePlacements.filter((placement) => placement.dateKey === selectedDateKey);
     }, [taskCapsulePlacements, selectedDateKey]);
+
+    const selectedDateRippleEvents = useMemo(() => {
+        return buildRippleAdjustedEventsForDate(selectedDateKey, selectedDateEvents);
+    }, [selectedDateEvents, selectedDateKey, taskCapsulePlacements, taskCapsuleTimers, timerTickMs]);
 
     const upcomingEvents = useMemo(() => {
         const todayKey = formatDateKey(new Date());
@@ -301,6 +318,61 @@ export default function Calendar() {
         const elapsedMs = getCapsuleElapsedMs(capsule.id);
         return Math.max(0, elapsedMs - getCapsuleEstimateMs(capsule.targetPomodoroCount));
     };
+
+    function buildRippleAdjustedEventsForDate(dateKey: string, dayEvents: StudyEvent[]): RippleAdjustedEvent[] {
+        const sortedDayEvents = [...dayEvents].sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
+        const dayCapsules = taskCapsulePlacements.filter((capsule) => capsule.dateKey === dateKey);
+
+        if (dayCapsules.length === 0) {
+            return sortedDayEvents.map((event) => ({
+                ...event,
+                rippleOffsetMinutes: 0,
+                rippleStartMinutes: parseTimeToMinutes(event.time),
+                rippleTimeLabel: event.time,
+            }));
+        }
+
+        const totalEstimateMinutes = dayCapsules.reduce(
+            (sum, capsule) => sum + capsule.targetPomodoroCount * DEFAULT_POMODORO_FOCUS_MINUTES,
+            0
+        );
+        const totalOverrunMinutes = dayCapsules.reduce((sum, capsule) => sum + getCapsuleOverrunMs(capsule) / 60000, 0);
+
+        if (totalEstimateMinutes <= 0 || totalOverrunMinutes <= 0) {
+            return sortedDayEvents.map((event) => ({
+                ...event,
+                rippleOffsetMinutes: 0,
+                rippleStartMinutes: parseTimeToMinutes(event.time),
+                rippleTimeLabel: event.time,
+            }));
+        }
+
+        const earliestEventStart = sortedDayEvents.length > 0 ? parseTimeToMinutes(sortedDayEvents[0].time) : 9 * 60;
+        const estimatedBoundaryMinutes = earliestEventStart + totalEstimateMinutes;
+        const stretchedBoundaryMinutes = estimatedBoundaryMinutes + totalOverrunMinutes;
+
+        let cumulativePushMinutes = 0;
+
+        return sortedDayEvents.map((event) => {
+            const originalStartMinutes = parseTimeToMinutes(event.time);
+            let effectiveStartMinutes = originalStartMinutes + cumulativePushMinutes;
+
+            // Ripple rule: when the liquid block stretches beyond estimate and hits the next event,
+            // push that event and keep propagating to later events.
+            if (originalStartMinutes >= estimatedBoundaryMinutes && effectiveStartMinutes < stretchedBoundaryMinutes) {
+                const extraPush = stretchedBoundaryMinutes - effectiveStartMinutes;
+                cumulativePushMinutes += extraPush;
+                effectiveStartMinutes += extraPush;
+            }
+
+            return {
+                ...event,
+                rippleOffsetMinutes: cumulativePushMinutes,
+                rippleStartMinutes: effectiveStartMinutes,
+                rippleTimeLabel: formatMinutesToTime(effectiveStartMinutes),
+            };
+        });
+    }
 
     const getDayElasticStretch = (day: number) => {
         const dayCapsules = getTaskCapsulesForDay(day);
@@ -1327,8 +1399,18 @@ export default function Calendar() {
                         </View>
                     )}
 
-                    {selectedDateEvents.map((session) => (
-                        <View key={session.id} style={[styles.sessionCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}> 
+                    {selectedDateRippleEvents.map((session) => (
+                        <View
+                            key={session.id}
+                            style={[
+                                styles.sessionCard,
+                                {
+                                    backgroundColor: colors.card,
+                                    borderColor: session.rippleOffsetMinutes > 0 ? colors.green : colors.cardBorder,
+                                    marginTop: session.rippleOffsetMinutes > 0 ? Math.min(34, session.rippleOffsetMinutes * 0.4) : 0,
+                                },
+                            ]}
+                        > 
                             <View style={[styles.sessionIconContainer, { backgroundColor: colors.iconBadge }]}>
                                 {getTechniqueIcon(session.technique)}
                             </View>
@@ -1340,9 +1422,12 @@ export default function Calendar() {
                                 ) : null}
                                 <View style={styles.sessionMeta}>
                                     <AntDesign name="clock-circle" size={12} color={colors.text} style={{ opacity: 0.6 }} />
-                                    <Text style={[styles.sessionTime, { color: colors.text }]}>{session.time}</Text>
+                                    <Text style={[styles.sessionTime, { color: colors.text }]}>{session.rippleTimeLabel}</Text>
                                     <Text style={[styles.sessionDuration, { color: colors.text }]}>• {formatMinutes(session.durationMinutes)}</Text>
                                 </View>
+                                {session.rippleOffsetMinutes > 0 ? (
+                                    <Text style={[styles.rippleBadgeText, { color: colors.text }]}>Ripple push +{Math.round(session.rippleOffsetMinutes)}m</Text>
+                                ) : null}
                                 {session.notes ? (
                                     <Text style={[styles.sessionNotes, { color: colors.text }]}>{session.notes}</Text>
                                 ) : null}
@@ -1351,7 +1436,7 @@ export default function Calendar() {
                         </View>
                     ))}
 
-                    {selectedDateEvents.length === 0 && (
+                    {selectedDateRippleEvents.length === 0 && (
                         <View style={[styles.emptyStateCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                             <MaterialIcons name="event-available" size={48} color={colors.text} style={{ opacity: 0.3 }} />
                             <Text style={[styles.emptyStateText, { color: colors.text }]}>No events for this day</Text>
@@ -1986,6 +2071,12 @@ const styles = StyleSheet.create({
         fontFamily: 'Lato_400Regular',
         color: organicTheme.dark,
         opacity: 0.6,
+    },
+    rippleBadgeText: {
+        fontSize: 11,
+        fontFamily: 'Lato_400Regular',
+        marginTop: 4,
+        opacity: 0.72,
     },
     sessionNotes: {
         fontSize: 12,
