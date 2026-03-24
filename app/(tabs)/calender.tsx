@@ -299,11 +299,11 @@ export default function Calendar() {
         return taskCapsulePlacements.filter((placement) => placement.dateKey === dateKey);
     };
 
-    const getCapsuleEstimateMs = (targetCount: number) => {
+    function getCapsuleEstimateMs(targetCount: number) {
         return targetCount * DEFAULT_POMODORO_FOCUS_MINUTES * 60 * 1000;
-    };
+    }
 
-    const getCapsuleElapsedMs = (capsuleId: string) => {
+    function getCapsuleElapsedMs(capsuleId: string) {
         const timerState = taskCapsuleTimers[capsuleId];
         if (!timerState) {
             return 0;
@@ -314,12 +314,12 @@ export default function Calendar() {
         }
 
         return timerState.accumulatedMs + Math.max(0, timerTickMs - timerState.startedAtMs);
-    };
+    }
 
-    const getCapsuleOverrunMs = (capsule: TaskCapsulePlacement) => {
+    function getCapsuleOverrunMs(capsule: TaskCapsulePlacement) {
         const elapsedMs = getCapsuleElapsedMs(capsule.id);
         return Math.max(0, elapsedMs - getCapsuleEstimateMs(capsule.targetPomodoroCount));
-    };
+    }
 
     function buildRippleAdjustedEventsForDate(dateKey: string, dayEvents: StudyEvent[]): RippleAdjustedEvent[] {
         const sortedDayEvents = [...dayEvents].sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
@@ -490,8 +490,21 @@ export default function Calendar() {
         dayCellLayouts.current[day] = { x, y, width, height };
     };
 
+    const isPastCalendarDate = (date: Date) => {
+        const today = new Date();
+        const candidate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const normalizedToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        return candidate < normalizedToday;
+    };
+
     const addTaskCapsuleToDay = (day: number) => {
-        const dateKey = formatDateKey(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day));
+        const targetDate = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+        if (isPastCalendarDate(targetDate)) {
+            Alert.alert('Past date blocked', 'Focus targets can only be added to today or future dates.');
+            return;
+        }
+
+        const dateKey = formatDateKey(targetDate);
         const resolvedTitle = taskCapsuleTitle.trim() || 'Focus Sprint';
         setTaskCapsulePlacements((previous) => [
             ...previous,
@@ -502,7 +515,7 @@ export default function Calendar() {
                 targetPomodoroCount,
             },
         ]);
-        setSelectedDate(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day));
+        setSelectedDate(targetDate);
     };
 
     const getDropDayFromPoint = (pageX: number, pageY: number) => {
@@ -510,6 +523,10 @@ export default function Calendar() {
         if (!gridFrame) {
             return null;
         }
+
+        const HIT_SLOP_PX = 10;
+        let nearestDay: number | null = null;
+        let nearestDistance = Number.POSITIVE_INFINITY;
 
         for (let day = 1; day <= daysInMonth; day++) {
             const layout = dayCellLayouts.current[day];
@@ -519,12 +536,26 @@ export default function Calendar() {
 
             const absoluteX = gridFrame.x + layout.x;
             const absoluteY = gridFrame.y + layout.y;
-            const insideX = pageX >= absoluteX && pageX <= absoluteX + layout.width;
-            const insideY = pageY >= absoluteY && pageY <= absoluteY + layout.height;
+            const insideX = pageX >= absoluteX - HIT_SLOP_PX && pageX <= absoluteX + layout.width + HIT_SLOP_PX;
+            const insideY = pageY >= absoluteY - HIT_SLOP_PX && pageY <= absoluteY + layout.height + HIT_SLOP_PX;
 
             if (insideX && insideY) {
                 return day;
             }
+
+            const centerX = absoluteX + layout.width / 2;
+            const centerY = absoluteY + layout.height / 2;
+            const distance = Math.hypot(pageX - centerX, pageY - centerY);
+
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearestDay = day;
+            }
+        }
+
+        // Near-miss fallback so drag release still lands on the closest day cell.
+        if (nearestDay !== null && nearestDistance <= 42) {
+            return nearestDay;
         }
 
         return null;
@@ -532,12 +563,16 @@ export default function Calendar() {
 
     const taskCapsulePanResponder = useMemo(
         () => PanResponder.create({
+            onStartShouldSetPanResponder: () => true,
             onMoveShouldSetPanResponder: (_, gestureState) => {
                 return Math.abs(gestureState.dx) > 3 || Math.abs(gestureState.dy) > 3;
             },
             onPanResponderGrant: () => {
+                // Re-measure right before drag to avoid stale coordinates after scrolling.
+                measureCalendarGrid();
                 setIsDraggingTaskCapsule(true);
             },
+            onPanResponderTerminationRequest: () => false,
             onPanResponderMove: Animated.event(
                 [null, { dx: taskCapsulePan.x, dy: taskCapsulePan.y }],
                 { useNativeDriver: false }
