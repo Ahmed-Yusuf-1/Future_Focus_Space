@@ -29,6 +29,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../../components/ThemeContext';
+import ReviewHorizonHistogram from '../../components/ReviewHorizonHistogram';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 
 type StudyTechnique = 'Active Recall' | 'Pomodoro' | 'Spaced Repetition' | 'Deep Work' | 'Flashcards' | 'Custom';
@@ -493,6 +494,9 @@ export default function Calendar() {
                                 <AntDesign name="right" size={20} color={colors.text} />
                             </TouchableOpacity>
                         </View>
+
+                        {/* Predictive workload overlay: persistent 14-day study load histogram */}
+                        <ReviewHorizonHistogram events={events} />
 
                         {/* Day Names */}
                         <View style={styles.dayNamesRow}>
