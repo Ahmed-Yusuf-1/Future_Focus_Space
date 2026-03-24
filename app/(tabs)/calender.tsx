@@ -65,8 +65,10 @@ interface TaskCapsuleTimerState {
 }
 
 const DEFAULT_POMODORO_FOCUS_MINUTES = 25;
+const DEFAULT_RESTORATIVE_BREAK_MINUTES = 5;
 const STRETCH_PIXELS_PER_OVERRUN_MINUTE = 2.5;
 const MAX_OVERRUN_STRETCH_PIXELS = 88;
+const MAX_PROGRESS_MARKERS_PER_DAY = 20;
 
 /**
  * Main Calendar component that renders the study calendar page.
@@ -385,6 +387,44 @@ export default function Calendar() {
             hasOverrun: overrunMinutes > 0,
             isRunning: dayCapsules.some((capsule) => taskCapsuleTimers[capsule.id]?.isRunning),
         };
+    };
+
+    const getDayCompletionMarkers = (day: number, blockHeight: number) => {
+        const dayCapsules = getTaskCapsulesForDay(day);
+        const elapsedMinutes = dayCapsules.reduce((sum, capsule) => sum + getCapsuleElapsedMs(capsule.id) / 60000, 0);
+        const targetPomodoros = dayCapsules.reduce((sum, capsule) => sum + capsule.targetPomodoroCount, 0);
+
+        if (elapsedMinutes <= 0 || targetPomodoros <= 0) {
+            return [] as Array<{ key: string; top: number; type: 'pomodoro' | 'break' }>;
+        }
+
+        const cycleMinutes = DEFAULT_POMODORO_FOCUS_MINUTES + DEFAULT_RESTORATIVE_BREAK_MINUTES;
+        const visualWindowMinutes = Math.max(targetPomodoros * cycleMinutes, elapsedMinutes, cycleMinutes);
+        const markerCycles = Math.min(targetPomodoros + 6, Math.ceil(elapsedMinutes / cycleMinutes));
+        const markers: Array<{ key: string; top: number; type: 'pomodoro' | 'break' }> = [];
+
+        for (let cycle = 1; cycle <= markerCycles && markers.length < MAX_PROGRESS_MARKERS_PER_DAY; cycle++) {
+            const pomodoroBoundary = (cycle - 1) * cycleMinutes + DEFAULT_POMODORO_FOCUS_MINUTES;
+            const breakBoundary = cycle * cycleMinutes;
+
+            if (pomodoroBoundary <= elapsedMinutes) {
+                markers.push({
+                    key: `p-${day}-${cycle}`,
+                    top: Math.min(blockHeight - 2, (pomodoroBoundary / visualWindowMinutes) * blockHeight),
+                    type: 'pomodoro',
+                });
+            }
+
+            if (breakBoundary <= elapsedMinutes && markers.length < MAX_PROGRESS_MARKERS_PER_DAY) {
+                markers.push({
+                    key: `b-${day}-${cycle}`,
+                    top: Math.min(blockHeight - 2, (breakBoundary / visualWindowMinutes) * blockHeight),
+                    type: 'break',
+                });
+            }
+        }
+
+        return markers;
     };
 
     const formatElapsedClock = (elapsedMs: number) => {
@@ -734,6 +774,9 @@ export default function Calendar() {
             const dayCapsules = getTaskCapsulesForDay(day);
             const dayTaskPomodoroCount = getTaskPomodoroCountForDay(day);
             const dayElasticState = getDayElasticStretch(day);
+            const dayCompletionMarkers = dayElasticState.isRunning
+                ? getDayCompletionMarkers(day, dayElasticState.height)
+                : [];
             
             days.push(
                 <TouchableOpacity
@@ -755,7 +798,18 @@ export default function Calendar() {
                                     opacity: dayElasticState.isRunning ? 0.9 : 0.65,
                                 },
                             ]}
-                        />
+                        >
+                            {dayCompletionMarkers.map((marker) => (
+                                <View
+                                    key={marker.key}
+                                    style={[
+                                        styles.dayCompletionLine,
+                                        marker.type === 'pomodoro' ? styles.pomodoroCompletionLine : styles.breakCompletionLine,
+                                        { top: marker.top },
+                                    ]}
+                                />
+                            ))}
+                        </View>
                     )}
                     {/* Day number with conditional styling for today/selected */}
                     <View style={[
@@ -1645,6 +1699,21 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderRadius: 10,
         zIndex: 0,
+        overflow: 'hidden',
+    },
+    dayCompletionLine: {
+        position: 'absolute',
+        left: 2,
+        right: 2,
+    },
+    pomodoroCompletionLine: {
+        height: 1.5,
+        backgroundColor: 'rgba(44, 62, 80, 0.55)',
+    },
+    breakCompletionLine: {
+        borderTopWidth: 1,
+        borderStyle: 'dashed',
+        borderColor: 'rgba(44, 62, 80, 0.7)',
     },
     taskPomodoroPill: {
         position: 'absolute',
