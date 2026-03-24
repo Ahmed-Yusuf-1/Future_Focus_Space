@@ -12,9 +12,9 @@
  * consistent learning schedules.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 // React Native core UI components
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, TextInput, Alert, Platform, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, TextInput, Alert, Platform, Modal, Animated, PanResponder, LayoutChangeEvent } from 'react-native';
 // Smooth gradient backgrounds
 import { LinearGradient } from 'expo-linear-gradient';
 // Handle safe areas for notches and system UI
@@ -45,6 +45,13 @@ interface StudyEvent {
     notes?: string;
 }
 
+interface TaskCapsulePlacement {
+    id: string;
+    title: string;
+    dateKey: string;
+    targetPomodoroCount: number;
+}
+
 /**
  * Main Calendar component that renders the study calendar page.
  * Manages calendar navigation and date selection state.
@@ -66,6 +73,16 @@ export default function Calendar() {
     const [currentMonth, setCurrentMonth] = useState(new Date());
     const [events, setEvents] = useState<StudyEvent[]>([]);
     const [isAddEventExpanded, setIsAddEventExpanded] = useState(true);
+
+    // Elastic task capsule state: planning uses target pomodoro count instead of rigid end-time blocks.
+    const [taskCapsuleTitle, setTaskCapsuleTitle] = useState('Focus Sprint');
+    const [targetPomodoroCount, setTargetPomodoroCount] = useState(4);
+    const [taskCapsulePlacements, setTaskCapsulePlacements] = useState<TaskCapsulePlacement[]>([]);
+    const [isDraggingTaskCapsule, setIsDraggingTaskCapsule] = useState(false);
+    const taskCapsulePan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+    const calendarGridRef = useRef<View | null>(null);
+    const calendarGridWindow = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
+    const dayCellLayouts = useRef<Record<number, { x: number; y: number; width: number; height: number }>>({});
 
     // Form state for creating a calendar event on the currently selected date.
     const [eventTitle, setEventTitle] = useState('');
@@ -167,6 +184,10 @@ export default function Calendar() {
             .sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
     }, [events, selectedDateKey]);
 
+    const selectedDateTaskCapsules = useMemo(() => {
+        return taskCapsulePlacements.filter((placement) => placement.dateKey === selectedDateKey);
+    }, [taskCapsulePlacements, selectedDateKey]);
+
     const upcomingEvents = useMemo(() => {
         const todayKey = formatDateKey(new Date());
         return events
@@ -234,6 +255,115 @@ export default function Calendar() {
         const dateKey = formatDateKey(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day));
         return events.some((event) => event.dateKey === dateKey);
     };
+
+    const getTaskPomodoroCountForDay = (day: number) => {
+        const dateKey = formatDateKey(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day));
+        return taskCapsulePlacements
+            .filter((placement) => placement.dateKey === dateKey)
+            .reduce((total, placement) => total + placement.targetPomodoroCount, 0);
+    };
+
+    const measureCalendarGrid = () => {
+        if (!calendarGridRef.current) {
+            return;
+        }
+
+        calendarGridRef.current.measureInWindow((x, y, width, height) => {
+            calendarGridWindow.current = { x, y, width, height };
+        });
+    };
+
+    const onCalendarGridLayout = () => {
+        requestAnimationFrame(measureCalendarGrid);
+    };
+
+    const onDayCellLayout = (day: number, event: LayoutChangeEvent) => {
+        const { x, y, width, height } = event.nativeEvent.layout;
+        dayCellLayouts.current[day] = { x, y, width, height };
+    };
+
+    const addTaskCapsuleToDay = (day: number) => {
+        const dateKey = formatDateKey(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day));
+        const resolvedTitle = taskCapsuleTitle.trim() || 'Focus Sprint';
+        setTaskCapsulePlacements((previous) => [
+            ...previous,
+            {
+                id: `${dateKey}-${Date.now()}`,
+                title: resolvedTitle,
+                dateKey,
+                targetPomodoroCount,
+            },
+        ]);
+        setSelectedDate(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day));
+    };
+
+    const getDropDayFromPoint = (pageX: number, pageY: number) => {
+        const gridFrame = calendarGridWindow.current;
+        if (!gridFrame) {
+            return null;
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const layout = dayCellLayouts.current[day];
+            if (!layout) {
+                continue;
+            }
+
+            const absoluteX = gridFrame.x + layout.x;
+            const absoluteY = gridFrame.y + layout.y;
+            const insideX = pageX >= absoluteX && pageX <= absoluteX + layout.width;
+            const insideY = pageY >= absoluteY && pageY <= absoluteY + layout.height;
+
+            if (insideX && insideY) {
+                return day;
+            }
+        }
+
+        return null;
+    };
+
+    const taskCapsulePanResponder = useMemo(
+        () => PanResponder.create({
+            onMoveShouldSetPanResponder: (_, gestureState) => {
+                return Math.abs(gestureState.dx) > 3 || Math.abs(gestureState.dy) > 3;
+            },
+            onPanResponderGrant: () => {
+                setIsDraggingTaskCapsule(true);
+            },
+            onPanResponderMove: Animated.event(
+                [null, { dx: taskCapsulePan.x, dy: taskCapsulePan.y }],
+                { useNativeDriver: false }
+            ),
+            onPanResponderRelease: (_, gestureState) => {
+                const droppedDay = getDropDayFromPoint(gestureState.moveX, gestureState.moveY);
+
+                if (droppedDay) {
+                    addTaskCapsuleToDay(droppedDay);
+                }
+
+                Animated.spring(taskCapsulePan, {
+                    toValue: { x: 0, y: 0 },
+                    useNativeDriver: false,
+                    friction: 8,
+                    tension: 80,
+                }).start(() => setIsDraggingTaskCapsule(false));
+            },
+            onPanResponderTerminate: () => {
+                Animated.spring(taskCapsulePan, {
+                    toValue: { x: 0, y: 0 },
+                    useNativeDriver: false,
+                    friction: 8,
+                    tension: 80,
+                }).start(() => setIsDraggingTaskCapsule(false));
+            },
+        }),
+        [daysInMonth, currentMonth, targetPomodoroCount, taskCapsuleTitle, taskCapsulePan]
+    );
+
+    useEffect(() => {
+        dayCellLayouts.current = {};
+        requestAnimationFrame(measureCalendarGrid);
+    }, [currentMonth]);
 
     const openTimePicker = () => {
         const seedTime = eventTime ? parseTimeStringToDate(eventTime) : new Date();
@@ -417,6 +547,7 @@ export default function Calendar() {
         for (let day = 1; day <= daysInMonth; day++) {
             const today = isToday(day);
             const selected = isSelected(day);
+            const dayTaskPomodoroCount = getTaskPomodoroCountForDay(day);
             
             days.push(
                 <TouchableOpacity
@@ -424,6 +555,7 @@ export default function Calendar() {
                     style={styles.dayCell}
                     // Update selected date when user taps a day
                     onPress={() => setSelectedDate(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day))}
+                    onLayout={(event) => onDayCellLayout(day, event)}
                 >
                     {/* Day number with conditional styling for today/selected */}
                     <View style={[
@@ -439,6 +571,11 @@ export default function Calendar() {
                             {day}
                         </Text>
                     </View>
+                    {dayTaskPomodoroCount > 0 && (
+                        <View style={[styles.taskPomodoroPill, { backgroundColor: colors.beige, borderColor: colors.cardBorder }]}>
+                            <Text style={[styles.taskPomodoroPillText, { color: colors.text }]}>P{dayTaskPomodoroCount}</Text>
+                        </View>
+                    )}
                     {/* Activity indicator dots - shows days with user-created study sessions */}
                     {hasEventsOnDay(day) && (
                         <View style={[styles.activityDot, { backgroundColor: colors.charcoal }]} />
@@ -508,7 +645,7 @@ export default function Calendar() {
                         </View>
 
                         {/* Calendar Grid */}
-                        <View style={styles.calendarGrid}>
+                        <View ref={calendarGridRef} onLayout={onCalendarGridLayout} style={styles.calendarGrid}>
                             {renderCalendarDays()}
                         </View>
                     </View>
@@ -523,6 +660,76 @@ export default function Calendar() {
                     <View style={styles.legendItem}>
                         <View style={[styles.legendDot, { backgroundColor: colors.green, borderWidth: 2, borderColor: colors.charcoal }]} />
                         <Text style={[styles.legendText, { color: colors.text }]}>Today</Text>
+                    </View>
+                    <View style={styles.legendItem}>
+                        <View style={[styles.legendDot, { backgroundColor: colors.beige, borderWidth: 1, borderColor: colors.cardBorder }]} />
+                        <Text style={[styles.legendText, { color: colors.text }]}>Task Capsule</Text>
+                    </View>
+                </View>
+
+                {/* Draggable capsule for flexible pomodoro planning */}
+                <View style={styles.sectionContainer}>
+                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Task Capsule</Text>
+                    <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Capsule title</Text>
+                        <TextInput
+                            value={taskCapsuleTitle}
+                            onChangeText={setTaskCapsuleTitle}
+                            placeholder="Focus Sprint"
+                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                            style={[
+                                styles.textInput,
+                                {
+                                    color: colors.text,
+                                    backgroundColor: colors.iconBadge,
+                                    borderColor: colors.cardBorder,
+                                },
+                            ]}
+                        />
+
+                        <Text style={[styles.fieldLabel, { color: colors.text }]}>target_pomodoro_count</Text>
+                        <View style={styles.capsuleCounterRow}>
+                            <TouchableOpacity
+                                onPress={() => setTargetPomodoroCount((count) => Math.max(1, count - 1))}
+                                style={[styles.counterButton, { backgroundColor: colors.iconBadge, borderColor: colors.cardBorder }]}
+                            >
+                                <Text style={[styles.counterButtonText, { color: colors.text }]}>-</Text>
+                            </TouchableOpacity>
+
+                            <View style={[styles.counterValuePill, { backgroundColor: colors.beige, borderColor: colors.cardBorder }]}>
+                                <Text style={[styles.counterValueText, { color: colors.text }]}>{targetPomodoroCount}</Text>
+                            </View>
+
+                            <TouchableOpacity
+                                onPress={() => setTargetPomodoroCount((count) => Math.min(12, count + 1))}
+                                style={[styles.counterButton, { backgroundColor: colors.iconBadge, borderColor: colors.cardBorder }]}
+                            >
+                                <Text style={[styles.counterButtonText, { color: colors.text }]}>+</Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        <Text style={[styles.dragHintText, { color: colors.text }]}>Drag the capsule onto any day in the month grid.</Text>
+
+                        <View style={styles.taskCapsuleTrack}>
+                            <Animated.View
+                                style={[
+                                    styles.taskCapsule,
+                                    {
+                                        backgroundColor: colors.charcoal,
+                                        transform: taskCapsulePan.getTranslateTransform(),
+                                        zIndex: isDraggingTaskCapsule ? 20 : 1,
+                                    },
+                                ]}
+                                {...taskCapsulePanResponder.panHandlers}
+                            >
+                                <Text style={[styles.taskCapsuleTitle, { color: isDark ? '#1A1D21' : organicTheme.bone }]}>
+                                    {taskCapsuleTitle.trim() || 'Focus Sprint'}
+                                </Text>
+                                <Text style={[styles.taskCapsuleMeta, { color: isDark ? '#1A1D21' : organicTheme.bone }]}>
+                                    {targetPomodoroCount} pomodoros target
+                                </Text>
+                            </Animated.View>
+                        </View>
                     </View>
                 </View>
 
@@ -933,6 +1140,21 @@ export default function Calendar() {
                         })}
                     </Text>
 
+                    {selectedDateTaskCapsules.length > 0 && (
+                        <View style={styles.dateCapsuleList}>
+                            {selectedDateTaskCapsules.map((capsule) => (
+                                <View
+                                    key={capsule.id}
+                                    style={[styles.dateCapsuleChip, { backgroundColor: colors.beige, borderColor: colors.cardBorder }]}
+                                >
+                                    <Text style={[styles.dateCapsuleChipText, { color: colors.text }]}>
+                                        {capsule.title} • target_pomodoro_count: {capsule.targetPomodoroCount}
+                                    </Text>
+                                </View>
+                            ))}
+                        </View>
+                    )}
+
                     {selectedDateEvents.map((session) => (
                         <View key={session.id} style={[styles.sessionCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}> 
                             <View style={[styles.sessionIconContainer, { backgroundColor: colors.iconBadge }]}>
@@ -1156,6 +1378,20 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         position: 'relative',
+    },
+    taskPomodoroPill: {
+        position: 'absolute',
+        top: 6,
+        right: 6,
+        borderWidth: 1,
+        borderRadius: 10,
+        paddingHorizontal: 5,
+        paddingVertical: 1,
+    },
+    taskPomodoroPillText: {
+        fontSize: 10,
+        fontFamily: 'Lato_400Regular',
+        fontWeight: '700',
     },
     dayNumber: {
         width: 36,
@@ -1388,6 +1624,87 @@ const styles = StyleSheet.create({
     },
     addButtonText: {
         fontSize: 14,
+        fontFamily: 'Lato_400Regular',
+        fontWeight: '600',
+    },
+    capsuleCounterRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 12,
+        marginBottom: 12,
+    },
+    counterButton: {
+        width: 38,
+        height: 38,
+        borderRadius: 19,
+        borderWidth: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    counterButtonText: {
+        fontSize: 24,
+        lineHeight: 26,
+        fontFamily: 'Lato_400Regular',
+    },
+    counterValuePill: {
+        minWidth: 70,
+        borderRadius: 12,
+        borderWidth: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+    },
+    counterValueText: {
+        fontSize: 16,
+        fontFamily: 'PlayfairDisplay_400Regular',
+        fontWeight: '700',
+    },
+    dragHintText: {
+        fontSize: 12,
+        fontFamily: 'Lato_400Regular',
+        opacity: 0.65,
+        marginBottom: 10,
+    },
+    taskCapsuleTrack: {
+        minHeight: 70,
+        justifyContent: 'center',
+        alignItems: 'flex-start',
+    },
+    taskCapsule: {
+        borderRadius: 16,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        shadowColor: '#000',
+        shadowOpacity: 0.15,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 4 },
+        elevation: 4,
+    },
+    taskCapsuleTitle: {
+        fontSize: 14,
+        fontFamily: 'Lato_400Regular',
+        fontWeight: '700',
+    },
+    taskCapsuleMeta: {
+        fontSize: 11,
+        fontFamily: 'Lato_400Regular',
+        marginTop: 2,
+        opacity: 0.9,
+    },
+    dateCapsuleList: {
+        gap: 8,
+        marginBottom: 12,
+    },
+    dateCapsuleChip: {
+        borderWidth: 1,
+        borderRadius: 12,
+        paddingHorizontal: 10,
+        paddingVertical: 8,
+    },
+    dateCapsuleChipText: {
+        fontSize: 12,
         fontFamily: 'Lato_400Regular',
         fontWeight: '600',
     },
