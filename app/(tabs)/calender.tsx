@@ -52,6 +52,16 @@ interface TaskCapsulePlacement {
     targetPomodoroCount: number;
 }
 
+interface TaskCapsuleTimerState {
+    isRunning: boolean;
+    startedAtMs: number | null;
+    accumulatedMs: number;
+}
+
+const DEFAULT_POMODORO_FOCUS_MINUTES = 25;
+const STRETCH_PIXELS_PER_OVERRUN_MINUTE = 2.5;
+const MAX_OVERRUN_STRETCH_PIXELS = 88;
+
 /**
  * Main Calendar component that renders the study calendar page.
  * Manages calendar navigation and date selection state.
@@ -78,6 +88,8 @@ export default function Calendar() {
     const [taskCapsuleTitle, setTaskCapsuleTitle] = useState('Focus Sprint');
     const [targetPomodoroCount, setTargetPomodoroCount] = useState(4);
     const [taskCapsulePlacements, setTaskCapsulePlacements] = useState<TaskCapsulePlacement[]>([]);
+    const [taskCapsuleTimers, setTaskCapsuleTimers] = useState<Record<string, TaskCapsuleTimerState>>({});
+    const [timerTickMs, setTimerTickMs] = useState(Date.now());
     const [isDraggingTaskCapsule, setIsDraggingTaskCapsule] = useState(false);
     const taskCapsulePan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
     const calendarGridRef = useRef<View | null>(null);
@@ -263,6 +275,90 @@ export default function Calendar() {
             .reduce((total, placement) => total + placement.targetPomodoroCount, 0);
     };
 
+    const getTaskCapsulesForDay = (day: number) => {
+        const dateKey = formatDateKey(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day));
+        return taskCapsulePlacements.filter((placement) => placement.dateKey === dateKey);
+    };
+
+    const getCapsuleEstimateMs = (targetCount: number) => {
+        return targetCount * DEFAULT_POMODORO_FOCUS_MINUTES * 60 * 1000;
+    };
+
+    const getCapsuleElapsedMs = (capsuleId: string) => {
+        const timerState = taskCapsuleTimers[capsuleId];
+        if (!timerState) {
+            return 0;
+        }
+
+        if (!timerState.isRunning || !timerState.startedAtMs) {
+            return timerState.accumulatedMs;
+        }
+
+        return timerState.accumulatedMs + Math.max(0, timerTickMs - timerState.startedAtMs);
+    };
+
+    const getCapsuleOverrunMs = (capsule: TaskCapsulePlacement) => {
+        const elapsedMs = getCapsuleElapsedMs(capsule.id);
+        return Math.max(0, elapsedMs - getCapsuleEstimateMs(capsule.targetPomodoroCount));
+    };
+
+    const getDayElasticStretch = (day: number) => {
+        const dayCapsules = getTaskCapsulesForDay(day);
+        const totalTargetPomodoros = dayCapsules.reduce((sum, capsule) => sum + capsule.targetPomodoroCount, 0);
+        const baseHeight = Math.min(44, 10 + totalTargetPomodoros * 3);
+        const overrunMinutes = dayCapsules.reduce((sum, capsule) => sum + getCapsuleOverrunMs(capsule) / 60000, 0);
+        const dynamicStretch = Math.min(MAX_OVERRUN_STRETCH_PIXELS, overrunMinutes * STRETCH_PIXELS_PER_OVERRUN_MINUTE);
+        return {
+            height: baseHeight + dynamicStretch,
+            hasOverrun: overrunMinutes > 0,
+            isRunning: dayCapsules.some((capsule) => taskCapsuleTimers[capsule.id]?.isRunning),
+        };
+    };
+
+    const formatElapsedClock = (elapsedMs: number) => {
+        const totalSeconds = Math.max(0, Math.floor(elapsedMs / 1000));
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+
+        if (hours > 0) {
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+
+        return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    };
+
+    const toggleCapsuleTimer = (capsuleId: string) => {
+        const now = Date.now();
+        setTaskCapsuleTimers((previous) => {
+            const current = previous[capsuleId] ?? {
+                isRunning: false,
+                startedAtMs: null,
+                accumulatedMs: 0,
+            };
+
+            if (current.isRunning && current.startedAtMs) {
+                return {
+                    ...previous,
+                    [capsuleId]: {
+                        isRunning: false,
+                        startedAtMs: null,
+                        accumulatedMs: current.accumulatedMs + Math.max(0, now - current.startedAtMs),
+                    },
+                };
+            }
+
+            return {
+                ...previous,
+                [capsuleId]: {
+                    isRunning: true,
+                    startedAtMs: now,
+                    accumulatedMs: current.accumulatedMs,
+                },
+            };
+        });
+    };
+
     const measureCalendarGrid = () => {
         if (!calendarGridRef.current) {
             return;
@@ -364,6 +460,22 @@ export default function Calendar() {
         dayCellLayouts.current = {};
         requestAnimationFrame(measureCalendarGrid);
     }, [currentMonth]);
+
+    const hasRunningCapsule = useMemo(() => {
+        return Object.values(taskCapsuleTimers).some((timerState) => timerState.isRunning);
+    }, [taskCapsuleTimers]);
+
+    useEffect(() => {
+        if (!hasRunningCapsule) {
+            return;
+        }
+
+        const tick = setInterval(() => {
+            setTimerTickMs(Date.now());
+        }, 1000);
+
+        return () => clearInterval(tick);
+    }, [hasRunningCapsule]);
 
     const openTimePicker = () => {
         const seedTime = eventTime ? parseTimeStringToDate(eventTime) : new Date();
@@ -547,7 +659,9 @@ export default function Calendar() {
         for (let day = 1; day <= daysInMonth; day++) {
             const today = isToday(day);
             const selected = isSelected(day);
+            const dayCapsules = getTaskCapsulesForDay(day);
             const dayTaskPomodoroCount = getTaskPomodoroCountForDay(day);
+            const dayElasticState = getDayElasticStretch(day);
             
             days.push(
                 <TouchableOpacity
@@ -557,6 +671,20 @@ export default function Calendar() {
                     onPress={() => setSelectedDate(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day))}
                     onLayout={(event) => onDayCellLayout(day, event)}
                 >
+                    {dayCapsules.length > 0 && (
+                        <View
+                            pointerEvents="none"
+                            style={[
+                                styles.dayElasticBlock,
+                                {
+                                    height: dayElasticState.height,
+                                    backgroundColor: dayElasticState.hasOverrun ? colors.green : colors.beige,
+                                    borderColor: colors.cardBorder,
+                                    opacity: dayElasticState.isRunning ? 0.9 : 0.65,
+                                },
+                            ]}
+                        />
+                    )}
                     {/* Day number with conditional styling for today/selected */}
                     <View style={[
                         styles.dayNumber,
@@ -1142,16 +1270,60 @@ export default function Calendar() {
 
                     {selectedDateTaskCapsules.length > 0 && (
                         <View style={styles.dateCapsuleList}>
-                            {selectedDateTaskCapsules.map((capsule) => (
-                                <View
-                                    key={capsule.id}
-                                    style={[styles.dateCapsuleChip, { backgroundColor: colors.beige, borderColor: colors.cardBorder }]}
-                                >
-                                    <Text style={[styles.dateCapsuleChipText, { color: colors.text }]}>
-                                        {capsule.title} • target_pomodoro_count: {capsule.targetPomodoroCount}
-                                    </Text>
-                                </View>
-                            ))}
+                            {selectedDateTaskCapsules.map((capsule) => {
+                                const estimateMs = getCapsuleEstimateMs(capsule.targetPomodoroCount);
+                                const elapsedMs = getCapsuleElapsedMs(capsule.id);
+                                const overrunMs = Math.max(0, elapsedMs - estimateMs);
+                                const isRunning = taskCapsuleTimers[capsule.id]?.isRunning ?? false;
+
+                                return (
+                                    <TouchableOpacity
+                                        key={capsule.id}
+                                        onLongPress={() => toggleCapsuleTimer(capsule.id)}
+                                        activeOpacity={0.9}
+                                        style={[
+                                            styles.dateCapsuleChip,
+                                            {
+                                                backgroundColor: colors.beige,
+                                                borderColor: isRunning ? colors.green : colors.cardBorder,
+                                            },
+                                        ]}
+                                    >
+                                        <View style={styles.dateCapsuleHeaderRow}>
+                                            <Text style={[styles.dateCapsuleChipText, { color: colors.text }]}>
+                                                {capsule.title} • target_pomodoro_count: {capsule.targetPomodoroCount}
+                                            </Text>
+                                            <TouchableOpacity
+                                                onPress={() => toggleCapsuleTimer(capsule.id)}
+                                                style={[
+                                                    styles.capsuleTimerButton,
+                                                    {
+                                                        backgroundColor: isRunning ? colors.green : colors.charcoal,
+                                                        borderColor: colors.cardBorder,
+                                                    },
+                                                ]}
+                                            >
+                                                <Text
+                                                    style={[
+                                                        styles.capsuleTimerButtonText,
+                                                        { color: isDark ? '#1A1D21' : organicTheme.bone },
+                                                    ]}
+                                                >
+                                                    {isRunning ? 'Stop' : 'Start'}
+                                                </Text>
+                                            </TouchableOpacity>
+                                        </View>
+
+                                        <Text style={[styles.dateCapsuleMetaText, { color: colors.text }]}>
+                                            Estimate {formatElapsedClock(estimateMs)} • Elapsed {formatElapsedClock(elapsedMs)}
+                                            {overrunMs > 0 ? ` • Overrun ${formatElapsedClock(overrunMs)}` : ''}
+                                        </Text>
+                                        <Text style={[styles.dateCapsuleHintText, { color: colors.text }]}>
+                                            Long-press or tap Start/Stop to drive elastic stretch.
+                                        </Text>
+                                    </TouchableOpacity>
+                                );
+                            })}
                         </View>
                     )}
 
@@ -1371,6 +1543,7 @@ const styles = StyleSheet.create({
     calendarGrid: {
         flexDirection: 'row',
         flexWrap: 'wrap',
+        overflow: 'visible',
     },
     dayCell: {
         width: '14.28%',
@@ -1378,6 +1551,15 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         position: 'relative',
+        overflow: 'visible',
+    },
+    dayElasticBlock: {
+        position: 'absolute',
+        width: 16,
+        top: 22,
+        borderWidth: 1,
+        borderRadius: 10,
+        zIndex: 0,
     },
     taskPomodoroPill: {
         position: 'absolute',
@@ -1703,10 +1885,40 @@ const styles = StyleSheet.create({
         paddingHorizontal: 10,
         paddingVertical: 8,
     },
+    dateCapsuleHeaderRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 10,
+    },
     dateCapsuleChipText: {
         fontSize: 12,
         fontFamily: 'Lato_400Regular',
         fontWeight: '600',
+        flex: 1,
+    },
+    capsuleTimerButton: {
+        borderWidth: 1,
+        borderRadius: 999,
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+    },
+    capsuleTimerButtonText: {
+        fontSize: 11,
+        fontFamily: 'Lato_400Regular',
+        fontWeight: '700',
+    },
+    dateCapsuleMetaText: {
+        fontSize: 11,
+        fontFamily: 'Lato_400Regular',
+        opacity: 0.78,
+        marginTop: 6,
+    },
+    dateCapsuleHintText: {
+        fontSize: 11,
+        fontFamily: 'Lato_400Regular',
+        opacity: 0.65,
+        marginTop: 4,
     },
     // Section header text (date or "This Month")
     sectionTitle: {
