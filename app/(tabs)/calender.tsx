@@ -76,6 +76,14 @@ interface UltradianPeak {
     affinityTags: string[];
 }
 
+interface UltradianBand {
+    id: string;
+    type: 'peak' | 'trough';
+    startMinutes: number;
+    endMinutes: number;
+    order: number;
+}
+
 const DEFAULT_POMODORO_FOCUS_MINUTES = 25;
 const DEFAULT_RESTORATIVE_BREAK_MINUTES = 5;
 const STRETCH_PIXELS_PER_OVERRUN_MINUTE = 2.5;
@@ -83,6 +91,8 @@ const MAX_OVERRUN_STRETCH_PIXELS = 88;
 const MAX_PROGRESS_MARKERS_PER_DAY = 20;
 const COGNITIVE_FLUSH_MINUTES = 10;
 const ULTRADIAN_PEAK_MINUTES = 90;
+const ULTRADIAN_TROUGH_MINUTES = 20;
+const STANDARD_INCREMENT_MINUTES = 30;
 
 const SUBJECT_KEYWORDS: Record<string, string[]> = {
     math: ['math', 'algebra', 'geometry', 'calculus', 'statistics', 'trigonometry'],
@@ -130,6 +140,7 @@ export default function Calendar() {
     const [currentMonth, setCurrentMonth] = useState(new Date());
     const [events, setEvents] = useState<StudyEvent[]>([]);
     const [isAddEventExpanded, setIsAddEventExpanded] = useState(true);
+    const [scheduleViewMode, setScheduleViewMode] = useState<'standard' | 'ultradian'>('standard');
 
     // Elastic task capsule state: planning uses target pomodoro count instead of rigid end-time blocks.
     const [taskCapsuleTitle, setTaskCapsuleTitle] = useState('Focus Sprint');
@@ -353,6 +364,61 @@ export default function Calendar() {
         });
         return indexMap;
     }, [selectedDateUltradianPeaks]);
+
+    const selectedDateStandardTicks = useMemo(() => {
+        if (selectedDateRippleEvents.length === 0) {
+            return [] as number[];
+        }
+
+        const firstMinutes = Math.min(...selectedDateRippleEvents.map((event) => event.rippleStartMinutes));
+        const lastMinutes = Math.max(
+            ...selectedDateRippleEvents.map((event) => event.rippleStartMinutes + event.durationMinutes)
+        );
+
+        const startMinutes = Math.floor(firstMinutes / STANDARD_INCREMENT_MINUTES) * STANDARD_INCREMENT_MINUTES;
+        const endMinutes = Math.ceil(lastMinutes / STANDARD_INCREMENT_MINUTES) * STANDARD_INCREMENT_MINUTES;
+        const ticks: number[] = [];
+
+        for (let cursor = startMinutes; cursor <= endMinutes; cursor += STANDARD_INCREMENT_MINUTES) {
+            ticks.push(cursor);
+        }
+
+        return ticks;
+    }, [selectedDateRippleEvents]);
+
+    const selectedDateUltradianBands = useMemo(() => {
+        if (selectedDateRippleEvents.length === 0) {
+            return [] as UltradianBand[];
+        }
+
+        const firstMinutes = Math.min(...selectedDateRippleEvents.map((event) => event.rippleStartMinutes));
+        const lastMinutes = Math.max(
+            ...selectedDateRippleEvents.map((event) => event.rippleStartMinutes + event.durationMinutes)
+        );
+
+        let cursor = Math.floor(firstMinutes / STANDARD_INCREMENT_MINUTES) * STANDARD_INCREMENT_MINUTES;
+        const timelineEnd = Math.max(lastMinutes, cursor + ULTRADIAN_PEAK_MINUTES + ULTRADIAN_TROUGH_MINUTES);
+        const bands: UltradianBand[] = [];
+        let peakOrder = 1;
+        let troughOrder = 1;
+        let isPeak = true;
+
+        while (cursor < timelineEnd) {
+            const duration = isPeak ? ULTRADIAN_PEAK_MINUTES : ULTRADIAN_TROUGH_MINUTES;
+            const nextCursor = Math.min(timelineEnd, cursor + duration);
+            bands.push({
+                id: `${isPeak ? 'peak' : 'trough'}-${cursor}-${bands.length}`,
+                type: isPeak ? 'peak' : 'trough',
+                startMinutes: cursor,
+                endMinutes: nextCursor,
+                order: isPeak ? peakOrder++ : troughOrder++,
+            });
+            cursor = nextCursor;
+            isPeak = !isPeak;
+        }
+
+        return bands;
+    }, [selectedDateRippleEvents]);
 
     const upcomingEvents = useMemo(() => {
         const todayKey = formatDateKey(new Date());
@@ -1716,7 +1782,74 @@ export default function Calendar() {
                         </TouchableOpacity>
                     </View>
 
-                    {selectedDateUltradianPeaks.length > 0 && (
+                    <View style={styles.viewModeRow}>
+                        <TouchableOpacity
+                            onPress={() => setScheduleViewMode('standard')}
+                            style={[
+                                styles.viewModeChip,
+                                {
+                                    backgroundColor: scheduleViewMode === 'standard' ? colors.green : colors.iconBadge,
+                                    borderColor: colors.cardBorder,
+                                },
+                            ]}
+                        >
+                            <Text style={[styles.viewModeChipText, { color: colors.text }]}>30-min Standard</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            onPress={() => setScheduleViewMode('ultradian')}
+                            style={[
+                                styles.viewModeChip,
+                                {
+                                    backgroundColor: scheduleViewMode === 'ultradian' ? colors.blue : colors.iconBadge,
+                                    borderColor: colors.cardBorder,
+                                },
+                            ]}
+                        >
+                            <Text style={[styles.viewModeChipText, { color: colors.text }]}>90/20 Ultradian</Text>
+                        </TouchableOpacity>
+                    </View>
+
+                    {scheduleViewMode === 'standard' && selectedDateStandardTicks.length > 0 && (
+                        <View style={styles.standardTickList}>
+                            {selectedDateStandardTicks.map((tickMinutes) => (
+                                <View
+                                    key={`tick-${tickMinutes}`}
+                                    style={[
+                                        styles.standardTickChip,
+                                        { backgroundColor: colors.iconBadge, borderColor: colors.cardBorder },
+                                    ]}
+                                >
+                                    <Text style={[styles.standardTickText, { color: colors.text }]}>{formatMinutesToTime(tickMinutes)}</Text>
+                                </View>
+                            ))}
+                        </View>
+                    )}
+
+                    {scheduleViewMode === 'ultradian' && selectedDateUltradianBands.length > 0 && (
+                        <View style={styles.ultradianBandList}>
+                            {selectedDateUltradianBands.map((band) => (
+                                <View
+                                    key={band.id}
+                                    style={[
+                                        styles.ultradianBandCard,
+                                        {
+                                            backgroundColor: band.type === 'peak' ? colors.blue : colors.beige,
+                                            borderColor: colors.cardBorder,
+                                        },
+                                    ]}
+                                >
+                                    <Text style={[styles.ultradianBandTitle, { color: colors.text }]}>
+                                        {band.type === 'peak' ? `Peak ${band.order}` : `Trough ${band.order}`}
+                                    </Text>
+                                    <Text style={[styles.ultradianBandMeta, { color: colors.text }]}>
+                                        {formatMinutesToTime(band.startMinutes)} - {formatMinutesToTime(band.endMinutes)}
+                                    </Text>
+                                </View>
+                            ))}
+                        </View>
+                    )}
+
+                    {scheduleViewMode === 'ultradian' && selectedDateUltradianPeaks.length > 0 && (
                         <View style={styles.ultradianPeakList}>
                             {selectedDateUltradianPeaks.map((peak, index) => (
                                 <View
@@ -2175,6 +2308,22 @@ const styles = StyleSheet.create({
         justifyContent: 'flex-end',
         marginBottom: 10,
     },
+    viewModeRow: {
+        flexDirection: 'row',
+        gap: 8,
+        marginBottom: 10,
+    },
+    viewModeChip: {
+        borderWidth: 1,
+        borderRadius: 999,
+        paddingHorizontal: 12,
+        paddingVertical: 7,
+    },
+    viewModeChipText: {
+        fontSize: 12,
+        fontFamily: 'Lato_400Regular',
+        fontWeight: '700',
+    },
     autoScheduleButton: {
         borderWidth: 1,
         borderRadius: 999,
@@ -2188,6 +2337,44 @@ const styles = StyleSheet.create({
         fontSize: 12,
         fontFamily: 'Lato_400Regular',
         fontWeight: '700',
+    },
+    standardTickList: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 6,
+        marginBottom: 12,
+    },
+    standardTickChip: {
+        borderWidth: 1,
+        borderRadius: 999,
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+    },
+    standardTickText: {
+        fontSize: 11,
+        fontFamily: 'Lato_400Regular',
+        opacity: 0.78,
+    },
+    ultradianBandList: {
+        gap: 8,
+        marginBottom: 12,
+    },
+    ultradianBandCard: {
+        borderWidth: 1,
+        borderRadius: 12,
+        paddingHorizontal: 10,
+        paddingVertical: 8,
+    },
+    ultradianBandTitle: {
+        fontSize: 12,
+        fontFamily: 'Lato_400Regular',
+        fontWeight: '700',
+    },
+    ultradianBandMeta: {
+        fontSize: 11,
+        fontFamily: 'Lato_400Regular',
+        opacity: 0.72,
+        marginTop: 2,
     },
     ultradianPeakList: {
         gap: 8,
