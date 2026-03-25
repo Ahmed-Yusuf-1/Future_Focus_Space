@@ -67,12 +67,22 @@ interface TaskCapsuleTimerState {
     accumulatedMs: number;
 }
 
+interface UltradianPeak {
+    id: string;
+    startMinutes: number;
+    endMinutes: number;
+    totalMinutes: number;
+    eventIds: string[];
+    affinityTags: string[];
+}
+
 const DEFAULT_POMODORO_FOCUS_MINUTES = 25;
 const DEFAULT_RESTORATIVE_BREAK_MINUTES = 5;
 const STRETCH_PIXELS_PER_OVERRUN_MINUTE = 2.5;
 const MAX_OVERRUN_STRETCH_PIXELS = 88;
 const MAX_PROGRESS_MARKERS_PER_DAY = 20;
 const COGNITIVE_FLUSH_MINUTES = 10;
+const ULTRADIAN_PEAK_MINUTES = 90;
 
 const SUBJECT_KEYWORDS: Record<string, string[]> = {
     math: ['math', 'algebra', 'geometry', 'calculus', 'statistics', 'trigonometry'],
@@ -290,6 +300,60 @@ export default function Calendar() {
         return buildRippleAdjustedEventsForDate(selectedDateKey, selectedDateEvents);
     }, [selectedDateEvents, selectedDateKey, taskCapsulePlacements, taskCapsuleTimers, timerTickMs]);
 
+    const selectedDateUltradianPeaks = useMemo(() => {
+        const focusEvents = selectedDateRippleEvents
+            .filter((event) => !event.isSystemBuffer)
+            .sort((a, b) => a.rippleStartMinutes - b.rippleStartMinutes);
+
+        const peaks: UltradianPeak[] = [];
+        let currentPeakEvents: RippleAdjustedEvent[] = [];
+        let currentPeakMinutes = 0;
+
+        const commitPeak = () => {
+            if (currentPeakEvents.length === 0) {
+                return;
+            }
+
+            const startMinutes = currentPeakEvents[0].rippleStartMinutes;
+            const endMinutes = currentPeakEvents[currentPeakEvents.length - 1].rippleStartMinutes + currentPeakEvents[currentPeakEvents.length - 1].durationMinutes;
+            const affinityTags = Array.from(
+                new Set(currentPeakEvents.flatMap((event) => getEventMetadataTags(event).slice(0, 2)))
+            ).slice(0, 3);
+
+            peaks.push({
+                id: `peak-${startMinutes}-${peaks.length}`,
+                startMinutes,
+                endMinutes,
+                totalMinutes: currentPeakMinutes,
+                eventIds: currentPeakEvents.map((event) => event.id),
+                affinityTags,
+            });
+
+            currentPeakEvents = [];
+            currentPeakMinutes = 0;
+        };
+
+        focusEvents.forEach((event) => {
+            const exceedsPeak = currentPeakMinutes > 0 && currentPeakMinutes + event.durationMinutes > ULTRADIAN_PEAK_MINUTES;
+            if (exceedsPeak) {
+                commitPeak();
+            }
+            currentPeakEvents.push(event);
+            currentPeakMinutes += event.durationMinutes;
+        });
+
+        commitPeak();
+        return peaks;
+    }, [selectedDateRippleEvents]);
+
+    const selectedDatePeakByEventId = useMemo(() => {
+        const indexMap = new Map<string, number>();
+        selectedDateUltradianPeaks.forEach((peak, index) => {
+            peak.eventIds.forEach((eventId) => indexMap.set(eventId, index + 1));
+        });
+        return indexMap;
+    }, [selectedDateUltradianPeaks]);
+
     const upcomingEvents = useMemo(() => {
         const todayKey = formatDateKey(new Date());
         return events
@@ -337,10 +401,105 @@ export default function Calendar() {
 
     const getTechniqueIcon = (technique: string) => {
         const normalized = technique.toLowerCase();
+        if (normalized.includes('flush')) {
+            return <Ionicons name="water-outline" size={22} color={colors.text} />;
+        }
         if (normalized.includes('recall')) {
             return <MaterialIcons name="psychology" size={22} color={colors.text} />;
         }
         return <AntDesign name="hourglass" size={22} color={colors.text} />;
+    };
+
+    const getAffinityScore = (leftEvent: StudyEvent, rightEvent: StudyEvent) => {
+        const leftTags = getEventMetadataTags(leftEvent);
+        const rightTags = getEventMetadataTags(rightEvent);
+        if (leftTags.length === 0 || rightTags.length === 0) {
+            return 0;
+        }
+        return leftTags.filter((tag) => rightTags.includes(tag)).length;
+    };
+
+    const handleAutoSchedule = () => {
+        const dayEvents = events
+            .filter((event) => event.dateKey === selectedDateKey && !event.isSystemBuffer)
+            .sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
+
+        if (dayEvents.length < 2) {
+            Alert.alert('Auto-Schedule', 'Add at least two events to build ultradian peaks.');
+            return;
+        }
+
+        const baseStartMinutes = parseTimeToMinutes(dayEvents[0].time);
+        const unscheduled = [...dayEvents];
+        const peaks: StudyEvent[][] = [];
+
+        while (unscheduled.length > 0) {
+            const seedEvent = unscheduled.shift();
+            if (!seedEvent) {
+                break;
+            }
+
+            const currentPeak: StudyEvent[] = [seedEvent];
+            let currentPeakMinutes = seedEvent.durationMinutes;
+
+            while (unscheduled.length > 0) {
+                let bestCandidateIndex = -1;
+                let bestScore = -1;
+
+                unscheduled.forEach((candidate, index) => {
+                    if (currentPeakMinutes + candidate.durationMinutes > ULTRADIAN_PEAK_MINUTES) {
+                        return;
+                    }
+
+                    const score = Math.max(...currentPeak.map((existing) => getAffinityScore(existing, candidate)));
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestCandidateIndex = index;
+                    }
+                });
+
+                if (bestCandidateIndex < 0 || bestScore <= 0) {
+                    break;
+                }
+
+                const [nextEvent] = unscheduled.splice(bestCandidateIndex, 1);
+                currentPeak.push(nextEvent);
+                currentPeakMinutes += nextEvent.durationMinutes;
+            }
+
+            peaks.push(currentPeak);
+        }
+
+        let cursorMinutes = baseStartMinutes;
+        const rescheduledById = new Map<string, StudyEvent>();
+
+        peaks.forEach((peak) => {
+            peak
+                .sort((a, b) => {
+                    const overlap = getAffinityScore(peak[0], b) - getAffinityScore(peak[0], a);
+                    if (overlap !== 0) {
+                        return overlap;
+                    }
+                    return parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time);
+                })
+                .forEach((event) => {
+                    const updatedEvent: StudyEvent = {
+                        ...event,
+                        time: formatMinutesToTime(cursorMinutes),
+                    };
+                    rescheduledById.set(event.id, updatedEvent);
+                    cursorMinutes += event.durationMinutes;
+                });
+        });
+
+        setEvents((previous) =>
+            previous.map((event) => {
+                const replacement = rescheduledById.get(event.id);
+                return replacement ?? event;
+            })
+        );
+
+        Alert.alert('Auto-Schedule Complete', 'High-affinity tasks were grouped into 90-minute ultradian peaks.');
     };
 
     const calculatePomodoroDuration = (focus: number, shortBreak: number, longBreak: number, cycles: number) => {
@@ -1541,6 +1700,47 @@ export default function Calendar() {
                         })}
                     </Text>
 
+                    <View style={styles.autoscheduleRow}>
+                        <TouchableOpacity
+                            onPress={handleAutoSchedule}
+                            style={[
+                                styles.autoScheduleButton,
+                                {
+                                    backgroundColor: colors.blue,
+                                    borderColor: colors.cardBorder,
+                                },
+                            ]}
+                        >
+                            <Ionicons name="flash-outline" size={14} color={colors.text} />
+                            <Text style={[styles.autoScheduleButtonText, { color: colors.text }]}>Auto-Schedule</Text>
+                        </TouchableOpacity>
+                    </View>
+
+                    {selectedDateUltradianPeaks.length > 0 && (
+                        <View style={styles.ultradianPeakList}>
+                            {selectedDateUltradianPeaks.map((peak, index) => (
+                                <View
+                                    key={peak.id}
+                                    style={[
+                                        styles.ultradianPeakCard,
+                                        {
+                                            backgroundColor: colors.iconBadge,
+                                            borderColor: colors.cardBorder,
+                                        },
+                                    ]}
+                                >
+                                    <Text style={[styles.ultradianPeakTitle, { color: colors.text }]}>Ultradian Peak {index + 1}</Text>
+                                    <Text style={[styles.ultradianPeakMeta, { color: colors.text }]}>
+                                        {formatMinutesToTime(peak.startMinutes)} - {formatMinutesToTime(peak.endMinutes)} • {formatMinutes(peak.totalMinutes)}
+                                    </Text>
+                                    {peak.affinityTags.length > 0 ? (
+                                        <Text style={[styles.ultradianPeakTagText, { color: colors.text }]}>Affinity: {peak.affinityTags.join(' • ')}</Text>
+                                    ) : null}
+                                </View>
+                            ))}
+                        </View>
+                    )}
+
                     {selectedDateTaskCapsules.length > 0 && (
                         <View style={styles.dateCapsuleList}>
                             {selectedDateTaskCapsules.map((capsule) => {
@@ -1622,6 +1822,9 @@ export default function Calendar() {
                             </View>
                             <View style={styles.sessionDetails}>
                                 <Text style={[styles.sessionTitle, { color: colors.text }]}>{session.title}</Text>
+                                {!session.isSystemBuffer && selectedDatePeakByEventId.has(session.id) ? (
+                                    <Text style={[styles.ultradianPeakBadge, { color: colors.text }]}>Peak {selectedDatePeakByEventId.get(session.id)}</Text>
+                                ) : null}
                                 <Text style={[styles.sessionTechnique, { color: colors.text }]}>{session.technique}</Text>
                                 {session.techniqueSummary ? (
                                     <Text style={[styles.sessionConfig, { color: colors.text }]}>{session.techniqueSummary}</Text>
@@ -1967,6 +2170,52 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         marginBottom: 12,
     },
+    autoscheduleRow: {
+        flexDirection: 'row',
+        justifyContent: 'flex-end',
+        marginBottom: 10,
+    },
+    autoScheduleButton: {
+        borderWidth: 1,
+        borderRadius: 999,
+        paddingHorizontal: 12,
+        paddingVertical: 7,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    autoScheduleButtonText: {
+        fontSize: 12,
+        fontFamily: 'Lato_400Regular',
+        fontWeight: '700',
+    },
+    ultradianPeakList: {
+        gap: 8,
+        marginBottom: 12,
+    },
+    ultradianPeakCard: {
+        borderWidth: 1,
+        borderRadius: 12,
+        paddingHorizontal: 10,
+        paddingVertical: 9,
+    },
+    ultradianPeakTitle: {
+        fontSize: 12,
+        fontFamily: 'Lato_400Regular',
+        fontWeight: '700',
+    },
+    ultradianPeakMeta: {
+        fontSize: 11,
+        fontFamily: 'Lato_400Regular',
+        opacity: 0.72,
+        marginTop: 2,
+    },
+    ultradianPeakTagText: {
+        fontSize: 11,
+        fontFamily: 'Lato_400Regular',
+        opacity: 0.72,
+        marginTop: 2,
+    },
     collapseButton: {
         borderWidth: 1,
         borderRadius: 999,
@@ -2279,6 +2528,12 @@ const styles = StyleSheet.create({
         fontFamily: 'Lato_400Regular',
         opacity: 0.7,
         marginTop: 2,
+    },
+    ultradianPeakBadge: {
+        fontSize: 11,
+        fontFamily: 'Lato_400Regular',
+        marginTop: 2,
+        opacity: 0.8,
     },
     sessionConfig: {
         fontSize: 12,
