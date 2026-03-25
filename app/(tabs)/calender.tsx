@@ -32,6 +32,7 @@ import { useTheme } from '../../components/ThemeContext';
 import ReviewHorizonHistogram from '../../components/ReviewHorizonHistogram';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
 
 type StudyTechnique = 'Active Recall' | 'Pomodoro' | 'Spaced Repetition' | 'Deep Work' | 'Flashcards' | 'Custom';
 
@@ -47,6 +48,7 @@ interface StudyEvent {
     metadataTags?: string[];
     isSystemBuffer?: boolean;
     isLocked?: boolean;
+    reminderNotificationId?: string;
 }
 
 interface TimelineEvent extends StudyEvent {
@@ -76,6 +78,7 @@ const ULTRADIAN_PEAK_MINUTES = 90;
 const ULTRADIAN_TROUGH_MINUTES = 20;
 const STANDARD_INCREMENT_MINUTES = 30;
 const CALENDAR_EVENTS_STORAGE_KEY = 'calendar.events.v1';
+const CALENDAR_NOTIFICATION_CHANNEL_ID = 'focus-alerts-calendar-events';
 
 const isStoredStudyEvent = (value: unknown): value is StudyEvent => {
     if (!value || typeof value !== 'object') {
@@ -227,6 +230,55 @@ export default function Calendar() {
     const parseTimeToMinutes = (time: string) => {
         const [hours, minutes] = time.split(':').map(Number);
         return hours * 60 + minutes;
+    };
+
+    const toEventDateTime = (dateKey: string, time: string) => {
+        const [year, month, day] = dateKey.split('-').map(Number);
+        const [hours, minutes] = time.split(':').map(Number);
+        return new Date(year, (month ?? 1) - 1, day ?? 1, hours ?? 0, minutes ?? 0, 0, 0);
+    };
+
+    const ensureNotificationPermissions = async () => {
+        const existing = await Notifications.getPermissionsAsync();
+        if (existing.status === 'granted') {
+            return true;
+        }
+
+        const requested = await Notifications.requestPermissionsAsync();
+        return requested.status === 'granted';
+    };
+
+    const scheduleEventReminder = async (event: StudyEvent) => {
+        const targetDate = toEventDateTime(event.dateKey, event.time);
+        if (targetDate.getTime() <= Date.now()) {
+            return null;
+        }
+
+        const hasPermission = await ensureNotificationPermissions();
+        if (!hasPermission) {
+            return null;
+        }
+
+        const identifier = await Notifications.scheduleNotificationAsync({
+            content: {
+                title: 'Study session starts now',
+                body: `${event.title} (${event.technique}) is ready.`,
+                data: {
+                    eventId: event.id,
+                    dateKey: event.dateKey,
+                    time: event.time,
+                    source: 'calendar-event',
+                },
+                sound: true,
+            },
+            trigger: {
+                type: Notifications.SchedulableTriggerInputTypes.DATE,
+                date: targetDate,
+                channelId: CALENDAR_NOTIFICATION_CHANNEL_ID,
+            },
+        });
+
+        return identifier;
     };
 
     const formatMinutesToTime = (totalMinutes: number) => {
@@ -680,6 +732,28 @@ export default function Calendar() {
     }, [currentMonth]);
 
     useEffect(() => {
+        if (Platform.OS !== 'android') {
+            return;
+        }
+
+        const configureCalendarReminderChannel = async () => {
+            try {
+                await Notifications.setNotificationChannelAsync(CALENDAR_NOTIFICATION_CHANNEL_ID, {
+                    name: 'calendar-events',
+                    importance: Notifications.AndroidImportance.HIGH,
+                    sound: 'default',
+                    vibrationPattern: [0, 250, 250, 250],
+                    enableVibrate: true,
+                });
+            } catch (error) {
+                console.warn('Failed to configure calendar reminder channel.', error);
+            }
+        };
+
+        configureCalendarReminderChannel();
+    }, []);
+
+    useEffect(() => {
         let isMounted = true;
 
         const loadPersistedEvents = async () => {
@@ -800,6 +874,22 @@ export default function Calendar() {
         };
 
         setEvents((previous) => [...previous, newEvent]);
+        void scheduleEventReminder(newEvent)
+            .then((notificationId) => {
+                if (!notificationId) {
+                    return;
+                }
+
+                setEvents((previous) => previous.map((event) => {
+                    if (event.id !== newEvent.id) {
+                        return event;
+                    }
+                    return { ...event, reminderNotificationId: notificationId };
+                }));
+            })
+            .catch((error) => {
+                console.warn('Failed to schedule calendar event reminder.', error);
+            });
         setSelectedDate(finalTargetDate);
         resetAddEventButtonPosition();
         setEventTitle('');
