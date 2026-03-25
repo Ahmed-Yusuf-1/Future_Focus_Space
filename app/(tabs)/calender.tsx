@@ -125,6 +125,7 @@ export default function Calendar() {
 
     const [isDraggingAddEventButton, setIsDraggingAddEventButton] = useState(false);
     const addEventButtonPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+    const handleAddEventRef = useRef<(targetDate?: Date) => void>(() => {});
     const calendarGridRef = useRef<View | null>(null);
     const calendarGridWindow = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
     const dayCellLayouts = useRef<Record<number, { x: number; y: number; width: number; height: number }>>({});
@@ -555,6 +556,19 @@ export default function Calendar() {
         dayCellLayouts.current[day] = { x, y, width, height };
     };
 
+    const resetAddEventButtonPosition = () => {
+        addEventButtonPan.stopAnimation();
+        addEventButtonPan.setValue({ x: 0, y: 0 });
+        setIsDraggingAddEventButton(false);
+    };
+
+    const isPastCalendarDate = (date: Date) => {
+        const today = new Date();
+        const candidate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const normalizedToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        return candidate < normalizedToday;
+    };
+
     const getDropDayFromPoint = (pageX: number, pageY: number) => {
         const gridFrame = calendarGridWindow.current;
         if (!gridFrame) {
@@ -619,8 +633,7 @@ export default function Calendar() {
 
                 if (droppedDay) {
                     const targetDate = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), droppedDay);
-                    setSelectedDate(targetDate);
-                    handleAddEvent(targetDate);
+                    handleAddEventRef.current(targetDate);
                 }
 
                 Animated.spring(addEventButtonPan, {
@@ -677,6 +690,12 @@ export default function Calendar() {
         const trimmedTime = eventTime.trim();
         const trimmedNotes = eventNotes.trim();
         const enteredDuration = Number(durationMinutes);
+        const finalTargetDate = targetDate ?? selectedDate;
+
+        if (isPastCalendarDate(finalTargetDate)) {
+            Alert.alert('Past date blocked', 'Events can only be added to today or future dates.');
+            return;
+        }
 
         if (!trimmedTitle) {
             Alert.alert('Missing title', 'Please enter what you plan to study.');
@@ -701,7 +720,7 @@ export default function Calendar() {
 
         const resolvedDuration = enteredDuration;
         const techniqueSummary = '';
-        const targetDateKey = formatDateKey(targetDate ?? selectedDate);
+        const targetDateKey = formatDateKey(finalTargetDate);
 
         const newEvent: StudyEvent = {
             id: `${targetDateKey}-${Date.now()}`,
@@ -716,6 +735,8 @@ export default function Calendar() {
         };
 
         setEvents((previous) => [...previous, newEvent]);
+        setSelectedDate(finalTargetDate);
+        resetAddEventButtonPosition();
         setEventTitle('');
         setEventTime('');
         setDurationMinutes('45');
@@ -725,6 +746,10 @@ export default function Calendar() {
         }
         setIsAddEventExpanded(false);
     };
+
+    useEffect(() => {
+        handleAddEventRef.current = handleAddEvent;
+    }, [handleAddEvent]);
 
     /**
      * Navigate to the previous month in the calendar view
@@ -902,7 +927,15 @@ export default function Calendar() {
                         <View style={styles.sectionHeaderRow}>
                             <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>Study Event</Text>
                             <TouchableOpacity
-                                onPress={() => setIsAddEventExpanded((prev) => !prev)}
+                                onPress={() => {
+                                    setIsAddEventExpanded((prev) => {
+                                        const next = !prev;
+                                        if (next) {
+                                            resetAddEventButtonPosition();
+                                        }
+                                        return next;
+                                    });
+                                }}
                                 style={[styles.collapseButton, { backgroundColor: colors.iconBadge, borderColor: colors.cardBorder }]}
                             >
                                 <Text style={[styles.collapseButtonText, { color: colors.text }]}>
