@@ -31,6 +31,7 @@ import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../../components/ThemeContext';
 import ReviewHorizonHistogram from '../../components/ReviewHorizonHistogram';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 type StudyTechnique = 'Active Recall' | 'Pomodoro' | 'Spaced Repetition' | 'Deep Work' | 'Flashcards' | 'Custom';
 
@@ -74,6 +75,23 @@ const COGNITIVE_FLUSH_MINUTES = 10;
 const ULTRADIAN_PEAK_MINUTES = 90;
 const ULTRADIAN_TROUGH_MINUTES = 20;
 const STANDARD_INCREMENT_MINUTES = 30;
+const CALENDAR_EVENTS_STORAGE_KEY = 'calendar.events.v1';
+
+const isStoredStudyEvent = (value: unknown): value is StudyEvent => {
+    if (!value || typeof value !== 'object') {
+        return false;
+    }
+
+    const candidate = value as Partial<StudyEvent>;
+    return (
+        typeof candidate.id === 'string'
+        && typeof candidate.title === 'string'
+        && typeof candidate.dateKey === 'string'
+        && typeof candidate.time === 'string'
+        && typeof candidate.durationMinutes === 'number'
+        && typeof candidate.technique === 'string'
+    );
+};
 
 const SUBJECT_KEYWORDS: Record<string, string[]> = {
     math: ['math', 'algebra', 'geometry', 'calculus', 'statistics', 'trigonometry'],
@@ -129,6 +147,7 @@ export default function Calendar() {
     const calendarGridRef = useRef<View | null>(null);
     const calendarGridWindow = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
     const dayCellLayouts = useRef<Record<number, { x: number; y: number; width: number; height: number }>>({});
+    const hasHydratedEvents = useRef(false);
 
     // Form state for creating a calendar event on the currently selected date.
     const [eventTitle, setEventTitle] = useState('');
@@ -659,6 +678,52 @@ export default function Calendar() {
         dayCellLayouts.current = {};
         requestAnimationFrame(measureCalendarGrid);
     }, [currentMonth]);
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const loadPersistedEvents = async () => {
+            try {
+                const storedEvents = await AsyncStorage.getItem(CALENDAR_EVENTS_STORAGE_KEY);
+                if (!isMounted || !storedEvents) {
+                    return;
+                }
+
+                const parsed: unknown = JSON.parse(storedEvents);
+                if (Array.isArray(parsed)) {
+                    setEvents(parsed.filter(isStoredStudyEvent));
+                }
+            } catch (error) {
+                console.warn('Failed to load persisted calendar events.', error);
+            } finally {
+                if (isMounted) {
+                    hasHydratedEvents.current = true;
+                }
+            }
+        };
+
+        loadPersistedEvents();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!hasHydratedEvents.current) {
+            return;
+        }
+
+        const persistEvents = async () => {
+            try {
+                await AsyncStorage.setItem(CALENDAR_EVENTS_STORAGE_KEY, JSON.stringify(events));
+            } catch (error) {
+                console.warn('Failed to persist calendar events.', error);
+            }
+        };
+
+        persistEvents();
+    }, [events]);
 
     const openTimePicker = () => {
         const seedTime = eventTime ? parseTimeStringToDate(eventTime) : new Date();
