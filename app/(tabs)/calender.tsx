@@ -143,6 +143,7 @@ export default function Calendar() {
     const [events, setEvents] = useState<StudyEvent[]>([]);
     const [isAddEventExpanded, setIsAddEventExpanded] = useState(false);
     const [scheduleViewMode, setScheduleViewMode] = useState<'standard' | 'ultradian'>('standard');
+    const [upcomingClockMs, setUpcomingClockMs] = useState(() => Date.now());
 
     const [isDraggingAddEventButton, setIsDraggingAddEventButton] = useState(false);
     const addEventButtonPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
@@ -456,9 +457,13 @@ export default function Calendar() {
     }, [selectedDateTimelineEvents]);
 
     const upcomingEvents = useMemo(() => {
-        const todayKey = formatDateKey(new Date());
+        const now = upcomingClockMs;
+        const gracePeriodMs = 60 * 1000;
         return events
-            .filter((event) => event.dateKey >= todayKey)
+            .filter((event) => {
+                const scheduledStart = toEventDateTime(event.dateKey, event.time).getTime();
+                return scheduledStart + gracePeriodMs > now;
+            })
             .sort((a, b) => {
                 if (a.dateKey === b.dateKey) {
                     return parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time);
@@ -466,7 +471,7 @@ export default function Calendar() {
                 return a.dateKey.localeCompare(b.dateKey);
             })
             .slice(0, 5);
-    }, [events]);
+    }, [events, upcomingClockMs]);
 
     const monthEvents = useMemo(() => {
         return events.filter((event) => {
@@ -730,6 +735,14 @@ export default function Calendar() {
         dayCellLayouts.current = {};
         requestAnimationFrame(measureCalendarGrid);
     }, [currentMonth]);
+
+    useEffect(() => {
+        const intervalId = setInterval(() => {
+            setUpcomingClockMs(Date.now());
+        }, 30000);
+
+        return () => clearInterval(intervalId);
+    }, []);
 
     useEffect(() => {
         if (Platform.OS !== 'android') {
