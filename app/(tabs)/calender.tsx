@@ -43,6 +43,9 @@ interface StudyEvent {
     technique: string;
     techniqueSummary?: string;
     notes?: string;
+    metadataTags?: string[];
+    isSystemBuffer?: boolean;
+    isLocked?: boolean;
 }
 
 interface RippleAdjustedEvent extends StudyEvent {
@@ -69,6 +72,32 @@ const DEFAULT_RESTORATIVE_BREAK_MINUTES = 5;
 const STRETCH_PIXELS_PER_OVERRUN_MINUTE = 2.5;
 const MAX_OVERRUN_STRETCH_PIXELS = 88;
 const MAX_PROGRESS_MARKERS_PER_DAY = 20;
+const COGNITIVE_FLUSH_MINUTES = 10;
+
+const SUBJECT_KEYWORDS: Record<string, string[]> = {
+    math: ['math', 'algebra', 'geometry', 'calculus', 'statistics', 'trigonometry'],
+    language: ['spanish', 'french', 'english', 'grammar', 'vocabulary', 'literature'],
+    science: ['physics', 'chemistry', 'biology', 'anatomy', 'ecology'],
+    coding: ['coding', 'programming', 'typescript', 'javascript', 'python', 'java', 'react'],
+    history: ['history', 'civics', 'geography', 'politics'],
+};
+
+const GENERIC_TAGS = new Set([
+    'study',
+    'session',
+    'review',
+    'practice',
+    'notes',
+    'focus',
+    'active',
+    'recall',
+    'pomodoro',
+    'spaced',
+    'repetition',
+    'deep',
+    'work',
+    'flashcards',
+]);
 
 /**
  * Main Calendar component that renders the study calendar page.
@@ -203,6 +232,48 @@ export default function Calendar() {
         return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
     };
 
+    const extractMetadataTags = (title: string, notes: string, technique: string) => {
+        const source = `${title} ${notes} ${technique}`.toLowerCase();
+        const tags = new Set<string>();
+
+        Object.entries(SUBJECT_KEYWORDS).forEach(([subjectTag, keywords]) => {
+            if (keywords.some((keyword) => source.includes(keyword))) {
+                tags.add(subjectTag);
+            }
+        });
+
+        source
+            .split(/[^a-z0-9]+/)
+            .filter((token) => token.length >= 4 && !GENERIC_TAGS.has(token))
+            .slice(0, 8)
+            .forEach((token) => tags.add(token));
+
+        return Array.from(tags);
+    };
+
+    const getEventMetadataTags = (event: StudyEvent) => {
+        if (event.metadataTags && event.metadataTags.length > 0) {
+            return event.metadataTags;
+        }
+        return extractMetadataTags(event.title, event.notes ?? '', event.technique);
+    };
+
+    const shouldInsertCognitiveFlush = (leftEvent: StudyEvent, rightEvent: StudyEvent) => {
+        if (leftEvent.isSystemBuffer || rightEvent.isSystemBuffer) {
+            return false;
+        }
+
+        const leftTags = getEventMetadataTags(leftEvent);
+        const rightTags = getEventMetadataTags(rightEvent);
+
+        if (leftTags.length === 0 || rightTags.length === 0) {
+            return false;
+        }
+
+        const overlap = leftTags.filter((tag) => rightTags.includes(tag)).length;
+        return overlap === 0;
+    };
+
     const selectedDateKey = useMemo(() => formatDateKey(selectedDate), [selectedDate]);
 
     const selectedDateEvents = useMemo(() => {
@@ -323,10 +394,50 @@ export default function Calendar() {
 
     function buildRippleAdjustedEventsForDate(dateKey: string, dayEvents: StudyEvent[]): RippleAdjustedEvent[] {
         const sortedDayEvents = [...dayEvents].sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
+        const spacedDayEvents: StudyEvent[] = [];
+        let autoSpacingOffsetMinutes = 0;
+
+        sortedDayEvents.forEach((event, index) => {
+            const adjustedEventStart = parseTimeToMinutes(event.time) + autoSpacingOffsetMinutes;
+
+            if (index > 0) {
+                const previousEvent = sortedDayEvents[index - 1];
+                const previousAdjustedStart = parseTimeToMinutes(previousEvent.time) + autoSpacingOffsetMinutes;
+                const previousAdjustedEnd = previousAdjustedStart + previousEvent.durationMinutes;
+                const startsBackToBack = adjustedEventStart <= previousAdjustedEnd;
+
+                if (startsBackToBack && shouldInsertCognitiveFlush(previousEvent, event)) {
+                    const bufferStartMinutes = previousAdjustedEnd;
+                    const bufferEvent: StudyEvent = {
+                        id: `buffer-${previousEvent.id}-${event.id}`,
+                        title: 'Cognitive Flush',
+                        dateKey,
+                        time: formatMinutesToTime(bufferStartMinutes),
+                        durationMinutes: COGNITIVE_FLUSH_MINUTES,
+                        technique: 'Cognitive Flush',
+                        techniqueSummary: 'Locked 10-minute transition buffer',
+                        notes: 'Auto-inserted between dissimilar subjects to reduce context-switch fatigue.',
+                        metadataTags: ['cognitive-flush', 'transition'],
+                        isSystemBuffer: true,
+                        isLocked: true,
+                    };
+
+                    spacedDayEvents.push(bufferEvent);
+                    autoSpacingOffsetMinutes += COGNITIVE_FLUSH_MINUTES;
+                }
+            }
+
+            const eventWithAutoSpacing: StudyEvent = {
+                ...event,
+                time: formatMinutesToTime(parseTimeToMinutes(event.time) + autoSpacingOffsetMinutes),
+            };
+            spacedDayEvents.push(eventWithAutoSpacing);
+        });
+
         const dayCapsules = taskCapsulePlacements.filter((capsule) => capsule.dateKey === dateKey);
 
         if (dayCapsules.length === 0) {
-            return sortedDayEvents.map((event) => ({
+            return spacedDayEvents.map((event) => ({
                 ...event,
                 rippleOffsetMinutes: 0,
                 rippleStartMinutes: parseTimeToMinutes(event.time),
@@ -341,7 +452,7 @@ export default function Calendar() {
         const totalOverrunMinutes = dayCapsules.reduce((sum, capsule) => sum + getCapsuleOverrunMs(capsule) / 60000, 0);
 
         if (totalEstimateMinutes <= 0 || totalOverrunMinutes <= 0) {
-            return sortedDayEvents.map((event) => ({
+            return spacedDayEvents.map((event) => ({
                 ...event,
                 rippleOffsetMinutes: 0,
                 rippleStartMinutes: parseTimeToMinutes(event.time),
@@ -349,13 +460,13 @@ export default function Calendar() {
             }));
         }
 
-        const earliestEventStart = sortedDayEvents.length > 0 ? parseTimeToMinutes(sortedDayEvents[0].time) : 9 * 60;
+        const earliestEventStart = spacedDayEvents.length > 0 ? parseTimeToMinutes(spacedDayEvents[0].time) : 9 * 60;
         const estimatedBoundaryMinutes = earliestEventStart + totalEstimateMinutes;
         const stretchedBoundaryMinutes = estimatedBoundaryMinutes + totalOverrunMinutes;
 
         let cumulativePushMinutes = 0;
 
-        return sortedDayEvents.map((event) => {
+        return spacedDayEvents.map((event) => {
             const originalStartMinutes = parseTimeToMinutes(event.time);
             let effectiveStartMinutes = originalStartMinutes + cumulativePushMinutes;
 
@@ -732,6 +843,7 @@ export default function Calendar() {
             technique: resolvedTechnique,
             techniqueSummary: techniqueSummary || undefined,
             notes: trimmedNotes || undefined,
+            metadataTags: extractMetadataTags(trimmedTitle, trimmedNotes, resolvedTechnique),
         };
 
         setEvents((previous) => [...previous, newEvent]);
@@ -1493,9 +1605,14 @@ export default function Calendar() {
                             key={session.id}
                             style={[
                                 styles.sessionCard,
+                                session.isSystemBuffer ? styles.cognitiveFlushCard : null,
                                 {
                                     backgroundColor: colors.card,
-                                    borderColor: session.rippleOffsetMinutes > 0 ? colors.green : colors.cardBorder,
+                                    borderColor: session.isSystemBuffer
+                                        ? colors.blue
+                                        : session.rippleOffsetMinutes > 0
+                                            ? colors.green
+                                            : colors.cardBorder,
                                     marginTop: session.rippleOffsetMinutes > 0 ? Math.min(34, session.rippleOffsetMinutes * 0.4) : 0,
                                 },
                             ]}
@@ -1517,11 +1634,19 @@ export default function Calendar() {
                                 {session.rippleOffsetMinutes > 0 ? (
                                     <Text style={[styles.rippleBadgeText, { color: colors.text }]}>Ripple push +{Math.round(session.rippleOffsetMinutes)}m</Text>
                                 ) : null}
+                                {session.isSystemBuffer ? (
+                                    <Text style={[styles.rippleBadgeText, { color: colors.text }]}>Non-deletable system buffer</Text>
+                                ) : null}
                                 {session.notes ? (
                                     <Text style={[styles.sessionNotes, { color: colors.text }]}>{session.notes}</Text>
                                 ) : null}
                             </View>
-                            <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
+                            <MaterialIcons
+                                name={session.isSystemBuffer ? 'lock' : 'chevron-right'}
+                                size={24}
+                                color={colors.text}
+                                style={{ opacity: 0.4 }}
+                            />
                         </View>
                     ))}
 
@@ -2127,6 +2252,9 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         marginBottom: 12,
+    },
+    cognitiveFlushCard: {
+        borderStyle: 'dashed',
     },
     sessionIconContainer: {
         width: 46,
