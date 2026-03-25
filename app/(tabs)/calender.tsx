@@ -139,7 +139,8 @@ export default function Calendar() {
     // (separate from selectedDate to allow browsing without changing selection)
     const [currentMonth, setCurrentMonth] = useState(new Date());
     const [events, setEvents] = useState<StudyEvent[]>([]);
-    const [isAddEventExpanded, setIsAddEventExpanded] = useState(true);
+    const [isAddEventExpanded, setIsAddEventExpanded] = useState(false);
+    const [isTaskCapsuleExpanded, setIsTaskCapsuleExpanded] = useState(false);
     const [scheduleViewMode, setScheduleViewMode] = useState<'standard' | 'ultradian'>('standard');
 
     // Elastic task capsule state: planning uses target pomodoro count instead of rigid end-time blocks.
@@ -852,6 +853,7 @@ export default function Calendar() {
             },
         ]);
         setSelectedDate(targetDate);
+        setIsTaskCapsuleExpanded(false);
     };
 
     const getDropDayFromPoint = (pageX: number, pageY: number) => {
@@ -1081,6 +1083,7 @@ export default function Calendar() {
         if (selectedTechnique === 'Custom') {
             setCustomTechnique('');
         }
+        setIsAddEventExpanded(false);
     };
 
     /**
@@ -1295,91 +1298,112 @@ export default function Calendar() {
 
                 {/* Draggable capsule for flexible pomodoro planning */}
                 <View style={styles.sectionContainer}>
-                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Task Capsule</Text>
-                    <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Capsule title</Text>
-                        <TextInput
-                            value={taskCapsuleTitle}
-                            onChangeText={setTaskCapsuleTitle}
-                            placeholder="Focus Sprint"
-                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
-                            style={[
-                                styles.textInput,
-                                {
-                                    color: colors.text,
-                                    backgroundColor: colors.iconBadge,
-                                    borderColor: colors.cardBorder,
-                                },
-                            ]}
-                        />
-
-                        <Text style={[styles.fieldLabel, { color: colors.text }]}>target_pomodoro_count</Text>
-                        <View style={styles.capsuleCounterRow}>
+                    <View style={[styles.featurePanel, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={styles.sectionHeaderRow}>
+                            <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>Task Capsule</Text>
                             <TouchableOpacity
-                                onPress={() => setTargetPomodoroCount((count) => Math.max(1, count - 1))}
-                                style={[styles.counterButton, { backgroundColor: colors.iconBadge, borderColor: colors.cardBorder }]}
+                                onPress={() => setIsTaskCapsuleExpanded((prev) => !prev)}
+                                style={[styles.collapseButton, { backgroundColor: colors.iconBadge, borderColor: colors.cardBorder }]}
                             >
-                                <Text style={[styles.counterButtonText, { color: colors.text }]}>-</Text>
-                            </TouchableOpacity>
-
-                            <View style={[styles.counterValuePill, { backgroundColor: colors.beige, borderColor: colors.cardBorder }]}>
-                                <Text style={[styles.counterValueText, { color: colors.text }]}>{targetPomodoroCount}</Text>
-                            </View>
-
-                            <TouchableOpacity
-                                onPress={() => setTargetPomodoroCount((count) => Math.min(12, count + 1))}
-                                style={[styles.counterButton, { backgroundColor: colors.iconBadge, borderColor: colors.cardBorder }]}
-                            >
-                                <Text style={[styles.counterButtonText, { color: colors.text }]}>+</Text>
+                                <Text style={[styles.collapseButtonText, { color: colors.text }]}>
+                                    {isTaskCapsuleExpanded ? 'Cancel' : 'Add Task Capsule'}
+                                </Text>
+                                <MaterialIcons
+                                    name={isTaskCapsuleExpanded ? 'expand-less' : 'add'}
+                                    size={18}
+                                    color={colors.text}
+                                />
                             </TouchableOpacity>
                         </View>
 
-                        <Text style={[styles.dragHintText, { color: colors.text }]}>Drag the capsule onto any day in the month grid.</Text>
-
-                        <View style={styles.taskCapsuleTrack}>
-                            <Animated.View
+                        {isTaskCapsuleExpanded && (
+                        <View style={[styles.formCard, styles.embeddedFormCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                            <Text style={[styles.fieldLabel, { color: colors.text }]}>Capsule title</Text>
+                            <TextInput
+                                value={taskCapsuleTitle}
+                                onChangeText={setTaskCapsuleTitle}
+                                placeholder="Focus Sprint"
+                                placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
                                 style={[
-                                    styles.taskCapsule,
+                                    styles.textInput,
                                     {
-                                        backgroundColor: colors.charcoal,
-                                        transform: taskCapsulePan.getTranslateTransform(),
-                                        zIndex: isDraggingTaskCapsule ? 20 : 1,
+                                        color: colors.text,
+                                        backgroundColor: colors.iconBadge,
+                                        borderColor: colors.cardBorder,
                                     },
                                 ]}
-                                {...taskCapsulePanResponder.panHandlers}
-                            >
-                                <Text style={[styles.taskCapsuleTitle, { color: isDark ? '#1A1D21' : organicTheme.bone }]}>
-                                    {taskCapsuleTitle.trim() || 'Focus Sprint'}
-                                </Text>
-                                <Text style={[styles.taskCapsuleMeta, { color: isDark ? '#1A1D21' : organicTheme.bone }]}>
-                                    {targetPomodoroCount} pomodoros target
-                                </Text>
-                            </Animated.View>
+                            />
+
+                            <Text style={[styles.fieldLabel, { color: colors.text }]}>target_pomodoro_count</Text>
+                            <View style={styles.capsuleCounterRow}>
+                                <TouchableOpacity
+                                    onPress={() => setTargetPomodoroCount((count) => Math.max(1, count - 1))}
+                                    style={[styles.counterButton, { backgroundColor: colors.iconBadge, borderColor: colors.cardBorder }]}
+                                >
+                                    <Text style={[styles.counterButtonText, { color: colors.text }]}>-</Text>
+                                </TouchableOpacity>
+
+                                <View style={[styles.counterValuePill, { backgroundColor: colors.beige, borderColor: colors.cardBorder }]}>
+                                    <Text style={[styles.counterValueText, { color: colors.text }]}>{targetPomodoroCount}</Text>
+                                </View>
+
+                                <TouchableOpacity
+                                    onPress={() => setTargetPomodoroCount((count) => Math.min(12, count + 1))}
+                                    style={[styles.counterButton, { backgroundColor: colors.iconBadge, borderColor: colors.cardBorder }]}
+                                >
+                                    <Text style={[styles.counterButtonText, { color: colors.text }]}>+</Text>
+                                </TouchableOpacity>
+                            </View>
+
+                            <Text style={[styles.dragHintText, { color: colors.text }]}>Drag the capsule onto any day in the month grid.</Text>
+
+                            <View style={styles.taskCapsuleTrack}>
+                                <Animated.View
+                                    style={[
+                                        styles.taskCapsule,
+                                        {
+                                            backgroundColor: colors.charcoal,
+                                            transform: taskCapsulePan.getTranslateTransform(),
+                                            zIndex: isDraggingTaskCapsule ? 20 : 1,
+                                        },
+                                    ]}
+                                    {...taskCapsulePanResponder.panHandlers}
+                                >
+                                    <Text style={[styles.taskCapsuleTitle, { color: isDark ? '#1A1D21' : organicTheme.bone }]}>
+                                        {taskCapsuleTitle.trim() || 'Focus Sprint'}
+                                    </Text>
+                                    <Text style={[styles.taskCapsuleMeta, { color: isDark ? '#1A1D21' : organicTheme.bone }]}>
+                                        {targetPomodoroCount} pomodoros target
+                                    </Text>
+                                </Animated.View>
+                            </View>
                         </View>
+                        )}
                     </View>
                 </View>
 
                 {/* Study Sessions for Selected Date */}
                 <View style={styles.sectionContainer}>
-                    <View style={styles.sectionHeaderRow}>
-                        <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>Add Study Event</Text>
-                        <TouchableOpacity
-                            onPress={() => setIsAddEventExpanded((prev) => !prev)}
-                            style={[styles.collapseButton, { backgroundColor: colors.iconBadge, borderColor: colors.cardBorder }]}
-                        >
-                            <Text style={[styles.collapseButtonText, { color: colors.text }]}>
-                                {isAddEventExpanded ? 'Collapse' : 'Expand'}
-                            </Text>
-                            <MaterialIcons
-                                name={isAddEventExpanded ? 'expand-less' : 'expand-more'}
-                                size={18}
-                                color={colors.text}
-                            />
-                        </TouchableOpacity>
-                    </View>
+                    <View style={[styles.featurePanel, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={styles.sectionHeaderRow}>
+                            <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>Study Event</Text>
+                            <TouchableOpacity
+                                onPress={() => setIsAddEventExpanded((prev) => !prev)}
+                                style={[styles.collapseButton, { backgroundColor: colors.iconBadge, borderColor: colors.cardBorder }]}
+                            >
+                                <Text style={[styles.collapseButtonText, { color: colors.text }]}>
+                                    {isAddEventExpanded ? 'Cancel' : 'Add Event'}
+                                </Text>
+                                <MaterialIcons
+                                    name={isAddEventExpanded ? 'expand-less' : 'add'}
+                                    size={18}
+                                    color={colors.text}
+                                />
+                            </TouchableOpacity>
+                        </View>
 
-                    {isAddEventExpanded && (
-                    <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        {isAddEventExpanded && (
+                    <View style={[styles.formCard, styles.embeddedFormCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                         <Text style={[styles.selectedDateText, { color: colors.text }]}>Date: {selectedDate.toLocaleDateString('en-US', {
                             month: 'long',
                             day: 'numeric',
@@ -1756,7 +1780,8 @@ export default function Calendar() {
                             </View>
                         </Modal>
                     </View>
-                    )}
+                        )}
+                    </View>
 
                     <Text style={[styles.sectionTitle, { color: colors.text }]}>
                         {selectedDate.toLocaleDateString('en-US', { 
@@ -2297,6 +2322,13 @@ const styles = StyleSheet.create({
         paddingHorizontal: 24,
         paddingTop: 10,
     },
+    featurePanel: {
+        borderWidth: 1,
+        borderRadius: 16,
+        paddingHorizontal: 12,
+        paddingTop: 12,
+        paddingBottom: 8,
+    },
     sectionHeaderRow: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -2422,6 +2454,9 @@ const styles = StyleSheet.create({
         borderRadius: 18,
         padding: 14,
         marginBottom: 20,
+    },
+    embeddedFormCard: {
+        marginBottom: 6,
     },
     selectedDateText: {
         fontSize: 13,
