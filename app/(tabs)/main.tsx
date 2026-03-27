@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, StatusBar, ActivityIndicator } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, StatusBar, ActivityIndicator, Animated, Easing } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {useRouter} from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,11 +23,68 @@ export default function Main() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { isDark, colors } = useTheme();
+  const [isGrowPrefix, setIsGrowPrefix] = useState(false);
+  const animatedPrefixOpacity = useRef(new Animated.Value(1)).current;
+  const animatedPrefixTranslateY = useRef(new Animated.Value(0)).current;
+  const isPrefixAnimating = useRef(false);
 
   useEffect(() => {
     router.prefetch('/activeRecall');
     router.prefetch('/pomodoro');
   }, [router]);
+
+  useEffect(() => {
+    const runPrefixSwap = () => {
+      if (isPrefixAnimating.current) return;
+      isPrefixAnimating.current = true;
+
+      Animated.parallel([
+        Animated.timing(animatedPrefixOpacity, {
+          toValue: 0,
+          duration: 250,
+          easing: Easing.out(Easing.quad),
+          // JS driver avoids occasional glyph texture clipping on animated text.
+          useNativeDriver: false,
+        }),
+        Animated.timing(animatedPrefixTranslateY, {
+          toValue: 10,
+          duration: 250,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: false,
+        }),
+      ]).start(() => {
+        setIsGrowPrefix((prev) => !prev);
+
+        // Bring the next prefix from above after the old one has fully exited.
+        animatedPrefixTranslateY.setValue(-14);
+
+        Animated.parallel([
+          Animated.timing(animatedPrefixOpacity, {
+            toValue: 1,
+            duration: 320,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: false,
+          }),
+          Animated.timing(animatedPrefixTranslateY, {
+            toValue: 0,
+            duration: 320,
+            easing: Easing.out(Easing.back(1.05)),
+            useNativeDriver: false,
+          }),
+        ]).start(() => {
+          isPrefixAnimating.current = false;
+        });
+      });
+    };
+
+    const firstFlipTimeout = setTimeout(runPrefixSwap, 1800);
+    const intervalId = setInterval(runPrefixSwap, 3000);
+
+    return () => {
+      clearTimeout(firstFlipTimeout);
+      clearInterval(intervalId);
+    };
+  }, [animatedPrefixOpacity, animatedPrefixTranslateY]);
 
   // Load typography used across this screen.
   const [fontsLoaded] = useFonts({
@@ -42,6 +99,7 @@ export default function Main() {
   const creationTime = currentUser?.metadata?.creationTime;
   const lastSigninTime = currentUser?.metadata?.lastSignInTime;
   const isWelcomeLoading = !!currentUser && !user;
+  const currentPrefix = isGrowPrefix ? 'gr' : 'fl';
 
   if (!fontsLoaded) {
     return <View style={{ flex: 1, backgroundColor: colors.gradientStart }} />;
@@ -90,12 +148,26 @@ export default function Main() {
             </View>
 
             <View style={{justifyContent: 'center', }}>
-            <Text style={[styles.heroTitle, { color: colors.text }]}>
-                This is{'\n'}
-                 <Text style={styles.heroTitleItalic}>Your Focus Space.</Text>
-            </Text>
+            <Text style={[styles.heroTitle, { color: colors.text }]}>Your Space</Text>
+            <View style={styles.heroLineRow}>
+              <Text style={[styles.heroTitleItalic, { color: colors.text }]}>to let your mind </Text>
+              <Animated.Text
+                style={[
+                  styles.heroWordPrefix,
+                  {
+                    color: colors.text,
+                    opacity: animatedPrefixOpacity,
+                    transform: [{ translateY: animatedPrefixTranslateY }],
+                  },
+                ]}
+              >
+                <Text style={styles.heroWordPrefixGuard}>{'\u00A0'}</Text>
+                {currentPrefix}
+              </Animated.Text>
+              <Text style={[styles.heroTitleItalic, { color: colors.text }]}>ow</Text>
+            </View>
             <Text style={[styles.heroSubtitle, { color: colors.text }]}>
-                Transform the way you learn by working with your mind, not against it. Discover a space built for deep concentration and effortless skill mastery.
+                a collection of learning and productivity techniques to help you optimize the way you learn.
             </Text>
         </View>
             </View>
@@ -195,6 +267,22 @@ const styles = StyleSheet.create({
     fontSize: 40,
     lineHeight: 50,
   },
+  heroLineRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    overflow: 'visible',
+  },
+  heroWordPrefix: {
+    fontFamily: 'PlayfairDisplay_400Regular_Italic',
+    fontSize: 40,
+    lineHeight: 50,
+    marginLeft: -4,
+    marginRight: -1,
+    overflow: 'visible',
+  },
+  heroWordPrefixGuard: {
+    color: 'transparent',
+  },
   heroSubtitle: {
     fontSize: 16,
     fontFamily: 'Lato_400Regular',
@@ -208,11 +296,11 @@ const styles = StyleSheet.create({
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
     color: organicTheme.dark,
     opacity: 0.8,
-    marginBottom: 5,
+    marginBottom: 20,
     marginLeft: 5,
   },
   gridContainer: {
-    gap: 12,
+    gap: 15,
   },
   // --- Card Styles ---
   cardContainer: {
