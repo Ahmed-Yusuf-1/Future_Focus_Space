@@ -1605,7 +1605,7 @@ const styles = StyleSheet.create({
         fontSize: 25,
         fontFamily: 'PlayfairDisplay_400Regular',
         color: organicTheme.dark,
-        lineHeight: 26,
+        lineHeight: 30,
     },
     heroTitleItalic: {
         fontFamily: 'PlayfairDisplay_400Regular_Italic',

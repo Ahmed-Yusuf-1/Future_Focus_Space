@@ -329,14 +329,14 @@ const styles = StyleSheet.create({
         color: organicTheme.dark,
     },
     heroTitle: {
-        fontSize: 30,
+        fontSize: 25,
         fontFamily: 'PlayfairDisplay_400Regular',
         color: organicTheme.dark,
         lineHeight: 30,
     },
     heroTitleItalic: {
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
-        fontSize: 30,
+        fontSize: 25,
     },
     // Smaller descriptive text below the main title
     heroSubtitle: {
