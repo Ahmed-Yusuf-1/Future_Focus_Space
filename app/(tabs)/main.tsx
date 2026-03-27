@@ -24,8 +24,10 @@ export default function Main() {
   const router = useRouter();
   const { isDark, colors } = useTheme();
   const [isGrowPrefix, setIsGrowPrefix] = useState(false);
-  const animatedPrefixOpacity = useRef(new Animated.Value(1)).current;
-  const animatedPrefixTranslateY = useRef(new Animated.Value(0)).current;
+  const animatedFirstLetterOpacity = useRef(new Animated.Value(1)).current;
+  const animatedFirstLetterTranslateY = useRef(new Animated.Value(0)).current;
+  const animatedSecondLetterOpacity = useRef(new Animated.Value(1)).current;
+  const animatedSecondLetterTranslateY = useRef(new Animated.Value(0)).current;
   const isPrefixAnimating = useRef(false);
 
   useEffect(() => {
@@ -38,39 +40,73 @@ export default function Main() {
       if (isPrefixAnimating.current) return;
       isPrefixAnimating.current = true;
 
-      Animated.parallel([
-        Animated.timing(animatedPrefixOpacity, {
-          toValue: 0,
-          duration: 250,
-          easing: Easing.out(Easing.quad),
-          // JS driver avoids occasional glyph texture clipping on animated text.
-          useNativeDriver: false,
-        }),
-        Animated.timing(animatedPrefixTranslateY, {
-          toValue: 10,
-          duration: 250,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: false,
-        }),
+      const letterStaggerDelay = 125;
+
+      Animated.stagger(letterStaggerDelay, [
+        Animated.parallel([
+          Animated.timing(animatedFirstLetterOpacity, {
+            toValue: 0,
+            duration: 250,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: false,
+          }),
+          Animated.timing(animatedFirstLetterTranslateY, {
+            toValue: 10,
+            duration: 250,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: false,
+          }),
+        ]),
+        Animated.parallel([
+          Animated.timing(animatedSecondLetterOpacity, {
+            toValue: 0,
+            duration: 250,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: false,
+          }),
+          Animated.timing(animatedSecondLetterTranslateY, {
+            toValue: 10,
+            duration: 250,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: false,
+          }),
+        ]),
       ]).start(() => {
         setIsGrowPrefix((prev) => !prev);
 
         // Bring the next prefix from above after the old one has fully exited.
-        animatedPrefixTranslateY.setValue(-14);
+        animatedFirstLetterTranslateY.setValue(-14);
+        animatedSecondLetterTranslateY.setValue(-14);
 
-        Animated.parallel([
-          Animated.timing(animatedPrefixOpacity, {
-            toValue: 1,
-            duration: 320,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: false,
-          }),
-          Animated.timing(animatedPrefixTranslateY, {
-            toValue: 0,
-            duration: 320,
-            easing: Easing.out(Easing.back(1.05)),
-            useNativeDriver: false,
-          }),
+        Animated.stagger(letterStaggerDelay, [
+          Animated.parallel([
+            Animated.timing(animatedFirstLetterOpacity, {
+              toValue: 1,
+              duration: 320,
+              easing: Easing.out(Easing.cubic),
+              useNativeDriver: false,
+            }),
+            Animated.timing(animatedFirstLetterTranslateY, {
+              toValue: 0,
+              duration: 320,
+              easing: Easing.out(Easing.back(1.05)),
+              useNativeDriver: false,
+            }),
+          ]),
+          Animated.parallel([
+            Animated.timing(animatedSecondLetterOpacity, {
+              toValue: 1,
+              duration: 320,
+              easing: Easing.out(Easing.cubic),
+              useNativeDriver: false,
+            }),
+            Animated.timing(animatedSecondLetterTranslateY, {
+              toValue: 0,
+              duration: 320,
+              easing: Easing.out(Easing.back(1.05)),
+              useNativeDriver: false,
+            }),
+          ]),
         ]).start(() => {
           isPrefixAnimating.current = false;
         });
@@ -84,7 +120,7 @@ export default function Main() {
       clearTimeout(firstFlipTimeout);
       clearInterval(intervalId);
     };
-  }, [animatedPrefixOpacity, animatedPrefixTranslateY]);
+  }, [animatedFirstLetterOpacity, animatedFirstLetterTranslateY, animatedSecondLetterOpacity, animatedSecondLetterTranslateY]);
 
   // Load typography used across this screen.
   const [fontsLoaded] = useFonts({
@@ -99,7 +135,7 @@ export default function Main() {
   const creationTime = currentUser?.metadata?.creationTime;
   const lastSigninTime = currentUser?.metadata?.lastSignInTime;
   const isWelcomeLoading = !!currentUser && !user;
-  const currentPrefix = isGrowPrefix ? 'gr' : 'fl';
+  const currentPrefixLetters = isGrowPrefix ? ['g', 'r'] : ['f', 'l'];
 
   if (!fontsLoaded) {
     return <View style={{ flex: 1, backgroundColor: colors.gradientStart }} />;
@@ -151,19 +187,34 @@ export default function Main() {
             <Text style={[styles.heroTitle, { color: colors.text }]}>Your Space</Text>
             <View style={styles.heroLineRow}>
               <Text style={[styles.heroTitleItalic, { color: colors.text }]}>to let your mind </Text>
-              <Animated.Text
-                style={[
-                  styles.heroWordPrefix,
-                  {
-                    color: colors.text,
-                    opacity: animatedPrefixOpacity,
-                    transform: [{ translateY: animatedPrefixTranslateY }],
-                  },
-                ]}
-              >
-                <Text style={styles.heroWordPrefixGuard}>{'\u00A0'}</Text>
-                {currentPrefix}
-              </Animated.Text>
+              <View style={styles.heroWordPrefixContainer}>
+                <Animated.Text
+                  style={[
+                    styles.heroWordPrefix,
+                    {
+                      color: colors.text,
+                      opacity: animatedFirstLetterOpacity,
+                      transform: [{ translateY: animatedFirstLetterTranslateY }],
+                    },
+                  ]}
+                >
+                  <Text style={styles.heroWordPrefixGuard}>{'\u00A0'}</Text>
+                  {currentPrefixLetters[0]}
+                </Animated.Text>
+                <Animated.Text
+                  style={[
+                    styles.heroWordPrefix,
+                    styles.heroWordPrefixSecond,
+                    {
+                      color: colors.text,
+                      opacity: animatedSecondLetterOpacity,
+                      transform: [{ translateY: animatedSecondLetterTranslateY }],
+                    },
+                  ]}
+                >
+                  {currentPrefixLetters[1]}
+                </Animated.Text>
+              </View>
               <Text style={[styles.heroTitleItalic, { color: colors.text }]}>ow</Text>
             </View>
             <Text style={[styles.heroSubtitle, { color: colors.text }]}>
@@ -260,7 +311,7 @@ const styles = StyleSheet.create({
     fontSize: 35,
     fontFamily: 'PlayfairDisplay_400Regular', // Normal serif
     color: organicTheme.dark,
-    lineHeight: 40,
+    lineHeight: 45,
   },
   heroTitleItalic: {
     fontFamily: 'PlayfairDisplay_400Regular_Italic', // Italic serif for "bloom"
@@ -272,13 +323,20 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     overflow: 'visible',
   },
+  heroWordPrefixContainer: {
+    flexDirection: 'row',
+    overflow: 'visible',
+    marginLeft: -5,
+    marginRight: -1,
+  },
   heroWordPrefix: {
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
     fontSize: 40,
     lineHeight: 50,
-    marginLeft: -4,
-    marginRight: -1,
     overflow: 'visible',
+  },
+  heroWordPrefixSecond: {
+    marginLeft: 1,
   },
   heroWordPrefixGuard: {
     color: 'transparent',
@@ -296,7 +354,7 @@ const styles = StyleSheet.create({
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
     color: organicTheme.dark,
     opacity: 0.8,
-    marginBottom: 20,
+    marginBottom: 15,
     marginLeft: 5,
   },
   gridContainer: {
