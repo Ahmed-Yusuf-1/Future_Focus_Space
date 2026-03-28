@@ -336,6 +336,7 @@ export default function Calendar() {
         return candidate < normalizedToday;
     };
 
+
     const getDropDayFromPoint = (pageX: number, pageY: number) => {
         const gridFrame = calendarGridWindow.current;
         if (!gridFrame) {
@@ -469,8 +470,20 @@ export default function Calendar() {
 
                 const parsed: unknown = JSON.parse(storedEvents);
                 if (Array.isArray(parsed)) {
-                    setEvents(parsed.filter(isStoredStudyEvent));
-                }
+                // 1. Get the properly formatted stored events (this also tells TypeScript these are StudyEvents!)
+                const validEvents = parsed.filter(isStoredStudyEvent);
+                
+                // 2. Filter out any events that happened in the past
+                const cleanedEvents = validEvents.filter((event) => {
+                    const [year, month, day] = event.dateKey.split('-').map(Number);
+                    const eventDate = new Date(year, month - 1, day);
+                    
+                    return !isPastCalendarDate(eventDate);
+                });
+                
+                // 3. Save the clean list to your state
+                setEvents(cleanedEvents);
+            }
             } catch (error) {
                 console.warn('Failed to load persisted calendar events.', error);
             } finally {
@@ -485,6 +498,8 @@ export default function Calendar() {
         return () => {
             isMounted = false;
         };
+
+        
     }, []);
 
     useEffect(() => {
@@ -1088,36 +1103,6 @@ export default function Calendar() {
                             <Text style={[styles.emptyStateSubtext, { color: colors.text }]}>Your next sessions will show up here.</Text>
                         </View>
                     )}
-                </View>
-
-                {/* Stats Summary */}
-                <View style={styles.statsContainer}>
-                    <Text style={[styles.sectionTitle, { color: colors.text }]}>This Month</Text>
-                    <View style={styles.statsRow}>
-                        <View style={[styles.miniStatCard, { backgroundColor: colors.green }]}>
-                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
-                                <MaterialIcons name="event-available" size={20} color={colors.text} />
-                            </View>
-                            <Text style={[styles.miniStatNumber, { color: colors.text }]}>{monthlyStudyDays}</Text>
-                            <Text style={[styles.miniStatLabel, { color: colors.text }]}>Study Days</Text>
-                        </View>
-
-                        <View style={[styles.miniStatCard, { backgroundColor: colors.beige }]}>
-                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
-                                <AntDesign name="clock-circle" size={20} color={colors.text} />
-                            </View>
-                            <Text style={[styles.miniStatNumber, { color: colors.text }]}>{formatMinutes(monthlyTotalMinutes)}</Text>
-                            <Text style={[styles.miniStatLabel, { color: colors.text }]}>Total Time</Text>
-                        </View>
-
-                        <View style={[styles.miniStatCard, { backgroundColor: colors.blue }]}>
-                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
-                                <Ionicons name="trending-up" size={20} color={colors.text} />
-                            </View>
-                            <Text style={[styles.miniStatNumber, { color: colors.text }]}>{formatMinutes(monthlyAverageMinutes)}</Text>
-                            <Text style={[styles.miniStatLabel, { color: colors.text }]}>Daily Avg</Text>
-                        </View>
-                    </View>
                 </View>
             </ScrollView>
         </LinearGradient>
