@@ -237,10 +237,25 @@ export default function Calendar() {
     const selectedDateKey = useMemo(() => formatDateKey(selectedDate), [selectedDate]);
 
     const selectedDateEvents = useMemo(() => {
-        return events
-            .filter((event) => event.dateKey === selectedDateKey)
-            .sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
-    }, [events, selectedDateKey]);
+    const now = upcomingClockMs; // Using the timer that updates every 30 seconds
+
+    return events
+        .filter((event) => {
+            // 1. Check if the event matches the calendar day you tapped
+            if (event.dateKey !== selectedDateKey) {
+                return false;
+            }
+
+            // 2. Convert the event's start time into milliseconds
+            const scheduledStart = toEventDateTime(event.dateKey, event.time).getTime();
+
+            // 3. Only keep it if the current time has passed the start time
+            return scheduledStart <= now;
+        })
+        .sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
+        
+// Added upcomingClockMs so the list refreshes automatically as time passes
+}, [events, selectedDateKey, upcomingClockMs]);
 
     const upcomingEvents = useMemo(() => {
         const now = upcomingClockMs;
