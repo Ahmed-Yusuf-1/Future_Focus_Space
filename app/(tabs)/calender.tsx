@@ -12,9 +12,9 @@
  * consistent learning schedules.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 // React Native core UI components
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, TextInput, Alert, Platform, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, TextInput, Alert, Platform, Modal, Animated, PanResponder, LayoutChangeEvent } from 'react-native';
 // Smooth gradient backgrounds
 import { LinearGradient } from 'expo-linear-gradient';
 // Handle safe areas for notches and system UI
@@ -29,7 +29,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../../components/ThemeContext';
+import ReviewHorizonHistogram from '../../components/ReviewHorizonHistogram';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
 
 type StudyTechnique = 'Active Recall' | 'Pomodoro' | 'Spaced Repetition' | 'Deep Work' | 'Flashcards' | 'Custom';
 
@@ -42,7 +45,27 @@ interface StudyEvent {
     technique: string;
     techniqueSummary?: string;
     notes?: string;
+    reminderNotificationId?: string;
 }
+
+const CALENDAR_EVENTS_STORAGE_KEY = 'calendar.events.v1';
+const CALENDAR_NOTIFICATION_CHANNEL_ID = 'focus-alerts-calendar-events';
+
+const isStoredStudyEvent = (value: unknown): value is StudyEvent => {
+    if (!value || typeof value !== 'object') {
+        return false;
+    }
+
+    const candidate = value as Partial<StudyEvent>;
+    return (
+        typeof candidate.id === 'string'
+        && typeof candidate.title === 'string'
+        && typeof candidate.dateKey === 'string'
+        && typeof candidate.time === 'string'
+        && typeof candidate.durationMinutes === 'number'
+        && typeof candidate.technique === 'string'
+    );
+};
 
 /**
  * Main Calendar component that renders the study calendar page.
@@ -64,7 +87,16 @@ export default function Calendar() {
     // (separate from selectedDate to allow browsing without changing selection)
     const [currentMonth, setCurrentMonth] = useState(new Date());
     const [events, setEvents] = useState<StudyEvent[]>([]);
-    const [isAddEventExpanded, setIsAddEventExpanded] = useState(true);
+    const [isAddEventExpanded, setIsAddEventExpanded] = useState(false);
+    const [upcomingClockMs, setUpcomingClockMs] = useState(() => Date.now());
+
+    const [isDraggingAddEventButton, setIsDraggingAddEventButton] = useState(false);
+    const addEventButtonPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+    const handleAddEventRef = useRef<(targetDate?: Date) => void>(() => {});
+    const calendarGridRef = useRef<View | null>(null);
+    const calendarGridWindow = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
+    const dayCellLayouts = useRef<Record<number, { x: number; y: number; width: number; height: number }>>({});
+    const hasHydratedEvents = useRef(false);
 
     // Form state for creating a calendar event on the currently selected date.
     const [eventTitle, setEventTitle] = useState('');
@@ -76,17 +108,6 @@ export default function Calendar() {
     const [showAndroidTimePicker, setShowAndroidTimePicker] = useState(false);
     const [showIosTimePickerModal, setShowIosTimePickerModal] = useState(false);
     const [pickerTime, setPickerTime] = useState(new Date());
-
-    // Technique-specific options for richer scheduling.
-    const [activeRecallMode, setActiveRecallMode] = useState<'Blurting' | 'Question Drill' | 'Teach Back'>('Blurting');
-    const [activeRecallRounds, setActiveRecallRounds] = useState('3');
-    const [activeRecallSource, setActiveRecallSource] = useState('');
-
-    const [pomodoroFocusMinutes, setPomodoroFocusMinutes] = useState('25');
-    const [pomodoroShortBreak, setPomodoroShortBreak] = useState('5');
-    const [pomodoroLongBreak, setPomodoroLongBreak] = useState('15');
-    const [pomodoroCycles, setPomodoroCycles] = useState('4');
-    const [pomodoroGoal, setPomodoroGoal] = useState('');
 
     // Load custom Google Fonts asynchronously
     const [fontsLoaded] = useFonts({
@@ -128,7 +149,6 @@ export default function Calendar() {
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const techniqueOptions: StudyTechnique[] = ['Active Recall', 'Pomodoro', 'Spaced Repetition', 'Deep Work', 'Flashcards', 'Custom'];
     const implementedTechniques = new Set<StudyTechnique>(['Active Recall', 'Pomodoro', 'Custom']);
-    const activeRecallModes: Array<'Blurting' | 'Question Drill' | 'Teach Back'> = ['Blurting', 'Question Drill', 'Teach Back'];
 
     const formatDateKey = (date: Date) => {
         const year = date.getFullYear();
@@ -158,18 +178,93 @@ export default function Calendar() {
         return hours * 60 + minutes;
     };
 
+    const toEventDateTime = (dateKey: string, time: string) => {
+        const [year, month, day] = dateKey.split('-').map(Number);
+        const [hours, minutes] = time.split(':').map(Number);
+        return new Date(year, (month ?? 1) - 1, day ?? 1, hours ?? 0, minutes ?? 0, 0, 0);
+    };
+
+    const ensureNotificationPermissions = async () => {
+        const existing = await Notifications.getPermissionsAsync();
+        if (existing.status === 'granted') {
+            return true;
+        }
+
+        const requested = await Notifications.requestPermissionsAsync();
+        return requested.status === 'granted';
+    };
+
+    const scheduleEventReminder = async (event: StudyEvent) => {
+        const targetDate = toEventDateTime(event.dateKey, event.time);
+        if (targetDate.getTime() <= Date.now()) {
+            return null;
+        }
+
+        const hasPermission = await ensureNotificationPermissions();
+        if (!hasPermission) {
+            return null;
+        }
+
+        const identifier = await Notifications.scheduleNotificationAsync({
+            content: {
+                title: 'Study session starts now',
+                body: `${event.title} (${event.technique}) is ready.`,
+                data: {
+                    eventId: event.id,
+                    dateKey: event.dateKey,
+                    time: event.time,
+                    source: 'calendar-event',
+                },
+                sound: true,
+            },
+            trigger: {
+                type: Notifications.SchedulableTriggerInputTypes.DATE,
+                date: targetDate,
+                channelId: CALENDAR_NOTIFICATION_CHANNEL_ID,
+            },
+        });
+
+        return identifier;
+    };
+
+    const formatMinutesToTime = (totalMinutes: number) => {
+        const normalized = ((totalMinutes % (24 * 60)) + (24 * 60)) % (24 * 60);
+        const hours = Math.floor(normalized / 60);
+        const minutes = normalized % 60;
+        return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+    };
+
     const selectedDateKey = useMemo(() => formatDateKey(selectedDate), [selectedDate]);
 
     const selectedDateEvents = useMemo(() => {
-        return events
-            .filter((event) => event.dateKey === selectedDateKey)
-            .sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
-    }, [events, selectedDateKey]);
+    const now = upcomingClockMs; // Using the timer that updates every 30 seconds
+
+    return events
+        .filter((event) => {
+            // 1. Check if the event matches the calendar day you tapped
+            if (event.dateKey !== selectedDateKey) {
+                return false;
+            }
+
+            // 2. Convert the event's start time into milliseconds
+            const scheduledStart = toEventDateTime(event.dateKey, event.time).getTime();
+
+            // 3. Only keep it if the current time has passed the start time
+            return scheduledStart <= now;
+        })
+        .sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
+        
+// Added upcomingClockMs so the list refreshes automatically as time passes
+}, [events, selectedDateKey, upcomingClockMs]);
 
     const upcomingEvents = useMemo(() => {
-        const todayKey = formatDateKey(new Date());
+        const now = upcomingClockMs;
+        const gracePeriodMs = 60 * 1000;
         return events
-            .filter((event) => event.dateKey >= todayKey)
+            .filter((event) => {
+                const scheduledStart = toEventDateTime(event.dateKey, event.time).getTime();
+                return scheduledStart + gracePeriodMs > now;
+            })
             .sort((a, b) => {
                 if (a.dateKey === b.dateKey) {
                     return parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time);
@@ -177,7 +272,7 @@ export default function Calendar() {
                 return a.dateKey.localeCompare(b.dateKey);
             })
             .slice(0, 5);
-    }, [events]);
+    }, [events, upcomingClockMs]);
 
     const monthEvents = useMemo(() => {
         return events.filter((event) => {
@@ -219,20 +314,224 @@ export default function Calendar() {
         return <AntDesign name="hourglass" size={22} color={colors.text} />;
     };
 
-    const calculatePomodoroDuration = (focus: number, shortBreak: number, longBreak: number, cycles: number) => {
-        if (cycles <= 0) {
-            return 0;
-        }
-        const focusBlock = focus * cycles;
-        const shortBreakBlock = shortBreak * Math.max(cycles - 1, 0);
-        const longBreakBlock = cycles >= 4 ? longBreak : 0;
-        return focusBlock + shortBreakBlock + longBreakBlock;
-    };
-
     const hasEventsOnDay = (day: number) => {
         const dateKey = formatDateKey(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day));
         return events.some((event) => event.dateKey === dateKey);
     };
+
+    const measureCalendarGrid = () => {
+        if (!calendarGridRef.current) {
+            return;
+        }
+
+        calendarGridRef.current.measureInWindow((x, y, width, height) => {
+            calendarGridWindow.current = { x, y, width, height };
+        });
+    };
+
+    const onCalendarGridLayout = () => {
+        requestAnimationFrame(measureCalendarGrid);
+    };
+
+    const onDayCellLayout = (day: number, event: LayoutChangeEvent) => {
+        const { x, y, width, height } = event.nativeEvent.layout;
+        dayCellLayouts.current[day] = { x, y, width, height };
+    };
+
+    const resetAddEventButtonPosition = () => {
+        addEventButtonPan.stopAnimation();
+        addEventButtonPan.setValue({ x: 0, y: 0 });
+        setIsDraggingAddEventButton(false);
+    };
+
+    const isPastCalendarDate = (date: Date) => {
+        const today = new Date();
+        const candidate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const normalizedToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        return candidate < normalizedToday;
+    };
+
+
+    const getDropDayFromPoint = (pageX: number, pageY: number) => {
+        const gridFrame = calendarGridWindow.current;
+        if (!gridFrame) {
+            return null;
+        }
+
+        const HIT_SLOP_PX = 10;
+        let nearestDay: number | null = null;
+        let nearestDistance = Number.POSITIVE_INFINITY;
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const layout = dayCellLayouts.current[day];
+            if (!layout) {
+                continue;
+            }
+
+            const absoluteX = gridFrame.x + layout.x;
+            const absoluteY = gridFrame.y + layout.y;
+            const insideX = pageX >= absoluteX - HIT_SLOP_PX && pageX <= absoluteX + layout.width + HIT_SLOP_PX;
+            const insideY = pageY >= absoluteY - HIT_SLOP_PX && pageY <= absoluteY + layout.height + HIT_SLOP_PX;
+
+            if (insideX && insideY) {
+                return day;
+            }
+
+            const centerX = absoluteX + layout.width / 2;
+            const centerY = absoluteY + layout.height / 2;
+            const distance = Math.hypot(pageX - centerX, pageY - centerY);
+
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearestDay = day;
+            }
+        }
+
+        // Near-miss fallback so drag release still lands on the closest day cell.
+        if (nearestDay !== null && nearestDistance <= 42) {
+            return nearestDay;
+        }
+
+        return null;
+    };
+
+    const addEventButtonPanResponder = useMemo(
+        () => PanResponder.create({
+            onStartShouldSetPanResponder: () => false,
+            onMoveShouldSetPanResponder: (_, gestureState) => {
+                return Math.abs(gestureState.dx) > 5 || Math.abs(gestureState.dy) > 5;
+            },
+            onPanResponderGrant: () => {
+                // Re-measure right before drag to avoid stale coordinates after scrolling.
+                measureCalendarGrid();
+                setIsDraggingAddEventButton(true);
+            },
+            onPanResponderTerminationRequest: () => false,
+            onPanResponderMove: Animated.event(
+                [null, { dx: addEventButtonPan.x, dy: addEventButtonPan.y }],
+                { useNativeDriver: false }
+            ),
+            onPanResponderRelease: (_, gestureState) => {
+                const droppedDay = getDropDayFromPoint(gestureState.moveX, gestureState.moveY);
+
+                if (droppedDay) {
+                    const targetDate = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), droppedDay);
+                    handleAddEventRef.current(targetDate);
+                }
+
+                Animated.spring(addEventButtonPan, {
+                    toValue: { x: 0, y: 0 },
+                    useNativeDriver: false,
+                    friction: 8,
+                    tension: 80,
+                }).start(() => setIsDraggingAddEventButton(false));
+            },
+            onPanResponderTerminate: () => {
+                Animated.spring(addEventButtonPan, {
+                    toValue: { x: 0, y: 0 },
+                    useNativeDriver: false,
+                    friction: 8,
+                    tension: 80,
+                }).start(() => setIsDraggingAddEventButton(false));
+            },
+        }),
+        [daysInMonth, currentMonth, addEventButtonPan]
+    );
+
+    useEffect(() => {
+        dayCellLayouts.current = {};
+        requestAnimationFrame(measureCalendarGrid);
+    }, [currentMonth]);
+
+    useEffect(() => {
+        const intervalId = setInterval(() => {
+            setUpcomingClockMs(Date.now());
+        }, 30000);
+
+        return () => clearInterval(intervalId);
+    }, []);
+
+    useEffect(() => {
+        if (Platform.OS !== 'android') {
+            return;
+        }
+
+        const configureCalendarReminderChannel = async () => {
+            try {
+                await Notifications.setNotificationChannelAsync(CALENDAR_NOTIFICATION_CHANNEL_ID, {
+                    name: 'calendar-events',
+                    importance: Notifications.AndroidImportance.HIGH,
+                    sound: 'default',
+                    vibrationPattern: [0, 250, 250, 250],
+                    enableVibrate: true,
+                });
+            } catch (error) {
+                console.warn('Failed to configure calendar reminder channel.', error);
+            }
+        };
+
+        configureCalendarReminderChannel();
+    }, []);
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const loadPersistedEvents = async () => {
+            try {
+                const storedEvents = await AsyncStorage.getItem(CALENDAR_EVENTS_STORAGE_KEY);
+                if (!isMounted || !storedEvents) {
+                    return;
+                }
+
+                const parsed: unknown = JSON.parse(storedEvents);
+                if (Array.isArray(parsed)) {
+                // 1. Get the properly formatted stored events (this also tells TypeScript these are StudyEvents!)
+                const validEvents = parsed.filter(isStoredStudyEvent);
+                
+                // 2. Filter out any events that happened in the past
+                const cleanedEvents = validEvents.filter((event) => {
+                    const [year, month, day] = event.dateKey.split('-').map(Number);
+                    const eventDate = new Date(year, month - 1, day);
+                    
+                    return !isPastCalendarDate(eventDate);
+                });
+                
+                // 3. Save the clean list to your state
+                setEvents(cleanedEvents);
+            }
+            } catch (error) {
+                console.warn('Failed to load persisted calendar events.', error);
+            } finally {
+                if (isMounted) {
+                    hasHydratedEvents.current = true;
+                }
+            }
+        };
+
+        loadPersistedEvents();
+
+        return () => {
+            isMounted = false;
+        };
+
+        
+    }, []);
+
+    useEffect(() => {
+        if (!hasHydratedEvents.current) {
+            return;
+        }
+
+        const persistEvents = async () => {
+            try {
+                await AsyncStorage.setItem(CALENDAR_EVENTS_STORAGE_KEY, JSON.stringify(events));
+            } catch (error) {
+                console.warn('Failed to persist calendar events.', error);
+            }
+        };
+
+        persistEvents();
+    }, [events]);
 
     const openTimePicker = () => {
         const seedTime = eventTime ? parseTimeStringToDate(eventTime) : new Date();
@@ -259,11 +558,17 @@ export default function Calendar() {
         setShowIosTimePickerModal(false);
     };
 
-    const handleAddEvent = () => {
+    const handleAddEvent = (targetDate?: Date) => {
         const trimmedTitle = eventTitle.trim();
         const trimmedTime = eventTime.trim();
         const trimmedNotes = eventNotes.trim();
         const enteredDuration = Number(durationMinutes);
+        const finalTargetDate = targetDate ?? selectedDate;
+
+        if (isPastCalendarDate(finalTargetDate)) {
+            Alert.alert('Past date blocked', 'Events can only be added to today or future dates.');
+            return;
+        }
 
         if (!trimmedTitle) {
             Alert.alert('Missing title', 'Please enter what you plan to study.');
@@ -276,10 +581,8 @@ export default function Calendar() {
         }
 
         if (!Number.isFinite(enteredDuration) || enteredDuration <= 0) {
-            if (selectedTechnique !== 'Pomodoro') {
-                Alert.alert('Invalid duration', 'Please enter a duration in minutes greater than 0.');
-                return;
-            }
+            Alert.alert('Invalid duration', 'Please enter a duration in minutes greater than 0.');
+            return;
         }
 
         const resolvedTechnique = selectedTechnique === 'Custom' ? customTechnique.trim() : selectedTechnique;
@@ -288,55 +591,14 @@ export default function Calendar() {
             return;
         }
 
-        let resolvedDuration = enteredDuration;
-        let techniqueSummary = '';
-
-        if (selectedTechnique === 'Active Recall') {
-            const rounds = Number(activeRecallRounds);
-            const source = activeRecallSource.trim();
-
-            if (!Number.isFinite(rounds) || rounds <= 0) {
-                Alert.alert('Invalid rounds', 'Please enter recall rounds greater than 0.');
-                return;
-            }
-            if (!source) {
-                Alert.alert('Missing source', 'Please add material/source for active recall.');
-                return;
-            }
-            if (!Number.isFinite(resolvedDuration) || resolvedDuration <= 0) {
-                Alert.alert('Invalid duration', 'Please enter a duration in minutes for active recall.');
-                return;
-            }
-
-            techniqueSummary = `${activeRecallMode} • ${rounds} rounds • ${source}`;
-        }
-
-        if (selectedTechnique === 'Pomodoro') {
-            const focus = Number(pomodoroFocusMinutes);
-            const shortBreak = Number(pomodoroShortBreak);
-            const longBreak = Number(pomodoroLongBreak);
-            const cycles = Number(pomodoroCycles);
-
-            if (!Number.isFinite(focus) || focus <= 0 || !Number.isFinite(shortBreak) || shortBreak < 0 || !Number.isFinite(longBreak) || longBreak < 0 || !Number.isFinite(cycles) || cycles <= 0) {
-                Alert.alert('Invalid Pomodoro settings', 'Use valid numbers for focus, breaks, and cycles.');
-                return;
-            }
-
-            resolvedDuration = calculatePomodoroDuration(focus, shortBreak, longBreak, cycles);
-            techniqueSummary = `${focus}/${shortBreak}/${longBreak} mins • ${cycles} cycles${pomodoroGoal.trim() ? ` • Goal: ${pomodoroGoal.trim()}` : ''}`;
-        }
-
-        if (selectedTechnique === 'Custom') {
-            if (!Number.isFinite(resolvedDuration) || resolvedDuration <= 0) {
-                Alert.alert('Invalid duration', 'Please enter a duration in minutes for this custom session.');
-                return;
-            }
-        }
+        const resolvedDuration = enteredDuration;
+        const techniqueSummary = '';
+        const targetDateKey = formatDateKey(finalTargetDate);
 
         const newEvent: StudyEvent = {
-            id: `${selectedDateKey}-${Date.now()}`,
+            id: `${targetDateKey}-${Date.now()}`,
             title: trimmedTitle,
-            dateKey: selectedDateKey,
+            dateKey: targetDateKey,
             time: trimmedTime,
             durationMinutes: resolvedDuration,
             technique: resolvedTechnique,
@@ -345,16 +607,37 @@ export default function Calendar() {
         };
 
         setEvents((previous) => [...previous, newEvent]);
+        void scheduleEventReminder(newEvent)
+            .then((notificationId) => {
+                if (!notificationId) {
+                    return;
+                }
+
+                setEvents((previous) => previous.map((event) => {
+                    if (event.id !== newEvent.id) {
+                        return event;
+                    }
+                    return { ...event, reminderNotificationId: notificationId };
+                }));
+            })
+            .catch((error) => {
+                console.warn('Failed to schedule calendar event reminder.', error);
+            });
+        setSelectedDate(finalTargetDate);
+        resetAddEventButtonPosition();
         setEventTitle('');
         setEventTime('');
         setDurationMinutes('45');
         setEventNotes('');
-        setActiveRecallSource('');
-        setPomodoroGoal('');
         if (selectedTechnique === 'Custom') {
             setCustomTechnique('');
         }
+        setIsAddEventExpanded(false);
     };
+
+    useEffect(() => {
+        handleAddEventRef.current = handleAddEvent;
+    }, [handleAddEvent]);
 
     /**
      * Navigate to the previous month in the calendar view
@@ -423,6 +706,7 @@ export default function Calendar() {
                     style={styles.dayCell}
                     // Update selected date when user taps a day
                     onPress={() => setSelectedDate(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day))}
+                    onLayout={(event) => onDayCellLayout(day, event)}
                 >
                     {/* Day number with conditional styling for today/selected */}
                     <View style={[
@@ -494,6 +778,9 @@ export default function Calendar() {
                             </TouchableOpacity>
                         </View>
 
+                        {/* Predictive workload overlay: persistent 14-day study load histogram */}
+                        <ReviewHorizonHistogram events={events} />
+
                         {/* Day Names */}
                         <View style={styles.dayNamesRow}>
                             {dayNames.map((name) => (
@@ -504,7 +791,7 @@ export default function Calendar() {
                         </View>
 
                         {/* Calendar Grid */}
-                        <View style={styles.calendarGrid}>
+                        <View ref={calendarGridRef} onLayout={onCalendarGridLayout} style={styles.calendarGrid}>
                             {renderCalendarDays()}
                         </View>
                     </View>
@@ -524,25 +811,34 @@ export default function Calendar() {
 
                 {/* Study Sessions for Selected Date */}
                 <View style={styles.sectionContainer}>
-                    <View style={styles.sectionHeaderRow}>
-                        <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>Add Study Event</Text>
-                        <TouchableOpacity
-                            onPress={() => setIsAddEventExpanded((prev) => !prev)}
-                            style={[styles.collapseButton, { backgroundColor: colors.iconBadge, borderColor: colors.cardBorder }]}
-                        >
-                            <Text style={[styles.collapseButtonText, { color: colors.text }]}>
-                                {isAddEventExpanded ? 'Collapse' : 'Expand'}
-                            </Text>
-                            <MaterialIcons
-                                name={isAddEventExpanded ? 'expand-less' : 'expand-more'}
-                                size={18}
-                                color={colors.text}
-                            />
-                        </TouchableOpacity>
-                    </View>
+                    <View style={[styles.featurePanel, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        <View style={styles.sectionHeaderRow}>
+                            <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>Study Event</Text>
+                            <TouchableOpacity
+                                onPress={() => {
+                                    setIsAddEventExpanded((prev) => {
+                                        const next = !prev;
+                                        if (next) {
+                                            resetAddEventButtonPosition();
+                                        }
+                                        return next;
+                                    });
+                                }}
+                                style={[styles.collapseButton, { backgroundColor: colors.iconBadge, borderColor: colors.cardBorder }]}
+                            >
+                                <Text style={[styles.collapseButtonText, { color: colors.text }]}>
+                                    {isAddEventExpanded ? 'Cancel' : 'Add Event'}
+                                </Text>
+                                <MaterialIcons
+                                    name={isAddEventExpanded ? 'expand-less' : 'add'}
+                                    size={18}
+                                    color={colors.text}
+                                />
+                            </TouchableOpacity>
+                        </View>
 
-                    {isAddEventExpanded && (
-                    <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+                        {isAddEventExpanded && (
+                    <View style={[styles.formCard, styles.embeddedFormCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                         <Text style={[styles.selectedDateText, { color: colors.text }]}>Date: {selectedDate.toLocaleDateString('en-US', {
                             month: 'long',
                             day: 'numeric',
@@ -603,214 +899,22 @@ export default function Calendar() {
                         </View>
                         <Text style={[styles.disabledHintText, { color: colors.text }]}>Gray options are coming soon and are not selectable yet.</Text>
 
-                        {selectedTechnique === 'Active Recall' && (
-                            <View>
-                                <Text style={[styles.fieldLabel, { color: colors.text }]}>Recall mode</Text>
-                                <View style={styles.techniqueWrap}>
-                                    {activeRecallModes.map((mode) => {
-                                        const active = mode === activeRecallMode;
-                                        return (
-                                            <TouchableOpacity
-                                                key={mode}
-                                                onPress={() => setActiveRecallMode(mode)}
-                                                style={[
-                                                    styles.techniqueChip,
-                                                    {
-                                                        backgroundColor: active ? colors.charcoal : colors.iconBadge,
-                                                        borderColor: colors.cardBorder,
-                                                    },
-                                                ]}
-                                            >
-                                                <Text style={[styles.techniqueChipText, { color: active ? (isDark ? '#1A1D21' : organicTheme.bone) : colors.text }]}>{mode}</Text>
-                                            </TouchableOpacity>
-                                        );
-                                    })}
-                                </View>
-
-                                <View style={styles.rowInputs}>
-                                    <View style={styles.halfInput}>
-                                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Rounds</Text>
-                                        <TextInput
-                                            value={activeRecallRounds}
-                                            onChangeText={setActiveRecallRounds}
-                                            keyboardType="numeric"
-                                            placeholder="3"
-                                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
-                                            style={[
-                                                styles.textInput,
-                                                {
-                                                    color: colors.text,
-                                                    backgroundColor: colors.iconBadge,
-                                                    borderColor: colors.cardBorder,
-                                                },
-                                            ]}
-                                        />
-                                    </View>
-                                    <View style={styles.halfInput}>
-                                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Duration (min)</Text>
-                                        <TextInput
-                                            value={durationMinutes}
-                                            onChangeText={setDurationMinutes}
-                                            keyboardType="numeric"
-                                            placeholder="45"
-                                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
-                                            style={[
-                                                styles.textInput,
-                                                {
-                                                    color: colors.text,
-                                                    backgroundColor: colors.iconBadge,
-                                                    borderColor: colors.cardBorder,
-                                                },
-                                            ]}
-                                        />
-                                    </View>
-                                </View>
-
-                                <Text style={[styles.fieldLabel, { color: colors.text }]}>Material/source</Text>
-                                <TextInput
-                                    value={activeRecallSource}
-                                    onChangeText={setActiveRecallSource}
-                                    placeholder="e.g. Biology chapter 5 notes"
-                                    placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
-                                    style={[
-                                        styles.textInput,
-                                        {
-                                            color: colors.text,
-                                            backgroundColor: colors.iconBadge,
-                                            borderColor: colors.cardBorder,
-                                        },
-                                    ]}
-                                />
-                            </View>
-                        )}
-
-                        {selectedTechnique === 'Pomodoro' && (
-                            <View>
-                                <Text style={[styles.fieldLabel, { color: colors.text }]}>Pomodoro setup</Text>
-                                <View style={styles.rowInputs}>
-                                    <View style={styles.thirdInput}>
-                                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Focus</Text>
-                                        <TextInput
-                                            value={pomodoroFocusMinutes}
-                                            onChangeText={setPomodoroFocusMinutes}
-                                            keyboardType="numeric"
-                                            placeholder="25"
-                                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
-                                            style={[
-                                                styles.textInput,
-                                                {
-                                                    color: colors.text,
-                                                    backgroundColor: colors.iconBadge,
-                                                    borderColor: colors.cardBorder,
-                                                },
-                                            ]}
-                                        />
-                                    </View>
-                                    <View style={styles.thirdInput}>
-                                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Short break</Text>
-                                        <TextInput
-                                            value={pomodoroShortBreak}
-                                            onChangeText={setPomodoroShortBreak}
-                                            keyboardType="numeric"
-                                            placeholder="5"
-                                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
-                                            style={[
-                                                styles.textInput,
-                                                {
-                                                    color: colors.text,
-                                                    backgroundColor: colors.iconBadge,
-                                                    borderColor: colors.cardBorder,
-                                                },
-                                            ]}
-                                        />
-                                    </View>
-                                    <View style={styles.thirdInput}>
-                                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Long break</Text>
-                                        <TextInput
-                                            value={pomodoroLongBreak}
-                                            onChangeText={setPomodoroLongBreak}
-                                            keyboardType="numeric"
-                                            placeholder="15"
-                                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
-                                            style={[
-                                                styles.textInput,
-                                                {
-                                                    color: colors.text,
-                                                    backgroundColor: colors.iconBadge,
-                                                    borderColor: colors.cardBorder,
-                                                },
-                                            ]}
-                                        />
-                                    </View>
-                                </View>
-
-                                <View style={styles.rowInputs}>
-                                    <View style={styles.halfInput}>
-                                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Cycles</Text>
-                                        <TextInput
-                                            value={pomodoroCycles}
-                                            onChangeText={setPomodoroCycles}
-                                            keyboardType="numeric"
-                                            placeholder="4"
-                                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
-                                            style={[
-                                                styles.textInput,
-                                                {
-                                                    color: colors.text,
-                                                    backgroundColor: colors.iconBadge,
-                                                    borderColor: colors.cardBorder,
-                                                },
-                                            ]}
-                                        />
-                                    </View>
-                                    <View style={styles.halfInput}>
-                                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Auto duration</Text>
-                                        <View style={[styles.calculatedPill, { borderColor: colors.cardBorder, backgroundColor: colors.iconBadge }]}>
-                                            <Text style={[styles.calculatedPillText, { color: colors.text }]}>
-                                                {formatMinutes(calculatePomodoroDuration(Number(pomodoroFocusMinutes), Number(pomodoroShortBreak), Number(pomodoroLongBreak), Number(pomodoroCycles)))}
-                                            </Text>
-                                        </View>
-                                    </View>
-                                </View>
-
-                                <Text style={[styles.fieldLabel, { color: colors.text }]}>Session goal (optional)</Text>
-                                <TextInput
-                                    value={pomodoroGoal}
-                                    onChangeText={setPomodoroGoal}
-                                    placeholder="e.g. Finish 2 calculus problem sets"
-                                    placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
-                                    style={[
-                                        styles.textInput,
-                                        {
-                                            color: colors.text,
-                                            backgroundColor: colors.iconBadge,
-                                            borderColor: colors.cardBorder,
-                                        },
-                                    ]}
-                                />
-                            </View>
-                        )}
-
-                        {selectedTechnique === 'Custom' && (
-                            <View>
-                                <Text style={[styles.fieldLabel, { color: colors.text }]}>Duration (min)</Text>
-                                <TextInput
-                                    value={durationMinutes}
-                                    onChangeText={setDurationMinutes}
-                                    placeholder="45"
-                                    keyboardType="numeric"
-                                    placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
-                                    style={[
-                                        styles.textInput,
-                                        {
-                                            color: colors.text,
-                                            backgroundColor: colors.iconBadge,
-                                            borderColor: colors.cardBorder,
-                                        },
-                                    ]}
-                                />
-                            </View>
-                        )}
+                        <Text style={[styles.fieldLabel, { color: colors.text }]}>Duration (min)</Text>
+                        <TextInput
+                            value={durationMinutes}
+                            onChangeText={setDurationMinutes}
+                            placeholder="45"
+                            keyboardType="numeric"
+                            placeholderTextColor={isDark ? 'rgba(255,255,255,0.45)' : 'rgba(44, 62, 80, 0.45)'}
+                            style={[
+                                styles.textInput,
+                                {
+                                    color: colors.text,
+                                    backgroundColor: colors.iconBadge,
+                                    borderColor: colors.cardBorder,
+                                },
+                            ]}
+                        />
 
                         {selectedTechnique === 'Custom' && (
                             <TextInput
@@ -868,12 +972,22 @@ export default function Calendar() {
                             ]}
                         />
 
-                        <TouchableOpacity
-                            onPress={handleAddEvent}
-                            style={[styles.addButton, { backgroundColor: colors.charcoal }]}
+                        <Animated.View
+                            style={{
+                                transform: addEventButtonPan.getTranslateTransform(),
+                                zIndex: isDraggingAddEventButton ? 25 : 1,
+                            }}
+                            {...addEventButtonPanResponder.panHandlers}
                         >
-                            <Text style={[styles.addButtonText, { color: isDark ? '#1A1D21' : organicTheme.bone }]}>Add to Calendar</Text>
-                        </TouchableOpacity>
+                            <TouchableOpacity
+                                onPress={() => handleAddEvent()}
+                                style={[styles.addButton, { backgroundColor: colors.charcoal }]}
+                            >
+                                <Text style={[styles.addButtonText, { color: isDark ? '#1A1D21' : organicTheme.bone }]}>
+                                    Add to Calendar
+                                </Text>
+                            </TouchableOpacity>
+                        </Animated.View>
 
                         {showAndroidTimePicker && (
                             <DateTimePicker
@@ -919,7 +1033,8 @@ export default function Calendar() {
                             </View>
                         </Modal>
                     </View>
-                    )}
+                        )}
+                    </View>
 
                     <Text style={[styles.sectionTitle, { color: colors.text }]}>
                         {selectedDate.toLocaleDateString('en-US', { 
@@ -930,7 +1045,16 @@ export default function Calendar() {
                     </Text>
 
                     {selectedDateEvents.map((session) => (
-                        <View key={session.id} style={[styles.sessionCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}> 
+                        <View
+                            key={session.id}
+                            style={[
+                                styles.sessionCard,
+                                {
+                                    backgroundColor: colors.card,
+                                    borderColor: colors.cardBorder,
+                                },
+                            ]}
+                        > 
                             <View style={[styles.sessionIconContainer, { backgroundColor: colors.iconBadge }]}>
                                 {getTechniqueIcon(session.technique)}
                             </View>
@@ -949,7 +1073,12 @@ export default function Calendar() {
                                     <Text style={[styles.sessionNotes, { color: colors.text }]}>{session.notes}</Text>
                                 ) : null}
                             </View>
-                            <MaterialIcons name="chevron-right" size={24} color={colors.text} style={{ opacity: 0.4 }} />
+                            <MaterialIcons
+                                name="chevron-right"
+                                size={24}
+                                color={colors.text}
+                                style={{ opacity: 0.4 }}
+                            />
                         </View>
                     ))}
 
@@ -989,36 +1118,6 @@ export default function Calendar() {
                             <Text style={[styles.emptyStateSubtext, { color: colors.text }]}>Your next sessions will show up here.</Text>
                         </View>
                     )}
-                </View>
-
-                {/* Stats Summary */}
-                <View style={styles.statsContainer}>
-                    <Text style={[styles.sectionTitle, { color: colors.text }]}>This Month</Text>
-                    <View style={styles.statsRow}>
-                        <View style={[styles.miniStatCard, { backgroundColor: colors.green }]}>
-                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
-                                <MaterialIcons name="event-available" size={20} color={colors.text} />
-                            </View>
-                            <Text style={[styles.miniStatNumber, { color: colors.text }]}>{monthlyStudyDays}</Text>
-                            <Text style={[styles.miniStatLabel, { color: colors.text }]}>Study Days</Text>
-                        </View>
-
-                        <View style={[styles.miniStatCard, { backgroundColor: colors.beige }]}>
-                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
-                                <AntDesign name="clock-circle" size={20} color={colors.text} />
-                            </View>
-                            <Text style={[styles.miniStatNumber, { color: colors.text }]}>{formatMinutes(monthlyTotalMinutes)}</Text>
-                            <Text style={[styles.miniStatLabel, { color: colors.text }]}>Total Time</Text>
-                        </View>
-
-                        <View style={[styles.miniStatCard, { backgroundColor: colors.blue }]}>
-                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
-                                <Ionicons name="trending-up" size={20} color={colors.text} />
-                            </View>
-                            <Text style={[styles.miniStatNumber, { color: colors.text }]}>{formatMinutes(monthlyAverageMinutes)}</Text>
-                            <Text style={[styles.miniStatLabel, { color: colors.text }]}>Daily Avg</Text>
-                        </View>
-                    </View>
                 </View>
             </ScrollView>
         </LinearGradient>
@@ -1079,7 +1178,7 @@ const styles = StyleSheet.create({
         fontSize: 25,
         fontFamily: 'PlayfairDisplay_400Regular',
         color: organicTheme.dark,
-        lineHeight: 26,
+        lineHeight: 30,
     },
     heroTitleItalic: {
         fontFamily: 'PlayfairDisplay_400Regular_Italic',
@@ -1145,6 +1244,7 @@ const styles = StyleSheet.create({
     calendarGrid: {
         flexDirection: 'row',
         flexWrap: 'wrap',
+        overflow: 'visible',
     },
     dayCell: {
         width: '14.28%',
@@ -1152,6 +1252,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         position: 'relative',
+        overflow: 'visible',
     },
     dayNumber: {
         width: 36,
@@ -1225,6 +1326,13 @@ const styles = StyleSheet.create({
         paddingHorizontal: 24,
         paddingTop: 10,
     },
+    featurePanel: {
+        borderWidth: 1,
+        borderRadius: 16,
+        paddingHorizontal: 12,
+        paddingTop: 12,
+        paddingBottom: 8,
+    },
     sectionHeaderRow: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -1250,6 +1358,9 @@ const styles = StyleSheet.create({
         borderRadius: 18,
         padding: 14,
         marginBottom: 20,
+    },
+    embeddedFormCard: {
+        marginBottom: 6,
     },
     selectedDateText: {
         fontSize: 13,
@@ -1376,11 +1487,13 @@ const styles = StyleSheet.create({
         fontWeight: '600',
     },
     addButton: {
+        width: '60%',
         marginTop: 14,
         borderRadius: 12,
         paddingVertical: 12,
         alignItems: 'center',
         justifyContent: 'center',
+        alignSelf: 'center'
     },
     addButtonText: {
         fontSize: 14,
@@ -1453,6 +1566,12 @@ const styles = StyleSheet.create({
         fontFamily: 'Lato_400Regular',
         color: organicTheme.dark,
         opacity: 0.6,
+    },
+    rippleBadgeText: {
+        fontSize: 11,
+        fontFamily: 'Lato_400Regular',
+        marginTop: 4,
+        opacity: 0.72,
     },
     sessionNotes: {
         fontSize: 12,
