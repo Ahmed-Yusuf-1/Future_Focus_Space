@@ -157,6 +157,16 @@ export default function Calendar() {
         return `${year}-${month}-${day}`;
     };
 
+    const isPastDateKey = (dateKey: string) => {
+        const [year, month, day] = dateKey.split('-').map(Number);
+        if (!year || !month || !day) {
+            return false;
+        }
+
+        const candidate = new Date(year, month - 1, day);
+        return isPastCalendarDate(candidate);
+    };
+
     const formatTimeForField = (date: Date) => {
         const hours = String(date.getHours()).padStart(2, '0');
         const minutes = String(date.getMinutes()).padStart(2, '0');
@@ -259,11 +269,10 @@ export default function Calendar() {
 
     const upcomingEvents = useMemo(() => {
         const now = upcomingClockMs;
-        const gracePeriodMs = 60 * 1000;
         return events
             .filter((event) => {
                 const scheduledStart = toEventDateTime(event.dateKey, event.time).getTime();
-                return scheduledStart + gracePeriodMs > now;
+                return scheduledStart > now;
             })
             .sort((a, b) => {
                 if (a.dateKey === b.dateKey) {
@@ -450,6 +459,14 @@ export default function Calendar() {
 
         return () => clearInterval(intervalId);
     }, []);
+
+    useEffect(() => {
+        // Keep the calendar grid clean while the app stays open across day boundaries.
+        setEvents((previous) => {
+            const cleaned = previous.filter((event) => !isPastDateKey(event.dateKey));
+            return cleaned.length === previous.length ? previous : cleaned;
+        });
+    }, [upcomingClockMs]);
 
     useEffect(() => {
         if (Platform.OS !== 'android') {
