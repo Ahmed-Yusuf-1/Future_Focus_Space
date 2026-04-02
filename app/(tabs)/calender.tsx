@@ -19,6 +19,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, TextIn
 import { LinearGradient } from 'expo-linear-gradient';
 // Handle safe areas for notches and system UI
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 // Theme constants for shared palette fallback values
 import { organicTheme } from '../../components/OrganicCard';
 // Icon libraries for calendar navigation and session types
@@ -30,6 +31,7 @@ import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../../components/ThemeContext';
 import ReviewHorizonHistogram from '../../components/ReviewHorizonHistogram';
+import { getTechniqueRoute } from '../../components/studyTechniqueRoutes';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
@@ -74,6 +76,7 @@ const isStoredStudyEvent = (value: unknown): value is StudyEvent => {
 export default function Calendar() {
     // Get safe area insets for proper padding on devices with notches
     const insets = useSafeAreaInsets();
+    const router = useRouter();
     const { isDark, colors } = useTheme();
     
     // ============================================
@@ -97,6 +100,8 @@ export default function Calendar() {
     const calendarGridWindow = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
     const dayCellLayouts = useRef<Record<number, { x: number; y: number; width: number; height: number }>>({});
     const hasHydratedEvents = useRef(false);
+    const isTechniqueNavigationLockedRef = useRef(false);
+    const techniqueNavigationLockTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Form state for creating a calendar event on the currently selected date.
     const [eventTitle, setEventTitle] = useState('');
@@ -115,6 +120,22 @@ export default function Calendar() {
         PlayfairDisplay_400Regular_Italic, // Italic variant
         Lato_400Regular,                   // Sans-serif for body
     });
+
+    useEffect(() => {
+        router.prefetch('/activeRecall');
+        router.prefetch('/pomodoro');
+        router.prefetch('/spacedRepetition');
+        router.prefetch('/deepWork');
+    }, [router]);
+
+    useEffect(() => {
+        return () => {
+            if (techniqueNavigationLockTimeoutRef.current) {
+                clearTimeout(techniqueNavigationLockTimeoutRef.current);
+                techniqueNavigationLockTimeoutRef.current = null;
+            }
+        };
+    }, []);
 
     // ============================================
     // CALENDAR CALCULATION FUNCTIONS
@@ -223,6 +244,7 @@ export default function Calendar() {
                     eventId: event.id,
                     dateKey: event.dateKey,
                     time: event.time,
+                    technique: event.technique,
                     source: 'calendar-event',
                 },
                 sound: true,
@@ -247,7 +269,7 @@ export default function Calendar() {
     const selectedDateKey = useMemo(() => formatDateKey(selectedDate), [selectedDate]);
 
     const selectedDateEvents = useMemo(() => {
-    const now = upcomingClockMs; // Using the timer that updates every 30 seconds
+    const now = upcomingClockMs; // Using the timer that updates every 15 seconds
 
     return events
         .filter((event) => {
@@ -455,7 +477,7 @@ export default function Calendar() {
     useEffect(() => {
         const intervalId = setInterval(() => {
             setUpcomingClockMs(Date.now());
-        }, 30000);
+        }, 15000);
 
         return () => clearInterval(intervalId);
     }, []);
@@ -573,6 +595,56 @@ export default function Calendar() {
     const confirmIosTime = () => {
         setEventTime(formatTimeForField(pickerTime));
         setShowIosTimePickerModal(false);
+    };
+
+    const navigateToEventTechnique = (technique: string) => {
+        if (isTechniqueNavigationLockedRef.current) {
+            return;
+        }
+
+        const route = getTechniqueRoute(technique);
+        if (!route) {
+            Alert.alert('Technique unavailable', 'This technique does not have a dedicated screen yet.');
+            return;
+        }
+
+        // Lock repeated taps briefly so we only push one technique screen.
+        isTechniqueNavigationLockedRef.current = true;
+        if (techniqueNavigationLockTimeoutRef.current) {
+            clearTimeout(techniqueNavigationLockTimeoutRef.current);
+        }
+        techniqueNavigationLockTimeoutRef.current = setTimeout(() => {
+            isTechniqueNavigationLockedRef.current = false;
+            techniqueNavigationLockTimeoutRef.current = null;
+        }, 500);
+
+        router.push(route as any);
+    };
+
+    const deleteEventById = (event: StudyEvent) => {
+        setEvents((previous) => previous.filter((item) => item.id !== event.id));
+
+        if (event.reminderNotificationId) {
+            void Notifications.cancelScheduledNotificationAsync(event.reminderNotificationId)
+                .catch((error) => {
+                    console.warn('Failed to cancel calendar event reminder.', error);
+                });
+        }
+    };
+
+    const confirmDeleteEvent = (event: StudyEvent) => {
+        Alert.alert(
+            'Delete event?',
+            `Remove "${event.title}" from your calendar?`,
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Delete',
+                    style: 'destructive',
+                    onPress: () => deleteEventById(event),
+                },
+            ]
+        );
     };
 
     const handleAddEvent = (targetDate?: Date) => {
@@ -1062,8 +1134,10 @@ export default function Calendar() {
                     </Text>
 
                     {selectedDateEvents.map((session) => (
-                        <View
+                        <TouchableOpacity
                             key={session.id}
+                            activeOpacity={0.9}
+                            onPress={() => navigateToEventTechnique(session.technique)}
                             style={[
                                 styles.sessionCard,
                                 {
@@ -1090,13 +1164,30 @@ export default function Calendar() {
                                     <Text style={[styles.sessionNotes, { color: colors.text }]}>{session.notes}</Text>
                                 ) : null}
                             </View>
-                            <MaterialIcons
-                                name="chevron-right"
-                                size={24}
-                                color={colors.text}
-                                style={{ opacity: 0.4 }}
-                            />
-                        </View>
+                            <View style={styles.sessionActionColumn}>
+                                <MaterialIcons
+                                    name="chevron-right"
+                                    size={24}
+                                    color={colors.text}
+                                    style={{ opacity: 0.4 }}
+                                />
+                                <TouchableOpacity
+                                    onPress={(pressEvent) => {
+                                        pressEvent.stopPropagation();
+                                        confirmDeleteEvent(session);
+                                    }}
+                                    style={[
+                                        styles.deleteEventButton,
+                                        {
+                                            backgroundColor: colors.iconBadge,
+                                            borderColor: colors.cardBorder,
+                                        },
+                                    ]}
+                                >
+                                    <MaterialIcons name="delete-outline" size={16} color={colors.text} style={{ opacity: 0.9 }} />
+                                </TouchableOpacity>
+                            </View>
+                        </TouchableOpacity>
                     ))}
 
                     {selectedDateEvents.length === 0 && (
@@ -1124,6 +1215,20 @@ export default function Calendar() {
                                 {event.techniqueSummary ? (
                                     <Text style={[styles.sessionConfig, { color: colors.text }]}>{event.techniqueSummary}</Text>
                                 ) : null}
+                            </View>
+                            <View style={styles.sessionActionColumn}>
+                                <TouchableOpacity
+                                    onPress={() => confirmDeleteEvent(event)}
+                                    style={[
+                                        styles.deleteEventButton,
+                                        {
+                                            backgroundColor: colors.iconBadge,
+                                            borderColor: colors.cardBorder,
+                                        },
+                                    ]}
+                                >
+                                    <MaterialIcons name="delete-outline" size={16} color={colors.text} style={{ opacity: 0.9 }} />
+                                </TouchableOpacity>
                             </View>
                         </View>
                     ))}
@@ -1547,6 +1652,21 @@ const styles = StyleSheet.create({
     },
     sessionDetails: {
         flex: 1,
+    },
+    sessionActionColumn: {
+        alignSelf: 'stretch',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginLeft: 8,
+        paddingVertical: 2,
+    },
+    deleteEventButton: {
+        width: 30,
+        height: 30,
+        borderRadius: 15,
+        borderWidth: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     sessionTitle: {
         fontSize: 16,
