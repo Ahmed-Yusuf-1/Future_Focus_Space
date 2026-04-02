@@ -32,6 +32,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { POMODORO_TOTAL_MINUTES_KEY } from '../../components/usePomodoro';
 import { useIsFocused } from '@react-navigation/native';
 import { getLaunchStreak } from '../../components/launchStreak';
+import { useNavigationGuard } from '../../components/useNavigationGuard';
 // Custom Google Fonts for elegant typography
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
@@ -44,6 +45,7 @@ export default function Profile() {
     // Get safe area insets for proper padding on devices with notches/rounded corners
     const insets = useSafeAreaInsets();
     const router = useRouter();
+    const runGuardedNavigation = useNavigationGuard();
     const { isDark, colors } = useTheme();
     const isFocused = useIsFocused();
     
@@ -73,26 +75,27 @@ export default function Profile() {
 
         const profileStrength = Math.round(((Number(hasName) + Number(hasEmail) + Number(hasPhoto)) / 3) * 100);
         const isNewMember = daysSinceJoin > 0 && daysSinceJoin <= 14;
+        const pushOnce = (route: string) => runGuardedNavigation(() => router.push(route as any));
 
         const recommendation = profileStrength < 100
                 ? {
                         title: 'Complete your profile',
                         subtitle: 'Add missing details to get better personalization and reminders.',
                         cta: 'Update Profile',
-                        action: () => router.push('/editProfile' as any),
+                        action: () => pushOnce('/editProfile'),
                     }
                 : isNewMember
                 ? {
                         title: 'Build your learning rhythm',
                         subtitle: 'Start with Active Recall to lock in today\'s key ideas quickly.',
                         cta: 'Start Active Recall',
-                        action: () => router.push('/activeRecall' as any),
+                        action: () => pushOnce('/activeRecall'),
                     }
                 : {
                         title: 'Maintain your momentum',
                         subtitle: 'Run one focused Pomodoro block to keep consistency high.',
                         cta: 'Start Pomodoro',
-                        action: () => router.push('/pomodoro' as any),
+                        action: () => pushOnce('/pomodoro'),
                     };
 
     // Load custom Google Fonts asynchronously
@@ -254,7 +257,7 @@ export default function Profile() {
                             borderRadius={20}
                             fontSize={15}
                             showArrow={false}
-                            onPress={() => router.push('/editProfile')}
+                            onPress={() => pushOnce('/editProfile')}
                             icon={<Feather name="edit-2" size={18} color={colors.text} />}
                         />
 

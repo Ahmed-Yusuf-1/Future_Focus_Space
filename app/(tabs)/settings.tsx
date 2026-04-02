@@ -44,6 +44,7 @@ import {
     getSoundEffectsEnabled,
     setSoundEffectsEnabled as persistSoundEffectsEnabled,
 } from '../../components/notificationSettings';
+import { useNavigationGuard } from '../../components/useNavigationGuard';
 
 /**
  * Main Settings component that renders the settings page.
@@ -55,6 +56,7 @@ export default function Settings() {
     
     // Expo Router hook for programmatic navigation
     const router = useRouter();
+    const runGuardedNavigation = useNavigationGuard();
     
     // ============================================
     // STATE MANAGEMENT FOR SETTINGS TOGGLES
@@ -125,6 +127,10 @@ export default function Settings() {
             // Log any errors during sign out process
             console.error(err);
         }
+    };
+
+    const pushOnce = (route: string) => {
+        runGuardedNavigation(() => router.push(route as any));
     };
 
     // Wait for fonts to load before rendering
@@ -216,7 +222,7 @@ export default function Settings() {
 
                     <TouchableOpacity
                         style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
-                        onPress={() => router.push('/autoStartTimers')}
+                        onPress={() => pushOnce('/autoStartTimers')}
                     >
                         <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
                             <MaterialIcons name="free-breakfast" size={20} color={colors.text} />
@@ -247,7 +253,7 @@ export default function Settings() {
 
                     <TouchableOpacity
                         style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
-                        onPress={() => router.push('/privacySecurity' as any)}
+                        onPress={() => pushOnce('/privacySecurity')}
                     >
                         <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
                             <Feather name="shield" size={20} color={colors.text} />
@@ -261,7 +267,7 @@ export default function Settings() {
 
                     <TouchableOpacity
                         style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
-                        onPress={() => router.push('/helpSupport' as any)}
+                        onPress={() => pushOnce('/helpSupport')}
                     >
                         <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
                             <Feather name="help-circle" size={20} color={colors.text} />
@@ -275,7 +281,7 @@ export default function Settings() {
 
                     <TouchableOpacity
                         style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
-                        onPress={() => router.push('/about' as any)}
+                        onPress={() => pushOnce('/about')}
                     >
                         <View style={[styles.settingIconContainer, { backgroundColor: colors.iconBadge }]}>
                             <Feather name="info" size={20} color={colors.text} />
