@@ -54,6 +54,70 @@ function ThemedStatusBar() {
   return <StatusBar style={isDark ? 'light' : 'dark'} />;
 }
 
+function ThemedAppShell({
+  isAuthScreen,
+  user,
+}: {
+  isAuthScreen: boolean;
+  user: User | null;
+}) {
+  const { colors } = useTheme();
+
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.gradientStart }} edges={['bottom']}>
+        {/* Keep transition surface themed to prevent white flash during route mounts. */}
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            animation: 'slide_from_right',
+            gestureEnabled: true,
+            freezeOnBlur: true,
+            animationDuration: 90,
+            contentStyle: { backgroundColor: colors.gradientStart },
+          }}
+        >
+          {/* Index/Landing page - typically redirects based on auth state */}
+          <Stack.Screen name='index' />
+          {/* Authentication screens */}
+          <Stack.Screen name='signin' />
+          <Stack.Screen name='signup' />
+          <Stack.Screen name='forgot-password' />
+          <Stack.Screen
+            name='onboarding'
+            options={{
+              animation: 'slide_from_right',
+              animationDuration: 180,
+            }}
+          />
+          {/* Main tabbed interface (home, calendar, profile, settings) */}
+          <Stack.Screen
+            name='(tabs)'
+            options={{
+              animation: 'fade_from_bottom',
+              animationDuration: 180,
+            }}
+          />
+          {/* Feature screens accessible from main app */}
+          <Stack.Screen name='activeRecall' />
+          <Stack.Screen name='pomodoro' />
+          <Stack.Screen name='spacedRepetition' />
+          <Stack.Screen name='deepWork' />
+          <Stack.Screen name='editProfile' />
+          <Stack.Screen name='autoStartTimers' />
+          <Stack.Screen name='about' />
+          <Stack.Screen name='helpSupport' />
+          <Stack.Screen name='privacySecurity' />
+        </Stack>
+      </SafeAreaView>
+      {/* Hamburger menu overlay — only on authenticated screens */}
+      {!isAuthScreen && user && <HamburgerMenu />}
+      {/* Status bar with dark text for light backgrounds */}
+      <ThemedStatusBar />
+    </SafeAreaProvider>
+  );
+}
+
 export default function Layout(){
   // Load custom fonts used throughout the app
   // Returns [loaded, error] - loaded is true when fonts are ready
@@ -398,56 +462,7 @@ export default function Layout(){
 
   return (
     <ThemeProvider>
-      <SafeAreaProvider>
-        <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
-          {/* Stack Navigator - manages screen transitions and navigation history */}
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              animation: 'slide_from_right',
-              gestureEnabled: true,
-              freezeOnBlur: true,
-              animationDuration: 90,
-            }}
-          >
-            {/* Index/Landing page - typically redirects based on auth state */}
-            <Stack.Screen name='index' />
-            {/* Authentication screens */}
-            <Stack.Screen name='signin' />
-            <Stack.Screen name='signup' />
-            <Stack.Screen name='forgot-password' />
-            <Stack.Screen
-              name='onboarding'
-              options={{
-                animation: 'slide_from_right',
-                animationDuration: 180,
-              }}
-            />
-            {/* Main tabbed interface (home, calendar, profile, settings) */}
-            <Stack.Screen
-              name='(tabs)'
-              options={{
-                animation: 'fade_from_bottom',
-                animationDuration: 180,
-              }}
-            />
-            {/* Feature screens accessible from main app */}
-            <Stack.Screen name='activeRecall' />
-            <Stack.Screen name='pomodoro' />
-            <Stack.Screen name='spacedRepetition' />
-            <Stack.Screen name='deepWork' />
-            <Stack.Screen name='editProfile' />
-            <Stack.Screen name='autoStartTimers' />
-            <Stack.Screen name='about' />
-            <Stack.Screen name='helpSupport' />
-            <Stack.Screen name='privacySecurity' />
-          </Stack>
-        </SafeAreaView>
-        {/* Hamburger menu overlay — only on authenticated screens */}
-        {!isAuthScreen && user && <HamburgerMenu />}
-        {/* Status bar with dark text for light backgrounds */}
-        <ThemedStatusBar />
-      </SafeAreaProvider>
+      <ThemedAppShell isAuthScreen={isAuthScreen} user={user} />
     </ThemeProvider>
   );
 }
