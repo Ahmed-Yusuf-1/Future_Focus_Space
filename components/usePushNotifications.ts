@@ -12,6 +12,7 @@ import {
   subscribeNotificationsEnabled,
   getSoundEffectsEnabled,
 } from './notificationSettings';
+import { getTechniqueRoute } from './studyTechniqueRoutes';
 
 const INVITE_NOTIFICATION_CHANNEL_ID = 'focus-alerts-invites';
 const LEGACY_EAS_PROJECT_IDS = ['61e1ae1b-2078-4c34-ad5f-6ff41a019a7b'];
@@ -48,6 +49,27 @@ export function usePushNotifications(user: User | null) {
     }
 
     return undefined;
+  };
+
+  const getTechniqueFromNotificationData = (data: unknown): string | undefined => {
+    if (!data || typeof data !== 'object') {
+      return undefined;
+    }
+
+    const technique = (data as Record<string, unknown>).technique;
+    if (typeof technique === 'string' && technique.trim().length > 0) {
+      return technique;
+    }
+
+    return undefined;
+  };
+
+  const isCalendarEventNotification = (data: unknown): boolean => {
+    if (!data || typeof data !== 'object') {
+      return false;
+    }
+
+    return (data as Record<string, unknown>).source === 'calendar-event';
   };
 
   useEffect(() => {
@@ -107,6 +129,19 @@ export function usePushNotifications(user: User | null) {
             pathname: '/pomodoro',
             params: { invite: inviteId }
           }); 
+          return;
+      }
+
+      const technique = getTechniqueFromNotificationData(data);
+      const techniqueRoute = technique ? getTechniqueRoute(technique) : null;
+
+      if (techniqueRoute && pathname !== techniqueRoute) {
+        router.push(techniqueRoute as any);
+        return;
+      }
+
+      if (!techniqueRoute && isCalendarEventNotification(data)) {
+        router.push('/(tabs)/calender' as any);
       }
     });
 
