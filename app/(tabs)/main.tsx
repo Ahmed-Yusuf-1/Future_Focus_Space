@@ -9,6 +9,7 @@ import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../../components/ThemeContext';
 import { OrganicCard, organicTheme } from '../../components/OrganicCard';
+import { useNavigationGuard } from '../../components/useNavigationGuard';
 
 
 /**
@@ -22,6 +23,7 @@ import { OrganicCard, organicTheme } from '../../components/OrganicCard';
 export default function Main() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const runGuardedNavigation = useNavigationGuard();
   const { isDark, colors } = useTheme();
   const [isGrowPrefix, setIsGrowPrefix] = useState(false);
   const animatedFirstLetterOpacity = useRef(new Animated.Value(1)).current;
@@ -136,6 +138,7 @@ export default function Main() {
   const lastSigninTime = currentUser?.metadata?.lastSignInTime;
   const isWelcomeLoading = !!currentUser && !user;
   const currentPrefixLetters = isGrowPrefix ? ['g', 'r'] : ['f', 'l'];
+  const pushOnce = (route: string) => runGuardedNavigation(() => router.push(route as any));
 
   if (!fontsLoaded) {
     return <View style={{ flex: 1, backgroundColor: colors.gradientStart }} />;
@@ -233,7 +236,7 @@ export default function Main() {
             subtitle="Strengthen memory through active retrieval."
             color={colors.green}
             height={120}
-            onPress={() => router.push('/activeRecall')}
+            onPress={() => pushOnce('/activeRecall')}
             textColor={colors.text}
             icon={<MaterialCommunityIcons name="brain" size={25} color={colors.text} />}
           />
@@ -244,7 +247,7 @@ export default function Main() {
             subtitle="Balanced cycles of focus and rest."
             color={colors.beige}
             height={120}
-            onPress={() => router.push('/pomodoro')}
+            onPress={() => pushOnce('/pomodoro')}
             textColor={colors.text}
             icon={<AntDesign name="hourglass" size={20} color={colors.text} />}
           />
