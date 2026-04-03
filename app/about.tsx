@@ -25,6 +25,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../components/ThemeContext';
 import { organicTheme } from '@/components/OrganicCard';
+import { useNavigationGuard } from '../components/useNavigationGuard';
 import {
   useFonts,
   PlayfairDisplay_400Regular,
@@ -62,6 +63,7 @@ const HIGHLIGHTS = [
 export default function About() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const runGuardedNavigation = useNavigationGuard();
   const { colors } = useTheme();
   const [activeHighlightId, setActiveHighlightId] = useState(HIGHLIGHTS[0].id);
 
@@ -80,6 +82,7 @@ export default function About() {
 
   const appName = Constants.expoConfig?.name ?? 'Focus Space';
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
+  const pushOnce = (route: string) => runGuardedNavigation(() => router.push(route as any));
 
   const toggleHighlight = (id: string) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -179,7 +182,7 @@ export default function About() {
           <TouchableOpacity
             style={[styles.supportCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
             activeOpacity={0.85}
-            onPress={() => router.push('/helpSupport')}
+            onPress={() => pushOnce('/helpSupport')}
           >
             <View>
               <Text style={[styles.supportTitle, { color: colors.text }]}>Need help getting started?</Text>

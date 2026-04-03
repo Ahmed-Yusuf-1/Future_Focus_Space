@@ -47,6 +47,7 @@ export function usePomodoro() {
     const [chosenLength, setChosenLength] = useState(25);
     const [points, setPoints] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
+    const [isAppActive, setIsAppActive] = useState(AppState.currentState === 'active');
     const [isRestored, setIsRestored] = useState(false);
     const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const appStateRef = useRef(AppState.currentState);
@@ -54,6 +55,7 @@ export function usePomodoro() {
     const lastTickAtRef = useRef<number | null>(null);
     const completionNotificationIdRef = useRef<string | null>(null);
     const completionTrackedRef = useRef(false);
+    const lastHandledCompletionKeyRef = useRef<string | null>(null);
 
     const addCompletedSessionMinutes = useCallback(async (minutesToAdd: number) => {
         try {
@@ -69,8 +71,12 @@ export function usePomodoro() {
     const playIfSoundEnabled = useCallback(async (player: ReturnType<typeof useAudioPlayer>) => {
         const soundEnabled = await getSoundEffectsEnabled();
         if (!soundEnabled) return;
+        // Seek can fail when the player is not fully ready; still attempt playback.
+        try {
+            player.seekTo(0);
+        } catch {
+        }
         player.play();
-        player.seekTo(0);
     }, []);
 
     const transitionSessionToBreak = useCallback(() => {
@@ -294,6 +300,17 @@ export function usePomodoro() {
             completionTrackedRef.current = false;
         }
 
+        if (timeLeft !== 0 || (status !== 'session' && status !== 'break')) {
+            lastHandledCompletionKeyRef.current = null;
+            return;
+        }
+
+        const completionKey = `${status}:${points}:${chosenLength}`;
+        if (lastHandledCompletionKeyRef.current === completionKey) {
+            return;
+        }
+        lastHandledCompletionKeyRef.current = completionKey;
+
         if (timeLeft === 0) {
             cancelCompletionNotification();
             let cancelled = false;
@@ -334,6 +351,7 @@ export function usePomodoro() {
     }, [
         timeLeft,
         status,
+        points,
         chosenLength,
         cancelCompletionNotification,
         addCompletedSessionMinutes,
@@ -342,7 +360,7 @@ export function usePomodoro() {
     ]);
 
     useEffect(() => {
-        if ((status === 'session' || status === 'break') && !isPaused) {
+        if ((status === 'session' || status === 'break') && !isPaused && isAppActive) {
             if (lastTickAtRef.current === null) {
                 lastTickAtRef.current = Date.now();
             }
@@ -361,7 +379,7 @@ export function usePomodoro() {
             return () => clearInterval(intervalId);
         }
         lastTickAtRef.current = null;
-    }, [status, isPaused]);
+    }, [status, isPaused, isAppActive]);
 
     useEffect(() => {
         if (status === 'setup' || isPaused || timeLeft === null || timeLeft <= 0) {
@@ -373,6 +391,7 @@ export function usePomodoro() {
         const subscription = AppState.addEventListener('change', async nextAppState => {
             const previousState = appStateRef.current;
             appStateRef.current = nextAppState;
+            setIsAppActive(nextAppState === 'active');
 
             if (previousState === 'active' && nextAppState.match(/inactive|background/)) {
                 if ((status === 'session' || status === 'break') && !isPaused && timeLeft !== null && timeLeft > 0) {
@@ -419,6 +438,9 @@ export function usePomodoro() {
         if (lengthOverride !== undefined) {
             setChosenLength(lengthOverride);
         }
+        completionTrackedRef.current = false;
+        lastHandledCompletionKeyRef.current = null;
+        void cancelCompletionNotification();
         setStatus('session');
         setTimeLeft(sessionLength * 60 * 1000);
         setIsPaused(false);
@@ -437,6 +459,9 @@ export function usePomodoro() {
     };
 
     const resetTimer = async () => {
+        completionTrackedRef.current = false;
+        lastHandledCompletionKeyRef.current = null;
+        await cancelCompletionNotification();
         setStatus('setup');
         setTimeLeft(null);
         setPoints(0);

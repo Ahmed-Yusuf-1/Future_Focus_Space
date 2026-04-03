@@ -19,6 +19,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, TextIn
 import { LinearGradient } from 'expo-linear-gradient';
 // Handle safe areas for notches and system UI
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 // Theme constants for shared palette fallback values
 import { organicTheme } from '../../components/OrganicCard';
 // Icon libraries for calendar navigation and session types
@@ -30,9 +31,12 @@ import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../../components/ThemeContext';
 import ReviewHorizonHistogram from '../../components/ReviewHorizonHistogram';
+import { getTechniqueRoute } from '../../components/studyTechniqueRoutes';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
+import { auth } from '../../firebase/firebaseConfig';
+import { getDailyUsageSecondsMap } from '../../components/dailyUsageHeatmap';
 
 type StudyTechnique = 'Active Recall' | 'Pomodoro' | 'Spaced Repetition' | 'Deep Work' | 'Flashcards' | 'Custom';
 
@@ -74,6 +78,7 @@ const isStoredStudyEvent = (value: unknown): value is StudyEvent => {
 export default function Calendar() {
     // Get safe area insets for proper padding on devices with notches
     const insets = useSafeAreaInsets();
+    const router = useRouter();
     const { isDark, colors } = useTheme();
     
     // ============================================
@@ -89,6 +94,8 @@ export default function Calendar() {
     const [events, setEvents] = useState<StudyEvent[]>([]);
     const [isAddEventExpanded, setIsAddEventExpanded] = useState(false);
     const [upcomingClockMs, setUpcomingClockMs] = useState(() => Date.now());
+    const [dailyUsageSeconds, setDailyUsageSeconds] = useState<Record<string, number>>({});
+    const usageUserId = auth.currentUser?.uid ?? null;
 
     const [isDraggingAddEventButton, setIsDraggingAddEventButton] = useState(false);
     const addEventButtonPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
@@ -97,6 +104,8 @@ export default function Calendar() {
     const calendarGridWindow = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
     const dayCellLayouts = useRef<Record<number, { x: number; y: number; width: number; height: number }>>({});
     const hasHydratedEvents = useRef(false);
+    const isTechniqueNavigationLockedRef = useRef(false);
+    const techniqueNavigationLockTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Form state for creating a calendar event on the currently selected date.
     const [eventTitle, setEventTitle] = useState('');
@@ -115,6 +124,22 @@ export default function Calendar() {
         PlayfairDisplay_400Regular_Italic, // Italic variant
         Lato_400Regular,                   // Sans-serif for body
     });
+
+    useEffect(() => {
+        router.prefetch('/activeRecall');
+        router.prefetch('/pomodoro');
+        router.prefetch('/spacedRepetition');
+        router.prefetch('/deepWork');
+    }, [router]);
+
+    useEffect(() => {
+        return () => {
+            if (techniqueNavigationLockTimeoutRef.current) {
+                clearTimeout(techniqueNavigationLockTimeoutRef.current);
+                techniqueNavigationLockTimeoutRef.current = null;
+            }
+        };
+    }, []);
 
     // ============================================
     // CALENDAR CALCULATION FUNCTIONS
@@ -150,11 +175,30 @@ export default function Calendar() {
     const techniqueOptions: StudyTechnique[] = ['Active Recall', 'Pomodoro', 'Spaced Repetition', 'Deep Work', 'Flashcards', 'Custom'];
     const implementedTechniques = new Set<StudyTechnique>(['Active Recall', 'Pomodoro', 'Custom']);
 
+    const usageIntensityPalette = useMemo(
+        () => (
+            isDark
+                ? ['transparent', '#22352A', '#2D5C3D', '#3D8E5A', '#60D686']
+                : ['transparent', '#E8F5E9', '#C8E6C9', '#8BCB93', '#2E7D32']
+        ),
+        [isDark]
+    );
+
     const formatDateKey = (date: Date) => {
         const year = date.getFullYear();
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const day = String(date.getDate()).padStart(2, '0');
         return `${year}-${month}-${day}`;
+    };
+
+    const isPastDateKey = (dateKey: string) => {
+        const [year, month, day] = dateKey.split('-').map(Number);
+        if (!year || !month || !day) {
+            return false;
+        }
+
+        const candidate = new Date(year, month - 1, day);
+        return isPastCalendarDate(candidate);
     };
 
     const formatTimeForField = (date: Date) => {
@@ -213,6 +257,7 @@ export default function Calendar() {
                     eventId: event.id,
                     dateKey: event.dateKey,
                     time: event.time,
+                    technique: event.technique,
                     source: 'calendar-event',
                 },
                 sound: true,
@@ -234,10 +279,33 @@ export default function Calendar() {
         return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
     };
 
+    const getUsageIntensityLevel = (dateKey: string) => {
+        const usageSeconds = dailyUsageSeconds[dateKey] ?? 0;
+        if (usageSeconds <= 0) {
+            return 0;
+        }
+
+        if (usageSeconds < 5 * 60) {
+            return 1;
+        }
+
+        if (usageSeconds < 15 * 60) {
+            return 2;
+        }
+
+        if (usageSeconds < 45 * 60) {
+            return 3;
+        }
+
+        return 4;
+    };
+
+    const getUsageIntensityColor = (dateKey: string) => usageIntensityPalette[getUsageIntensityLevel(dateKey)];
+
     const selectedDateKey = useMemo(() => formatDateKey(selectedDate), [selectedDate]);
 
     const selectedDateEvents = useMemo(() => {
-    const now = upcomingClockMs; // Using the timer that updates every 30 seconds
+    const now = upcomingClockMs; // Using the timer that updates every 15 seconds
 
     return events
         .filter((event) => {
@@ -259,11 +327,10 @@ export default function Calendar() {
 
     const upcomingEvents = useMemo(() => {
         const now = upcomingClockMs;
-        const gracePeriodMs = 60 * 1000;
         return events
             .filter((event) => {
                 const scheduledStart = toEventDateTime(event.dateKey, event.time).getTime();
-                return scheduledStart + gracePeriodMs > now;
+                return scheduledStart > now;
             })
             .sort((a, b) => {
                 if (a.dateKey === b.dateKey) {
@@ -446,10 +513,39 @@ export default function Calendar() {
     useEffect(() => {
         const intervalId = setInterval(() => {
             setUpcomingClockMs(Date.now());
-        }, 30000);
+        }, 15000);
 
         return () => clearInterval(intervalId);
     }, []);
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const loadDailyUsage = async () => {
+            try {
+                const storedUsage = await getDailyUsageSecondsMap(usageUserId);
+                if (isMounted) {
+                    setDailyUsageSeconds(storedUsage);
+                }
+            } catch (error) {
+                console.warn('Failed to load daily usage heatmap data.', error);
+            }
+        };
+
+        void loadDailyUsage();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [usageUserId, upcomingClockMs]);
+
+    useEffect(() => {
+        // Keep the calendar grid clean while the app stays open across day boundaries.
+        setEvents((previous) => {
+            const cleaned = previous.filter((event) => !isPastDateKey(event.dateKey));
+            return cleaned.length === previous.length ? previous : cleaned;
+        });
+    }, [upcomingClockMs]);
 
     useEffect(() => {
         if (Platform.OS !== 'android') {
@@ -556,6 +652,56 @@ export default function Calendar() {
     const confirmIosTime = () => {
         setEventTime(formatTimeForField(pickerTime));
         setShowIosTimePickerModal(false);
+    };
+
+    const navigateToEventTechnique = (technique: string) => {
+        if (isTechniqueNavigationLockedRef.current) {
+            return;
+        }
+
+        const route = getTechniqueRoute(technique);
+        if (!route) {
+            Alert.alert('Technique unavailable', 'This technique does not have a dedicated screen yet.');
+            return;
+        }
+
+        // Lock repeated taps briefly so we only push one technique screen.
+        isTechniqueNavigationLockedRef.current = true;
+        if (techniqueNavigationLockTimeoutRef.current) {
+            clearTimeout(techniqueNavigationLockTimeoutRef.current);
+        }
+        techniqueNavigationLockTimeoutRef.current = setTimeout(() => {
+            isTechniqueNavigationLockedRef.current = false;
+            techniqueNavigationLockTimeoutRef.current = null;
+        }, 500);
+
+        router.push(route as any);
+    };
+
+    const deleteEventById = (event: StudyEvent) => {
+        setEvents((previous) => previous.filter((item) => item.id !== event.id));
+
+        if (event.reminderNotificationId) {
+            void Notifications.cancelScheduledNotificationAsync(event.reminderNotificationId)
+                .catch((error) => {
+                    console.warn('Failed to cancel calendar event reminder.', error);
+                });
+        }
+    };
+
+    const confirmDeleteEvent = (event: StudyEvent) => {
+        Alert.alert(
+            'Delete event?',
+            `Remove "${event.title}" from your calendar?`,
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Delete',
+                    style: 'destructive',
+                    onPress: () => deleteEventById(event),
+                },
+            ]
+        );
     };
 
     const handleAddEvent = (targetDate?: Date) => {
@@ -699,6 +845,13 @@ export default function Calendar() {
         for (let day = 1; day <= daysInMonth; day++) {
             const today = isToday(day);
             const selected = isSelected(day);
+            const dayDate = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+            const dayDateKey = formatDateKey(dayDate);
+            const usageLevel = getUsageIntensityLevel(dayDateKey);
+            const usageColor = getUsageIntensityColor(dayDateKey);
+            const hasUsageIntensity = usageLevel > 0;
+            const needsHighContrastText = usageLevel >= 3;
+            const showDefaultTodayHighlight = today && !hasUsageIntensity;
             
             days.push(
                 <TouchableOpacity
@@ -711,13 +864,17 @@ export default function Calendar() {
                     {/* Day number with conditional styling for today/selected */}
                     <View style={[
                         styles.dayNumber,
-                        today && [styles.todayHighlight, { backgroundColor: colors.green, borderColor: colors.charcoal }],
-                        selected && [styles.selectedDay, { backgroundColor: colors.charcoal }]
+                        hasUsageIntensity && { backgroundColor: usageColor },
+                        showDefaultTodayHighlight && [styles.todayHighlight, { backgroundColor: colors.green, borderColor: colors.charcoal }],
+                        selected && !today && [styles.selectedDay, { backgroundColor: colors.charcoal }],
+                        selected && today && [styles.selectedTodayRing, { borderColor: colors.charcoal }],
                     ]}>
                         <Text style={[
                             styles.dayText,
                             { color: colors.text },
-                            (today || selected) && [styles.highlightedText, { color: isDark ? '#1A1D21' : organicTheme.bone }]
+                            showDefaultTodayHighlight && [styles.highlightedText, { color: isDark ? '#1A1D21' : organicTheme.bone }],
+                            selected && !today && [styles.highlightedText, { color: isDark ? '#1A1D21' : organicTheme.bone }],
+                            hasUsageIntensity && needsHighContrastText && { color: isDark ? '#102218' : organicTheme.bone },
                         ]}>
                             {day}
                         </Text>
@@ -732,6 +889,9 @@ export default function Calendar() {
         
         return days;
     };
+
+    const todayUsageLevel = getUsageIntensityLevel(formatDateKey(new Date()));
+    const todayUsageColor = todayUsageLevel > 0 ? usageIntensityPalette[todayUsageLevel] : colors.green;
 
     if (!fontsLoaded) {
         return <View style={{ flex: 1, backgroundColor: colors.gradientStart }} />;
@@ -804,8 +964,17 @@ export default function Calendar() {
                         <Text style={[styles.legendText, { color: colors.text }]}>Study Session</Text>
                     </View>
                     <View style={styles.legendItem}>
-                        <View style={[styles.legendDot, { backgroundColor: colors.green, borderWidth: 2, borderColor: colors.charcoal }]} />
-                        <Text style={[styles.legendText, { color: colors.text }]}>Today</Text>
+                        <View style={[styles.legendDot, { backgroundColor: todayUsageColor }]} />
+                        <Text style={[styles.legendText, { color: colors.text }]}>Today usage</Text>
+                    </View>
+                    <View style={styles.usageScaleLegend}>
+                        {[1, 2, 3, 4].map((level) => (
+                            <View
+                                key={`usage-scale-${level}`}
+                                style={[styles.usageScaleDot, { backgroundColor: usageIntensityPalette[level] }]}
+                            />
+                        ))}
+                        <Text style={[styles.legendText, { color: colors.text }]}>Low to high</Text>
                     </View>
                 </View>
 
@@ -1045,8 +1214,10 @@ export default function Calendar() {
                     </Text>
 
                     {selectedDateEvents.map((session) => (
-                        <View
+                        <TouchableOpacity
                             key={session.id}
+                            activeOpacity={0.9}
+                            onPress={() => navigateToEventTechnique(session.technique)}
                             style={[
                                 styles.sessionCard,
                                 {
@@ -1073,13 +1244,30 @@ export default function Calendar() {
                                     <Text style={[styles.sessionNotes, { color: colors.text }]}>{session.notes}</Text>
                                 ) : null}
                             </View>
-                            <MaterialIcons
-                                name="chevron-right"
-                                size={24}
-                                color={colors.text}
-                                style={{ opacity: 0.4 }}
-                            />
-                        </View>
+                            <View style={styles.sessionActionColumn}>
+                                <MaterialIcons
+                                    name="chevron-right"
+                                    size={24}
+                                    color={colors.text}
+                                    style={{ opacity: 0.4 }}
+                                />
+                                <TouchableOpacity
+                                    onPress={(pressEvent) => {
+                                        pressEvent.stopPropagation();
+                                        confirmDeleteEvent(session);
+                                    }}
+                                    style={[
+                                        styles.deleteEventButton,
+                                        {
+                                            backgroundColor: colors.iconBadge,
+                                            borderColor: colors.cardBorder,
+                                        },
+                                    ]}
+                                >
+                                    <MaterialIcons name="delete-outline" size={16} color={colors.text} style={{ opacity: 0.9 }} />
+                                </TouchableOpacity>
+                            </View>
+                        </TouchableOpacity>
                     ))}
 
                     {selectedDateEvents.length === 0 && (
@@ -1107,6 +1295,20 @@ export default function Calendar() {
                                 {event.techniqueSummary ? (
                                     <Text style={[styles.sessionConfig, { color: colors.text }]}>{event.techniqueSummary}</Text>
                                 ) : null}
+                            </View>
+                            <View style={styles.sessionActionColumn}>
+                                <TouchableOpacity
+                                    onPress={() => confirmDeleteEvent(event)}
+                                    style={[
+                                        styles.deleteEventButton,
+                                        {
+                                            backgroundColor: colors.iconBadge,
+                                            borderColor: colors.cardBorder,
+                                        },
+                                    ]}
+                                >
+                                    <MaterialIcons name="delete-outline" size={16} color={colors.text} style={{ opacity: 0.9 }} />
+                                </TouchableOpacity>
                             </View>
                         </View>
                     ))}
@@ -1274,6 +1476,10 @@ const styles = StyleSheet.create({
     selectedDay: {
         backgroundColor: organicTheme.charcoal,
     },
+    selectedTodayRing: {
+        borderWidth: 2,
+        backgroundColor: 'transparent',
+    },
     highlightedText: {
         color: organicTheme.bone,
         fontWeight: 'bold',
@@ -1304,10 +1510,20 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 8,
     },
+    usageScaleLegend: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
     legendDot: {
         width: 12,
         height: 12,
         borderRadius: 6,
+    },
+    usageScaleDot: {
+        width: 10,
+        height: 10,
+        borderRadius: 5,
     },
     // Legend item description text
     legendText: {
@@ -1530,6 +1746,21 @@ const styles = StyleSheet.create({
     },
     sessionDetails: {
         flex: 1,
+    },
+    sessionActionColumn: {
+        alignSelf: 'stretch',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginLeft: 8,
+        paddingVertical: 2,
+    },
+    deleteEventButton: {
+        width: 30,
+        height: 30,
+        borderRadius: 15,
+        borderWidth: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     sessionTitle: {
         fontSize: 16,

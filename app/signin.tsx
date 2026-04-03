@@ -13,6 +13,7 @@ import { GoogleAuthButton } from '@/components/GoogleAuthButton';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 import { useIsFocused } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useNavigationGuard } from '../components/useNavigationGuard';
 
 const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 
@@ -38,6 +39,7 @@ export default function Signin() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const runGuardedNavigation = useNavigationGuard();
   const { isDark, colors } = useTheme();
   const isFocused = useIsFocused();
 
@@ -101,11 +103,11 @@ export default function Signin() {
   };
 
   const handlesignup = () => {
-    router.push('/signup');
+    runGuardedNavigation(() => router.push('/signup'));
   };
 
   const handleForgotPasswordNavigation = () => {
-    router.push('/forgot-password');
+    runGuardedNavigation(() => router.push('/forgot-password'));
   };
 
   // Runs local validation before attempting Firebase email/password auth.
