@@ -47,6 +47,7 @@ export function usePomodoro() {
     const [chosenLength, setChosenLength] = useState(25);
     const [points, setPoints] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
+    const [isAppActive, setIsAppActive] = useState(AppState.currentState === 'active');
     const [isRestored, setIsRestored] = useState(false);
     const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const appStateRef = useRef(AppState.currentState);
@@ -359,7 +360,7 @@ export function usePomodoro() {
     ]);
 
     useEffect(() => {
-        if ((status === 'session' || status === 'break') && !isPaused) {
+        if ((status === 'session' || status === 'break') && !isPaused && isAppActive) {
             if (lastTickAtRef.current === null) {
                 lastTickAtRef.current = Date.now();
             }
@@ -378,7 +379,7 @@ export function usePomodoro() {
             return () => clearInterval(intervalId);
         }
         lastTickAtRef.current = null;
-    }, [status, isPaused]);
+    }, [status, isPaused, isAppActive]);
 
     useEffect(() => {
         if (status === 'setup' || isPaused || timeLeft === null || timeLeft <= 0) {
@@ -390,6 +391,7 @@ export function usePomodoro() {
         const subscription = AppState.addEventListener('change', async nextAppState => {
             const previousState = appStateRef.current;
             appStateRef.current = nextAppState;
+            setIsAppActive(nextAppState === 'active');
 
             if (previousState === 'active' && nextAppState.match(/inactive|background/)) {
                 if ((status === 'session' || status === 'break') && !isPaused && timeLeft !== null && timeLeft > 0) {
