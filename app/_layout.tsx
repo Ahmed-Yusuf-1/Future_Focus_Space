@@ -36,6 +36,7 @@ import HamburgerMenu from '@/components/HamburgerMenu';
 // Dark mode theme provider
 import { ThemeProvider, useTheme } from '@/components/ThemeContext';
 import { recordDailyLaunch } from '@/components/launchStreak';
+import { useDailyUsageTracker } from '@/components/dailyUsageHeatmap';
 import {
   PlayfairDisplay_400Regular,
   PlayfairDisplay_400Regular_Italic,
@@ -196,6 +197,7 @@ export default function Layout(){
   // Initialize push notifications for the current user
   // This hook handles token registration and notification listeners
   usePushNotifications(user);
+  useDailyUsageTracker(user?.uid);
   useInactivityReengagement(user, segments.join('/'));
 
   /**
