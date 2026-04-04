@@ -217,6 +217,102 @@ export const evaluateScoreProxy = onCall(callableOptions, async (request) => {
 });
 
 /**
+ * Creates a Pomodoro invitation with server-side recipient resolution.
+ *
+ * Request data:
+ * - receiverEmail: required recipient email
+ * - senderName: optional display name to show in notifications
+ */
+export const createPomodoroInvite = onCall(callableOptions, async (request) => {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "User must be signed in.");
+  }
+
+  await enforceRateLimit(request, {
+    endpoint: "createPomodoroInvite",
+    maxRequests: 30,
+    windowSeconds: 60,
+  });
+
+  const rawReceiverEmail = String(request.data?.receiverEmail || "").trim();
+  const receiverEmail = rawReceiverEmail.toLowerCase();
+  const senderEmail = String(request.auth.token.email || "").trim();
+
+  if (!receiverEmail) {
+    throw new HttpsError("invalid-argument", "Receiver email is required.");
+  }
+
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailPattern.test(receiverEmail)) {
+    throw new HttpsError("invalid-argument", "Receiver email is invalid.");
+  }
+
+  if (!senderEmail) {
+    throw new HttpsError("failed-precondition", "Authenticated user email is missing.");
+  }
+
+  if (senderEmail.toLowerCase() === receiverEmail) {
+    throw new HttpsError("invalid-argument", "You cannot invite yourself.");
+  }
+
+  const rawSenderName = String(request.data?.senderName || "A Friend").slice(0, 50);
+  const senderName = rawSenderName.replace(/[\n\r\t]/g, " ").trim() || "A Friend";
+
+  const usersRef = db.collection("users");
+  const userSnapshots = await Promise.all([
+    usersRef.where("emailLower", "==", receiverEmail).get(),
+    usersRef.where("email", "==", receiverEmail).get(),
+    rawReceiverEmail !== receiverEmail
+      ? usersRef.where("email", "==", rawReceiverEmail).get()
+      : Promise.resolve(null),
+  ]);
+
+  const matchedUsers = new Map<string, FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>>();
+  for (const querySnapshot of userSnapshots) {
+    if (!querySnapshot) continue;
+    for (const userDoc of querySnapshot.docs) {
+      matchedUsers.set(userDoc.id, userDoc);
+    }
+  }
+
+  if (matchedUsers.size === 0) {
+    throw new HttpsError("not-found", "No account found for this email.");
+  }
+
+  if (matchedUsers.size > 1) {
+    logger.warn("Multiple user docs matched invite receiver email", {
+      receiverEmail,
+      matchCount: matchedUsers.size,
+    });
+  }
+
+  const receiverUser = matchedUsers.values().next().value;
+  if (!receiverUser) {
+    throw new HttpsError("internal", "Failed to resolve invite recipient.");
+  }
+
+  const invitationRef = await db.collection("invitations").add({
+    senderEmail,
+    senderUid: request.auth.uid,
+    senderName,
+    receiverEmail,
+    receiverUid: receiverUser.id,
+    status: "pending",
+    createdAt: Date.now(),
+  });
+
+  logger.log("Pomodoro invitation created", {
+    inviteId: invitationRef.id,
+    senderUid: request.auth.uid,
+    receiverUid: receiverUser.id,
+  });
+
+  return {
+    inviteId: invitationRef.id,
+  };
+});
+
+/**
  * Firestore trigger that sends an Expo push notification when a new invitation is created.
  *
  * Trigger: invitations/{inviteId} document create
@@ -229,44 +325,71 @@ export const sendInviteNotification = onDocumentCreated("invitations/{inviteId}"
     }
     
     const inviteData = snapshot.data();
+  const recipientUid = String(inviteData.receiverUid || '').trim();
   const rawRecipientEmail = String(inviteData.receiverEmail || '').trim();
   const recipientEmail = rawRecipientEmail.toLowerCase();
     // Sanitize display name to prevent spoofing in notification body
     const rawSenderName = String(inviteData.senderName || inviteData.senderEmail || 'Someone').slice(0, 50);
     const senderName = rawSenderName.replace(/[\n\r\t]/g, ' ');
 
-    if (!recipientEmail) {
-        logger.error("No receiver email found in invite");
+    if (!recipientUid && !recipientEmail) {
+        logger.error("No receiver identity found in invite", { inviteId: event.params.inviteId });
         return;
     }
 
-    // 2. Find recipient user documents via normalized + fallback email lookups.
+    // 2. Find recipient user documents. Prefer receiverUid, fallback to email lookups for legacy docs.
     const usersRef = db.collection('users');
-    const userSnapshots = await Promise.all([
-      usersRef.where('emailLower', '==', recipientEmail).get(),
-      usersRef.where('email', '==', recipientEmail).get(),
-      rawRecipientEmail !== recipientEmail
-        ? usersRef.where('email', '==', rawRecipientEmail).get()
-        : Promise.resolve(null),
-    ]);
+    const matchedUsers = new Map<string, FirebaseFirestore.DocumentSnapshot<FirebaseFirestore.DocumentData>>();
 
-    const matchedUsers = new Map<string, FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>>();
-    for (const querySnapshot of userSnapshots) {
-      if (!querySnapshot) continue;
-      for (const userDoc of querySnapshot.docs) {
-        matchedUsers.set(userDoc.id, userDoc);
+    if (recipientUid) {
+      const userSnapshot = await usersRef.doc(recipientUid).get();
+      if (userSnapshot.exists) {
+        matchedUsers.set(userSnapshot.id, userSnapshot);
+      } else {
+        logger.warn("receiverUid did not resolve to a user doc", {
+          inviteId: event.params.inviteId,
+          recipientUid,
+        });
+      }
+    }
+
+    if (matchedUsers.size === 0 && recipientEmail) {
+      const userSnapshots = await Promise.all([
+        usersRef.where('emailLower', '==', recipientEmail).get(),
+        usersRef.where('email', '==', recipientEmail).get(),
+        rawRecipientEmail !== recipientEmail
+          ? usersRef.where('email', '==', rawRecipientEmail).get()
+          : Promise.resolve(null),
+      ]);
+
+      for (const querySnapshot of userSnapshots) {
+        if (!querySnapshot) continue;
+        for (const userDoc of querySnapshot.docs) {
+          matchedUsers.set(userDoc.id, userDoc);
+        }
       }
     }
 
     if (matchedUsers.size === 0) {
-        logger.log(`No user found with email: ${recipientEmail}`);
+        logger.log("No user found for invite recipient", {
+          inviteId: event.params.inviteId,
+          recipientUid,
+          recipientEmail,
+        });
         return;
     }
+
+    const resolvedRecipientUid = recipientUid || Array.from(matchedUsers.keys())[0] || '';
 
     // 3. Gather all unique, valid Expo tokens for matched users.
     const tokenToUserIds = new Map<string, string[]>();
     for (const [userId, userDoc] of matchedUsers.entries()) {
-      const pushTokenRaw = userDoc.data().pushToken;
+      if (!userDoc.exists) {
+        continue;
+      }
+
+      const userData = userDoc.data();
+      const pushTokenRaw = userData?.pushToken;
       const pushToken = typeof pushTokenRaw === 'string' ? pushTokenRaw.trim() : '';
 
       if (!pushToken) {
@@ -286,6 +409,7 @@ export const sendInviteNotification = onDocumentCreated("invitations/{inviteId}"
     const pushTokens = Array.from(tokenToUserIds.keys());
     if (pushTokens.length === 0) {
         logger.error("No valid Expo push token found for invite recipient", {
+          recipientUid: resolvedRecipientUid,
           recipientEmail,
           matchedUserCount: matchedUsers.size,
           inviteId: event.params.inviteId,
@@ -310,6 +434,13 @@ export const sendInviteNotification = onDocumentCreated("invitations/{inviteId}"
       });
     };
 
+    const notificationData: Record<string, string> = {
+      inviteId: event.params.inviteId,
+    };
+    if (resolvedRecipientUid) {
+      notificationData.recipientUid = resolvedRecipientUid;
+    }
+
     // 4. Send the Message! 📨
     const messages: ExpoPushMessage[] = pushTokens.map((pushToken) => ({
         to: pushToken,
@@ -318,7 +449,7 @@ export const sendInviteNotification = onDocumentCreated("invitations/{inviteId}"
         priority: 'high',
         title: 'New Invitation! 📬',
         body: `${senderName} wants to focus with you!`,
-        data: { inviteId: event.params.inviteId }, // We can use this later to open the specific invite
+        data: notificationData,
     }));
 
     try {
@@ -326,6 +457,7 @@ export const sendInviteNotification = onDocumentCreated("invitations/{inviteId}"
         logger.log("Expo push ticket response", {
           tickets,
           inviteId: event.params.inviteId,
+          recipientUid: resolvedRecipientUid,
           recipientEmail,
           tokenCount: pushTokens.length,
         });
