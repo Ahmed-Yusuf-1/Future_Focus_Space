@@ -103,6 +103,7 @@ function ThemedAppShell({
           <Stack.Screen name='activeRecall' />
           <Stack.Screen name='pomodoro' />
           <Stack.Screen name='spacedRepetition' />
+          <Stack.Screen name='spacedRepetitionBlock' />
           <Stack.Screen name='deepWork' />
           <Stack.Screen name='editProfile' />
           <Stack.Screen name='autoStartTimers' />
