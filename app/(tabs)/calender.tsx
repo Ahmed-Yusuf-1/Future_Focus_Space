@@ -865,7 +865,7 @@ export default function Calendar() {
                     <View style={[
                         styles.dayNumber,
                         hasUsageIntensity && { backgroundColor: usageColor },
-                        showDefaultTodayHighlight && [styles.todayHighlight, { backgroundColor: colors.green, borderColor: colors.charcoal }],
+                        showDefaultTodayHighlight && [styles.todayHighlight, { backgroundColor: colors.charcoal, borderColor: colors.charcoal }],
                         selected && !today && [styles.selectedDay, { backgroundColor: colors.charcoal }],
                         selected && today && [styles.selectedTodayRing, { borderColor: colors.charcoal }],
                     ]}>
@@ -874,6 +874,7 @@ export default function Calendar() {
                             { color: colors.text },
                             showDefaultTodayHighlight && [styles.highlightedText, { color: isDark ? '#1A1D21' : organicTheme.bone }],
                             selected && !today && [styles.highlightedText, { color: isDark ? '#1A1D21' : organicTheme.bone }],
+                            selected && today && [styles.highlightedText, { color: isDark ? '#1A1D21' : organicTheme.bone }],
                             hasUsageIntensity && needsHighContrastText && { color: isDark ? '#102218' : organicTheme.bone },
                         ]}>
                             {day}
@@ -1478,7 +1479,6 @@ const styles = StyleSheet.create({
     },
     selectedTodayRing: {
         borderWidth: 2,
-        backgroundColor: 'transparent',
     },
     highlightedText: {
         color: organicTheme.bone,
