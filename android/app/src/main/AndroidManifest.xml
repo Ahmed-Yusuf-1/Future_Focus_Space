@@ -27,7 +27,7 @@
         <category android:name="android.intent.category.DEFAULT"/>
         <category android:name="android.intent.category.BROWSABLE"/>
         <data android:scheme="com.ahmed.focusSpace"/>
-        <data android:scheme="exp+focusspace"/>
+        <data android:scheme="exp+focus-space"/>
       </intent-filter>
     </activity>
   </application>

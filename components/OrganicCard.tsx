@@ -73,7 +73,7 @@ export const OrganicCard = ({
 }: OrganicCardProps) => {
   const { colors: themeColors } = useTheme();
   const resolvedTextColor = textColor ?? themeColors.text;
-  const resolvedRadius = borderRadius ?? 40;
+  const resolvedRadius = borderRadius ?? 30;
   const shadowColor = darkenColor(color, 0.15);
 
   return (

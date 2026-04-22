@@ -8,7 +8,7 @@ import { Ionicons, AntDesign } from '@expo/vector-icons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { auth } from '@/firebase/firebaseConfig';
-import {addDoc, getDoc, query, collection, where, onSnapshot, updateDoc, doc} from 'firebase/firestore';
+import {getDoc, query, collection, where, onSnapshot, updateDoc, doc, QuerySnapshot, DocumentData} from 'firebase/firestore';
 import { db } from '@/firebase/firebaseConfig';
 import { emailregex } from '@/components/regex';
 import { useEffect, useState, useRef, memo } from 'react';
@@ -26,12 +26,14 @@ import { getAutoStartBreakEnabled, getAutoStartSessionEnabled } from '@/componen
 import { useIsFocused } from '@react-navigation/native';
 
 interface Invitation {
-  senderEmail: string;  
-  receiverEmail: string; 
-    senderName?: string;
-    receiverName?: string;
-    status: 'pending' | 'accepted' | 'rejected' | 'started' | 'paused' | 'left' | 'finished';
-  createdAt: number;  
+        senderEmail: string;
+        receiverEmail: string;
+        senderUid?: string;
+        receiverUid?: string;
+        senderName?: string;
+        receiverName?: string;
+        status: 'pending' | 'accepted' | 'rejected' | 'started' | 'paused' | 'left' | 'finished';
+        createdAt: number;
 };
 
 // Maps low-level Firestore/network errors to user-friendly offline messaging.
@@ -767,6 +769,11 @@ Rules:
         setError('');
         setNetworkError('');
 
+        if (!email || !user?.uid) {
+            setError('You must be signed in to send an invite.');
+            return;
+        }
+
         const trimmedReceiver = receiver.toLowerCase().trim();
 
         if (trimmedReceiver === email?.toLowerCase()) {
@@ -777,13 +784,19 @@ Rules:
         setIsNetworkActionLoading(true);
         try{
             if(emailregex.test(trimmedReceiver)){
-                const docRef = await addDoc(collection(db, 'invitations'), {
-                senderEmail: email,
-                senderName: (user?.displayName)?.split(" ")[0] || "A Friend",
-                receiverEmail: trimmedReceiver,
-                status: 'pending',
-                createdAt: Date.now(),
-            });
+                const functions = getFunctions();
+                const createPomodoroInvite = httpsCallable(functions, 'createPomodoroInvite');
+                const result = await createPomodoroInvite({
+                    receiverEmail: trimmedReceiver,
+                    senderName: (user?.displayName)?.split(" ")[0] || "A Friend",
+                });
+
+                const inviteId = String((result.data as { inviteId?: string } | null)?.inviteId || '').trim();
+
+                if (!inviteId) {
+                    throw new Error('Invite creation failed: missing invite id.');
+                }
+
             if (email) {
                 const nextRecentInviteEmails = [
                     trimmedReceiver,
@@ -797,47 +810,98 @@ Rules:
             }
             setOpen(false)
             setReceiver('')
-            setPendingInviteId(docRef.id);
+            setPendingInviteId(inviteId);
             // Save session info immediately so it can be restored if user navigates away
-            await AsyncStorage.setItem('activeSessionId', docRef.id);
+            await AsyncStorage.setItem('activeSessionId', inviteId);
             await AsyncStorage.setItem('userRole', 'host');
             } else
                 setError("Invalid Email")
         } catch (err) {
-            setError(getFriendlyNetworkError(err, 'Failed to send invite. Please try again.'))
+            const code = String((err as { code?: string })?.code || '').toLowerCase();
+            if (code.includes('not-found')) {
+                setError('No account found for this email.');
+            } else {
+                setError(getFriendlyNetworkError(err, 'Failed to send invite. Please try again.'));
+            }
         } finally {
             setIsNetworkActionLoading(false);
         }
     };
 
     useEffect(() => {
-        if (!normalizedUserEmail) return; 
+        if (!normalizedUserEmail && !user?.uid) return; 
 
-        const q = query(
-            collection(db, 'invitations'),
-            where("receiverEmail", "==", normalizedUserEmail),
-            where("status", "==", "pending")
-        );
+        let uidInvites: Array<Invitation & { id: string }> = [];
+        let emailInvites: Array<Invitation & { id: string }> = [];
 
-        const unsubscribe = onSnapshot(
-            q,
-            (querySnapshot) => {
-                const invites: Array<Invitation & { id: string }> = [];
-                querySnapshot.forEach((doc) => {
-                    invites.push({
-                        id: doc.id,
-                        ...(doc.data() as Invitation)
-                    });
+        const parseSnapshot = (querySnapshot: QuerySnapshot<DocumentData>) => {
+            const invites: Array<Invitation & { id: string }> = [];
+            querySnapshot.forEach((inviteDoc) => {
+                invites.push({
+                    id: inviteDoc.id,
+                    ...(inviteDoc.data() as Invitation),
                 });
-                setInvitations(invites);
-            },
-            (snapshotError) => {
-                setNetworkError(getFriendlyNetworkError(snapshotError, 'Unable to refresh invites right now.'));
-            }
-        );
+            });
 
-        return () => unsubscribe();
-    }, [normalizedUserEmail]);
+            return invites;
+        };
+
+        const mergeAndSetInvites = () => {
+            const inviteById = new Map<string, Invitation & { id: string }>();
+            [...uidInvites, ...emailInvites].forEach((invite) => {
+                inviteById.set(invite.id, invite);
+            });
+            setInvitations(Array.from(inviteById.values()));
+        };
+
+        const unsubscribers: Array<() => void> = [];
+
+        if (user?.uid) {
+            const byUidQuery = query(
+                collection(db, 'invitations'),
+                where("receiverUid", "==", user.uid),
+                where("status", "==", "pending")
+            );
+
+            const unsubscribeByUid = onSnapshot(
+                byUidQuery,
+                (querySnapshot) => {
+                    uidInvites = parseSnapshot(querySnapshot);
+                    mergeAndSetInvites();
+                },
+                (snapshotError) => {
+                    setNetworkError(getFriendlyNetworkError(snapshotError, 'Unable to refresh invites right now.'));
+                }
+            );
+
+            unsubscribers.push(unsubscribeByUid);
+        }
+
+        if (normalizedUserEmail) {
+            const byEmailQuery = query(
+                collection(db, 'invitations'),
+                where("receiverEmail", "==", normalizedUserEmail),
+                where("status", "==", "pending")
+            );
+
+            const unsubscribeByEmail = onSnapshot(
+                byEmailQuery,
+                (querySnapshot) => {
+                    emailInvites = parseSnapshot(querySnapshot);
+                    mergeAndSetInvites();
+                },
+                (snapshotError) => {
+                    setNetworkError(getFriendlyNetworkError(snapshotError, 'Unable to refresh invites right now.'));
+                }
+            );
+
+            unsubscribers.push(unsubscribeByEmail);
+        }
+
+        return () => {
+            unsubscribers.forEach((unsubscribe) => unsubscribe());
+        };
+    }, [normalizedUserEmail, user?.uid]);
 
     useEffect(() => {
         const fetchInvite = async () => {
@@ -848,8 +912,13 @@ Rules:
             // Call our helper function
             const data = await getInvitationDetails(currentInviteId as string);
             const inviteReceiverEmail = data?.receiverEmail?.toLowerCase?.() ?? '';
+            const inviteReceiverUid = typeof data?.receiverUid === 'string' ? data.receiverUid : '';
+            const currentUserUid = user?.uid ?? '';
+            const inviteIsForCurrentUser =
+                (Boolean(currentUserUid) && inviteReceiverUid === currentUserUid) ||
+                inviteReceiverEmail === normalizedUserEmail;
 
-            if (inviteReceiverEmail === normalizedUserEmail) {
+            if (inviteIsForCurrentUser) {
                 sethostName(data?.senderName || null);
 
                 // Only show invitation popup if status is 'pending' and this screen is focused.
@@ -858,11 +927,13 @@ Rules:
                 } else {
                     setInvitationData(null);
                 }
+            } else {
+                setInvitationData(null);
             }
         };
 
         fetchInvite();
-    }, [currentInviteId, normalizedUserEmail, isFocused]);
+    }, [currentInviteId, normalizedUserEmail, isFocused, user?.uid]);
 
   const acceptInvitation  = async () => {
     if (!currentInviteId) return;

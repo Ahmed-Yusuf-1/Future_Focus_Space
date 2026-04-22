@@ -51,6 +51,19 @@ export function usePushNotifications(user: User | null) {
     return undefined;
   };
 
+  const getRecipientUidFromNotificationData = (data: unknown): string | undefined => {
+    if (!data || typeof data !== 'object') {
+      return undefined;
+    }
+
+    const recipientUid = (data as Record<string, unknown>).recipientUid;
+    if (typeof recipientUid === 'string' && recipientUid.trim().length > 0) {
+      return recipientUid;
+    }
+
+    return undefined;
+  };
+
   const getTechniqueFromNotificationData = (data: unknown): string | undefined => {
     if (!data || typeof data !== 'object') {
       return undefined;
@@ -96,6 +109,10 @@ export function usePushNotifications(user: User | null) {
       if (!notificationsEnabledRef.current) return;
 
       const data = notification.request.content.data;
+      const recipientUid = getRecipientUidFromNotificationData(data);
+      if (recipientUid && user?.uid && recipientUid !== user.uid) {
+        return;
+      }
       const inviteId = getInviteIdFromNotificationData(data);
 
       // Keep invite route param in sync when already on Pomodoro so the modal can open in-place.
@@ -116,6 +133,10 @@ export function usePushNotifications(user: User | null) {
       lastHandledResponseId.current = notificationId;
 
       const data = response.notification.request.content.data;
+      const recipientUid = getRecipientUidFromNotificationData(data);
+      if (recipientUid && user?.uid && recipientUid !== user.uid) {
+        return;
+      }
       const inviteId = getInviteIdFromNotificationData(data);
 
       if (inviteId) {
@@ -149,7 +170,7 @@ export function usePushNotifications(user: User | null) {
       receivedListener.remove();
       responseListener.remove();
     };
-  }, [pathname]); 
+  }, [pathname, user?.uid]); 
 
   // Registration Effect (Kept separate as per previous fix)
   useEffect(() => {
