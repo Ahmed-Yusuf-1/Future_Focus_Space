@@ -254,7 +254,7 @@ export default function Main() {
 
           {/* Card 3: Spaced Repetition (Soft Blue) */}
           <OrganicCard 
-            title="Spaced Repetition (In Progress)"
+            title="Spaced Repetition"
             subtitle="The science of long-term retention.."
             color={colors.blue}
             height={120}
