@@ -1,14 +1,50 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { calculateNextReviewState, Rating } from './fsrsService';
 
 const SPACED_REPETITION_STORAGE_KEY = '@focus_space_spaced_repetition_blocks_v1';
 
-export type CardReviewLevel = 'easy' | 'good' | 'hard' | 'difficult';
+/**
+ * FSRS (Free Spaced Repetition Scheduler) v6 Card States
+ */
+export enum CardState {
+  New = 0,
+  Learning = 1,
+  Review = 2,
+  Relearning = 3,
+}
 
+/**
+ * Enhanced Spaced Repetition Card Schema for FSRS v6
+ * Using High-Resolution Unix Epoch Milliseconds (number) for timestamps.
+ */
 export type SpacedRepetitionCard = {
   id: string;
   question: string;
   answer: string;
-  reviewLevel?: CardReviewLevel;
+  
+  // --- FSRS v6 Specific Properties ---
+  /** Unix Epoch Milliseconds of when the card is next due for review */
+  due: number;
+  /** Stability: Memory strength (days until recall probability drops to 90%) */
+  stability: number;
+  /** Difficulty: Inherent cognitive friction (1-10) */
+  difficulty: number;
+  /** Days since the last review */
+  elapsed_days: number;
+  /** The interval until the next review scheduled by the algorithm */
+  scheduled_days: number;
+  /** Total number of successful reviews */
+  reps: number;
+  /** Total number of times the card was forgotten (lapses) */
+  lapses: number;
+  /** Current state of the card (New, Learning, Review, Relearning) */
+  state: CardState;
+  /** Current step in the learning/relearning process */
+  learning_steps: number;
+  /** Unix Epoch Milliseconds of the exact millisecond the last review occurred */
+  last_review?: number;
+  /** The last rating given to this card (1: Again, 2: Hard, 3: Good, 4: Easy) */
+  last_rating?: Rating;
 };
 
 export type SpacedRepetitionBlock = {
@@ -20,165 +56,156 @@ export type SpacedRepetitionBlock = {
 export const createSpacedRepetitionId = () =>
   `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-const isReviewLevel = (value: unknown): value is CardReviewLevel =>
-  value === 'easy' || value === 'good' || value === 'hard' || value === 'difficult';
+const isCardState = (value: unknown): value is CardState =>
+  typeof value === 'number' && Object.values(CardState).includes(value);
+
+/**
+ * Helper to ensure a value is a Unix timestamp (number).
+ * Handles migration from ISO strings if necessary.
+ */
+const ensureTimestamp = (value: any): number => {
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string') {
+    const parsed = Date.parse(value);
+    return isNaN(parsed) ? Date.now() : parsed;
+  }
+  return Date.now();
+};
 
 const isCardShape = (value: unknown): value is SpacedRepetitionCard => {
   if (!value || typeof value !== 'object') return false;
-  const candidate = value as Record<string, unknown>;
+  const c = value as Record<string, unknown>;
 
   return (
-    typeof candidate.id === 'string' &&
-    typeof candidate.question === 'string' &&
-    typeof candidate.answer === 'string' &&
-    (candidate.reviewLevel === undefined || isReviewLevel(candidate.reviewLevel))
+    typeof c.id === 'string' &&
+    typeof c.question === 'string' &&
+    typeof c.answer === 'string' &&
+    typeof c.due === 'number' &&
+    typeof c.stability === 'number' &&
+    typeof c.difficulty === 'number' &&
+    isCardState(c.state)
   );
 };
 
-const isBlockShape = (value: unknown): value is SpacedRepetitionBlock => {
-  if (!value || typeof value !== 'object') return false;
-  const candidate = value as Record<string, unknown>;
-
-  if (typeof candidate.id !== 'string' || typeof candidate.name !== 'string') {
-    return false;
-  }
-
-  if (!Array.isArray(candidate.cards)) {
-    return false;
-  }
-
-  return candidate.cards.every(isCardShape);
-};
-
 const normalizeBlocks = (value: unknown): SpacedRepetitionBlock[] => {
-  if (!Array.isArray(value)) {
-    return [];
-  }
+  if (!Array.isArray(value)) return [];
 
-  return value.filter(isBlockShape).map((block) => ({
-    id: block.id,
-    name: block.name.trim(),
-    cards: block.cards.map((card) => ({
-      id: card.id,
-      question: card.question,
-      answer: card.answer,
-      reviewLevel: isReviewLevel(card.reviewLevel) ? card.reviewLevel : undefined,
-    })),
+  return value.map((rawBlock: any) => ({
+    id: String(rawBlock.id || createSpacedRepetitionId()),
+    name: String(rawBlock.name || 'Untitled Block').trim(),
+    cards: Array.isArray(rawBlock.cards) 
+      ? rawBlock.cards.map((rawCard: any) => ({
+          id: String(rawCard.id || createSpacedRepetitionId()),
+          question: String(rawCard.question || ''),
+          answer: String(rawCard.answer || ''),
+          due: ensureTimestamp(rawCard.due),
+          stability: typeof rawCard.stability === 'number' ? rawCard.stability : 0,
+          difficulty: typeof rawCard.difficulty === 'number' ? rawCard.difficulty : 0,
+          elapsed_days: typeof rawCard.elapsed_days === 'number' ? rawCard.elapsed_days : 0,
+          scheduled_days: typeof rawCard.scheduled_days === 'number' ? rawCard.scheduled_days : 0,
+          reps: typeof rawCard.reps === 'number' ? rawCard.reps : 0,
+          lapses: typeof rawCard.lapses === 'number' ? rawCard.lapses : 0,
+          state: isCardState(rawCard.state) ? rawCard.state : CardState.New,
+          learning_steps: typeof rawCard.learning_steps === 'number' ? rawCard.learning_steps : 0,
+          last_review: rawCard.last_review ? ensureTimestamp(rawCard.last_review) : undefined,
+          last_rating: typeof rawCard.last_rating === 'number' ? rawCard.last_rating : undefined,
+        }))
+      : [],
   }));
 };
 
 export const readSpacedRepetitionBlocks = async (): Promise<SpacedRepetitionBlock[]> => {
   try {
     const raw = await AsyncStorage.getItem(SPACED_REPETITION_STORAGE_KEY);
-    if (!raw) return [];
-
-    const parsed = JSON.parse(raw);
-    return normalizeBlocks(parsed);
+    return raw ? normalizeBlocks(JSON.parse(raw)) : [];
   } catch {
     return [];
   }
 };
 
-export const writeSpacedRepetitionBlocks = async (
-  blocks: SpacedRepetitionBlock[],
-): Promise<void> => {
+export const writeSpacedRepetitionBlocks = async (blocks: SpacedRepetitionBlock[]): Promise<void> => {
   try {
-    await AsyncStorage.setItem(
-      SPACED_REPETITION_STORAGE_KEY,
-      JSON.stringify(normalizeBlocks(blocks)),
-    );
-  } catch {
-    // Intentionally ignored to keep UI responsive when storage is unavailable.
+    await AsyncStorage.setItem(SPACED_REPETITION_STORAGE_KEY, JSON.stringify(blocks));
+  } catch (error) {
+    console.error('Failed to write blocks:', error);
   }
 };
 
-export const appendSpacedRepetitionBlock = async (
-  blockName: string,
-): Promise<SpacedRepetitionBlock[]> => {
-  const trimmedName = blockName.trim();
-  const currentBlocks = await readSpacedRepetitionBlocks();
+export const appendSpacedRepetitionBlock = async (blockName: string): Promise<SpacedRepetitionBlock[]> => {
+  const current = await readSpacedRepetitionBlocks();
+  const next = [...current, { id: createSpacedRepetitionId(), name: blockName.trim(), cards: [] }];
+  await writeSpacedRepetitionBlocks(next);
+  return next;
+};
 
-  if (!trimmedName) {
-    return currentBlocks;
-  }
+export const deleteSpacedRepetitionBlock = async (blockId: string): Promise<SpacedRepetitionBlock[]> => {
+  const current = await readSpacedRepetitionBlocks();
+  const next = current.filter((block) => block.id !== blockId);
+  await writeSpacedRepetitionBlocks(next);
+  return next;
+};
 
-  const nextBlocks = [
-    ...currentBlocks,
-    {
+export const appendCardToBlock = async (blockId: string, question: string, answer: string): Promise<SpacedRepetitionBlock[]> => {
+  const current = await readSpacedRepetitionBlocks();
+  const now = Date.now();
+
+  const next = current.map((block) => {
+    if (block.id !== blockId) return block;
+
+    const newCard: SpacedRepetitionCard = {
       id: createSpacedRepetitionId(),
-      name: trimmedName,
-      cards: [],
-    },
-  ];
-
-  await writeSpacedRepetitionBlocks(nextBlocks);
-  return nextBlocks;
-};
-
-export const appendCardToBlock = async (
-  blockId: string,
-  question: string,
-  answer: string,
-): Promise<SpacedRepetitionBlock[]> => {
-  const trimmedQuestion = question.trim();
-  const trimmedAnswer = answer.trim();
-  const currentBlocks = await readSpacedRepetitionBlocks();
-
-  if (!blockId || !trimmedQuestion || !trimmedAnswer) {
-    return currentBlocks;
-  }
-
-  const nextBlocks = currentBlocks.map((block) => {
-    if (block.id !== blockId) {
-      return block;
-    }
-
-    return {
-      ...block,
-      cards: [
-        ...block.cards,
-        {
-          id: createSpacedRepetitionId(),
-          question: trimmedQuestion,
-          answer: trimmedAnswer,
-        },
-      ],
+      question: question.trim(),
+      answer: answer.trim(),
+      due: now,
+      stability: 0,
+      difficulty: 0,
+      elapsed_days: 0,
+      scheduled_days: 0,
+      reps: 0,
+      lapses: 0,
+      state: CardState.New,
+      learning_steps: 0,
     };
+    return { ...block, cards: [...block.cards, newCard] };
   });
 
-  await writeSpacedRepetitionBlocks(nextBlocks);
-  return nextBlocks;
+  await writeSpacedRepetitionBlocks(next);
+  return next;
 };
 
-export const setCardReviewLevel = async (
-  blockId: string,
-  cardId: string,
-  reviewLevel: CardReviewLevel,
-): Promise<SpacedRepetitionBlock[]> => {
-  const currentBlocks = await readSpacedRepetitionBlocks();
-
-  if (!blockId || !cardId || !isReviewLevel(reviewLevel)) {
-    return currentBlocks;
-  }
-
-  const nextBlocks = currentBlocks.map((block) => {
-    if (block.id !== blockId) {
-      return block;
-    }
-
+export const deleteCardFromBlock = async (blockId: string, cardId: string): Promise<SpacedRepetitionBlock[]> => {
+  const current = await readSpacedRepetitionBlocks();
+  const next = current.map((block) => {
+    if (block.id !== blockId) return block;
     return {
       ...block,
-      cards: block.cards.map((card) =>
-        card.id === cardId
-          ? {
-              ...card,
-              reviewLevel,
-            }
-          : card,
-      ),
+      cards: block.cards.filter((card) => card.id !== cardId),
     };
   });
-
-  await writeSpacedRepetitionBlocks(nextBlocks);
-  return nextBlocks;
+  await writeSpacedRepetitionBlocks(next);
+  return next;
 };
+
+export const submitCardReview = async (blockId: string, cardId: string, grade: Rating): Promise<SpacedRepetitionBlock[]> => {
+  const current = await readSpacedRepetitionBlocks();
+  const next = current.map((block) => {
+    if (block.id !== blockId) return block;
+    return {
+      ...block,
+      cards: block.cards.map((card) => {
+        if (card.id !== cardId) return card;
+        const updatedCard = calculateNextReviewState(card, grade);
+        return {
+          ...updatedCard,
+          last_rating: grade,
+        };
+      }),
+    };
+  });
+  await writeSpacedRepetitionBlocks(next);
+  return next;
+};
+
+/** @deprecated */
+export const setCardReviewLevel = async (blockId: string, cardId: string, grade: any) => 
+  submitCardReview(blockId, cardId, grade as Rating);
