@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -17,10 +18,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../components/ThemeContext';
 import { useNavigationGuard } from '../components/useNavigationGuard';
 import {
-  appendSpacedRepetitionBlock,
   readSpacedRepetitionBlocks,
+  appendSpacedRepetitionBlock,
+  deleteSpacedRepetitionBlock,
   SpacedRepetitionBlock,
 } from '../components/spacedRepetitionStorage';
+import { Ionicons } from '@expo/vector-icons';
+
 
 export default function SpacedRepetitionPage() {
   const insets = useSafeAreaInsets();
@@ -56,6 +60,24 @@ export default function SpacedRepetitionPage() {
     const updatedBlocks = await appendSpacedRepetitionBlock(newBlockName);
     setBlocks(updatedBlocks);
     setIsCreateBlockOpen(false);
+  };
+
+  const handleDeleteBlock = async (blockId: string) => {
+    Alert.alert(
+      'Delete Block',
+      'Are you sure you want to delete this block? This will permanently remove all cards inside it.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            const updatedBlocks = await deleteSpacedRepetitionBlock(blockId);
+            setBlocks(updatedBlocks);
+          },
+        },
+      ],
+    );
   };
 
   const openBlock = (blockId: string) => {
@@ -94,27 +116,35 @@ export default function SpacedRepetitionPage() {
             <>
               <View style={styles.blockGrid}>
                 {blocks.map((block) => (
-                  <Pressable
-                    key={block.id}
-                    onPress={() => openBlock(block.id)}
-                    style={[
-                      styles.blockTile,
-                      {
-                        backgroundColor: colors.card,
-                        borderColor: colors.cardBorder,
-                      },
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Open block ${block.name}`}
-                    testID={`block-${block.id}`}
-                  >
-                    <Text style={[styles.blockTitle, { color: colors.text }]} numberOfLines={2}>
-                      {block.name}
-                    </Text>
-                    <Text style={[styles.blockMeta, { color: colors.textSecondary }]}>
-                      {block.cards.length} {block.cards.length === 1 ? 'card' : 'cards'}
-                    </Text>
-                  </Pressable>
+                  <View key={block.id} style={styles.blockTileContainer}>
+                    <Pressable
+                      onPress={() => openBlock(block.id)}
+                      style={[
+                        styles.blockTile,
+                        {
+                          backgroundColor: colors.card,
+                          borderColor: colors.cardBorder,
+                        },
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Open block ${block.name}`}
+                      testID={`block-${block.id}`}
+                    >
+                      <Text style={[styles.blockTitle, { color: colors.text }]} numberOfLines={2}>
+                        {block.name}
+                      </Text>
+                      <Text style={[styles.blockMeta, { color: colors.textSecondary }]}>
+                        {block.cards.length} {block.cards.length === 1 ? 'card' : 'cards'}
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => handleDeleteBlock(block.id)}
+                      style={styles.deleteBlockBtn}
+                    >
+                      <Ionicons name="trash-outline" size={16} color={colors.textSecondary} />
+                    </Pressable>
+                  </View>
                 ))}
 
                 <Pressable
@@ -263,14 +293,25 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'space-between',
   },
-  blockTile: {
+  blockTileContainer: {
     width: '31.5%',
     aspectRatio: 1,
+    marginBottom: 10,
+  },
+  blockTile: {
+    width: '100%',
+    height: '100%',
     borderRadius: 14,
     borderWidth: 1,
     padding: 10,
     justifyContent: 'space-between',
-    marginBottom: 10,
+  },
+  deleteBlockBtn: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    padding: 6,
+    zIndex: 10,
   },
   blockTitle: {
     fontSize: 15,
