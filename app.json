@@ -4,12 +4,14 @@
     "slug": "focus-space",
     "version": "1.0.4",
     "orientation": "portrait",
-    "icon": "./assets/images/favicon.png",
+    "icon": "./assets/images/icon.png",
     "scheme": "focus-space",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "backgroundColor": "#F2F0E9"
+      "backgroundColor": "#F2F0E9",
+      "image": "./assets/images/icon.png",
+      "resizeMode": "contain"
     },
     "ios": {
       "supportsTablet": true,
@@ -22,7 +24,7 @@
       "package": "com.ahmed.focusSpace",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/favicon.png"
+        "foregroundImage": "./assets/images/icon.png"
       },
       "softwareKeyboardLayoutMode": "pan",
       "edgeToEdgeEnabled": false,
