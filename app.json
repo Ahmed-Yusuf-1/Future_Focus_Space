@@ -4,10 +4,10 @@
     "slug": "focus-space",
     "version": "1.0.4",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "com.ahmed.focusSpace",
+    "icon": "./assets/images/favicon.png",
+    "scheme": "focus-space",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "splash": {
       "backgroundColor": "#F2F0E9"
     },
@@ -22,7 +22,7 @@
       "package": "com.ahmed.focusSpace",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/icon.png"
+        "foregroundImage": "./assets/images/favicon.png"
       },
       "softwareKeyboardLayoutMode": "pan",
       "edgeToEdgeEnabled": false,
@@ -55,10 +55,11 @@
         {
           "microphonePermission": "Allow Focus Space to access your microphone."
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "experiments": {
-      "typedRoutes": true
+      "typedRoutes": false
     },
     "extra": {
       "router": {},
