@@ -7,7 +7,7 @@
     "icon": "./assets/images/favicon.png",
     "scheme": "focus-space",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": false,
+    "newArchEnabled": true,
     "splash": {
       "backgroundColor": "#F2F0E9"
     },
