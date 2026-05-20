@@ -5,11 +5,13 @@
     "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "com.ahmed.focusSpace",
+    "scheme": "focus-space",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "backgroundColor": "#F2F0E9"
+      "backgroundColor": "#F2F0E9",
+      "image": "./assets/images/icon.png",
+      "resizeMode": "contain"
     },
     "ios": {
       "supportsTablet": true,
@@ -55,10 +57,11 @@
         {
           "microphonePermission": "Allow Focus Space to access your microphone."
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "experiments": {
-      "typedRoutes": true
+      "typedRoutes": false
     },
     "extra": {
       "router": {},
