@@ -7,9 +7,9 @@ import { usePomodoro, isAppSessionActive } from '@/components/usePomodoro';
 import { Ionicons, AntDesign } from '@expo/vector-icons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { auth } from '@/firebase/firebaseConfig';
+import { auth , db } from '@/firebase/firebaseConfig';
 import {getDoc, query, collection, where, onSnapshot, updateDoc, doc, QuerySnapshot, DocumentData} from 'firebase/firestore';
-import { db } from '@/firebase/firebaseConfig';
+
 import { emailregex } from '@/components/regex';
 import { useEffect, useState, useRef, memo } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -184,7 +184,7 @@ export default function Pomodoro(){
     const [error, setError] = useState('');
     const [networkError, setNetworkError] = useState('');
     const [isNetworkActionLoading, setIsNetworkActionLoading] = useState(false);
-    const [invitations, setInvitations] = useState<Array<Invitation & { id: string }>>([]);
+    const [invitations, setInvitations] = useState<(Invitation & { id: string })[]>([]);
     const [invitationData, setInvitationData] = useState<(Invitation & { id: string }) | null>(null);
     const [pendingInviteId, setPendingInviteId] = useState<any>(null);
     const [isFriendReady, setIsFriendReady] = useState(false);
@@ -831,11 +831,11 @@ Rules:
     useEffect(() => {
         if (!normalizedUserEmail && !user?.uid) return; 
 
-        let uidInvites: Array<Invitation & { id: string }> = [];
-        let emailInvites: Array<Invitation & { id: string }> = [];
+        let uidInvites: (Invitation & { id: string })[] = [];
+        let emailInvites: (Invitation & { id: string })[] = [];
 
         const parseSnapshot = (querySnapshot: QuerySnapshot<DocumentData>) => {
-            const invites: Array<Invitation & { id: string }> = [];
+            const invites: (Invitation & { id: string })[] = [];
             querySnapshot.forEach((inviteDoc) => {
                 invites.push({
                     id: inviteDoc.id,
@@ -854,7 +854,7 @@ Rules:
             setInvitations(Array.from(inviteById.values()));
         };
 
-        const unsubscribers: Array<() => void> = [];
+        const unsubscribers: (() => void)[] = [];
 
         if (user?.uid) {
             const byUidQuery = query(

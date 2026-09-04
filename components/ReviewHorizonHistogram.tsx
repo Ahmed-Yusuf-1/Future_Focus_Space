@@ -30,7 +30,7 @@ const formatDateKey = (date: Date) => {
 
 const buildHorizonDates = () => {
     const today = new Date();
-    const points: Array<{ dateKey: string; label: string }> = [];
+    const points: { dateKey: string; label: string }[] = [];
 
     for (let offset = 0; offset < HORIZON_DAYS; offset += 1) {
         const next = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
