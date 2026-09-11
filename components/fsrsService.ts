@@ -73,6 +73,11 @@ export const calculateNextReviewState = (
   card: SpacedRepetitionCard, 
   grade: Rating
 ): SpacedRepetitionCard => {
+
+  if (grade === Rating.Manual){
+    throw new Error("Manual is not supported for this review calculation")
+  }
+
   const fsrsCard = mapToFSRSCard(card);
   const now = new Date();
   const schedulingCards = f.repeat(fsrsCard, now);

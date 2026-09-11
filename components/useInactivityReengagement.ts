@@ -89,13 +89,13 @@ export function useInactivityReengagement(user: User | null, activityKey: string
       content: {
         title: message.title,
         body: message.body,
-        channelId: soundEnabled ? REENGAGEMENT_CHANNEL_ID : REENGAGEMENT_SILENT_CHANNEL_ID,
         sound: soundEnabled ? 'default' : false,
         data: { type: INACTIVITY_NOTIFICATION_TYPE },
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
         seconds: INACTIVITY_REENGAGEMENT_SECONDS,
+        channelId: soundEnabled ? REENGAGEMENT_CHANNEL_ID : REENGAGEMENT_SILENT_CHANNEL_ID,
         repeats: false,
       },
     });

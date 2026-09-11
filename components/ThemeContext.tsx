@@ -70,7 +70,7 @@ const lightColors = {
 };
 
 // ─── Dark palette ────────────────────────────────────────────────
-const darkColors: typeof lightColors = {
+const darkColors: ThemeColors = {
   // Core – muted, warm-dark versions of the organic palette
   dark: '#E8E2D9',          // Light cream for text (flip of charcoal)
   green: '#2E4A3E',         // Deep mossy green
@@ -124,7 +124,9 @@ const darkColors: typeof lightColors = {
   statusBar: 'light-content' as const,
 };
 
-export type ThemeColors = typeof lightColors;
+export type ThemeColors = Omit<typeof lightColors, 'statusBar'> & {
+  statusBar: 'light-content' | 'dark-content';
+}
 
 interface ThemeContextValue {
   isDark: boolean;
