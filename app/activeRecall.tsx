@@ -7,10 +7,10 @@ import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, s
 import type { AudioRecorder } from 'expo-audio';
 import SimpleLineIcons from '@expo/vector-icons/SimpleLineIcons';
 import { readAsStringAsync } from 'expo-file-system/legacy';
-import { db } from '@/firebase/firebaseConfig';
+import { db ,auth } from '@/firebase/firebaseConfig';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { collection, addDoc, Timestamp, query, where, getDocs, updateDoc, doc } from 'firebase/firestore';
-import {auth } from '../firebase/firebaseConfig';
+
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Octicons from '@expo/vector-icons/Octicons';

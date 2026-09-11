@@ -27,7 +27,7 @@ import { useEffect, useState } from 'react';
 import {auth} from '@/firebase/firebaseConfig';
 // Firebase auth types and listener
 import { User, onAuthStateChanged } from 'firebase/auth';
-import {View} from 'react-native';
+import {View, Alert } from 'react-native';
 // Custom hook for handling push notifications
 import { usePushNotifications } from '@/components/usePushNotifications';
 import { useInactivityReengagement } from '@/components/useInactivityReengagement';
@@ -44,11 +44,11 @@ import {
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import * as Linking from 'expo-linking';
 import { applyActionCode } from 'firebase/auth';
-import { Alert } from 'react-native';
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Prevent the splash screen from auto-hiding until we're ready
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function ThemedStatusBar() {
   const { isDark } = useTheme();
@@ -142,6 +142,7 @@ export default function Layout(){
   const [hasSeenOnboarding, setHasSeenOnboarding] = useState<boolean | null>(null);
   // Ensures minimum loading animation display time for better UX
   const [minLoadingComplete, setMinLoadingComplete] = useState(false);
+  const [isReadyForced, setIsReadyForced] = useState(false);
   
   // Navigation hooks from Expo Router
   const router = useRouter();           // For programmatic navigation
@@ -149,42 +150,54 @@ export default function Layout(){
   const navigationState = useRootNavigationState(); // Root navigation state
 
   /**
-   * Minimum Loading Timer Effect
-   * Ensures the loading animation displays for at least 2 seconds
-   * This provides a smoother UX rather than a jarring quick flash
+   * Safety Fallback & Minimum Loading Timer
+   * Guarantees that even if assets or auth take time, the splash screen will dismiss
+   * within at most 2.5 seconds so the app never hangs indefinitely.
    */
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const minTimer = setTimeout(() => {
       setMinLoadingComplete(true);
-    });
+    }, 500);
 
-    // Cleanup: clear timer if component unmounts
-    return () => clearTimeout(timer);
+    const fallbackTimer = setTimeout(() => {
+      setIsReadyForced(true);
+      setAssetsLoaded(true);
+      setAuthInitialized(true);
+      setMinLoadingComplete(true);
+    }, 2500);
+
+    return () => {
+      clearTimeout(minTimer);
+      clearTimeout(fallbackTimer);
+    };
   }, []);
 
   useEffect(() => {
     const preloadAssets = async () => {
       try {
-        await Asset.loadAsync([
-          require('../assets/animations/Loading sand clock.json'),
-          require('../assets/animations/Business team.json'),
-          require('../assets/animations/Education.json'),
-          require('../assets/animations/Coworkers make break.json'),
-          require('../assets/animations/Learning.json'),
-          require('../assets/animations/STudy3.json'),
-          require('../assets/animations/Study.json'),
-          require('../assets/animations/Teaching study Two girls with books and a skateboard..json'),
-          require('../assets/animations/break animations/break.json'),
-          require('../assets/animations/break animations/Home.json'),
-          require('../assets/animations/break animations/relax (1).json'),
-          require('../assets/animations/break animations/Relax (2).json'),
-          require('../assets/animations/break animations/Relax.json'),
-          require('../assets/animations/break animations/walk.json'),
-          require('../assets/animations/Tree.json'),
-          require('../assets/images/icon.png'),
-          require('../assets/sounds/session time.mp3'),
-          require('../assets/sounds/break time.mp3'),
-          require('../assets/sounds/long_break_time.wav'),
+        await Promise.race([
+          Asset.loadAsync([
+            require('../assets/animations/Loading sand clock.json'),
+            require('../assets/animations/Business team.json'),
+            require('../assets/animations/Education.json'),
+            require('../assets/animations/Coworkers make break.json'),
+            require('../assets/animations/Learning.json'),
+            require('../assets/animations/STudy3.json'),
+            require('../assets/animations/Study.json'),
+            require('../assets/animations/Teaching study Two girls with books and a skateboard..json'),
+            require('../assets/animations/break animations/break.json'),
+            require('../assets/animations/break animations/Home.json'),
+            require('../assets/animations/break animations/relax (1).json'),
+            require('../assets/animations/break animations/Relax (2).json'),
+            require('../assets/animations/break animations/Relax.json'),
+            require('../assets/animations/break animations/walk.json'),
+            require('../assets/animations/Tree.json'),
+            require('../assets/images/icon.png'),
+            require('../assets/sounds/session time.mp3'),
+            require('../assets/sounds/break time.mp3'),
+            require('../assets/sounds/long_break_time.wav'),
+          ]),
+          new Promise((resolve) => setTimeout(resolve, 2000)),
         ]);
       } catch {
       } finally {
@@ -329,7 +342,7 @@ export default function Layout(){
     recordDailyLaunch(user?.uid);
   }, [authInitialized, user?.uid]);
  
-  const appBootReady = (!!loaded || !!error) && authInitialized && minLoadingComplete && assetsLoaded;
+  const appBootReady = isReadyForced || (((!!loaded || !!error) && authInitialized && minLoadingComplete && assetsLoaded));
 
   /**
    * Splash Screen Visibility Effect
@@ -338,7 +351,7 @@ export default function Layout(){
    */
   useEffect(() => {
     if (appBootReady) {
-      SplashScreen.hideAsync();
+      SplashScreen.hideAsync().catch(() => {});
     }
   }, [appBootReady]);
 
