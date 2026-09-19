@@ -45,7 +45,7 @@ export default function HamburgerMenu() {
   const router = useRouter();
   const segments = useSegments();
   const [menuOpen, setMenuOpen] = useState(false);
-  const { isDark, colors } = useTheme();
+  const { colors } = useTheme();
 
   const slideAnim = useRef(new Animated.Value(0)).current;
 
@@ -64,7 +64,7 @@ export default function HamburgerMenu() {
       tension: 55,
       useNativeDriver: true,
     }).start();
-  }, [menuOpen]);
+  }, [menuOpen, slideAnim]);
 
   // Drawer slides from +DRAWER_WIDTH (off-screen right) to 0
   const drawerTranslateX = slideAnim.interpolate({

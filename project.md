@@ -11,6 +11,12 @@
 > directories are absent). Feature descriptions describe source behavior, not verified release
 > readiness. See the revised `plan.md` for the execution order and session log.
 
+> **Checkpoint 2026-09-19:** dependencies are now installed in both packages. App lint
+> has 0 errors/0 warnings, app and backend typechecks pass, and Jest passes 7 tests
+> across 2 suites. React/test-renderer both resolve to 19.1.0. Device launches and
+> production readiness remain unverified. Start a new session with `AGENTS.md` and
+> the **Resume here** section of `plan.md`; next is learner-led formatting setup.
+
 ---
 
 ## 1. What is Focus Space?
@@ -76,7 +82,7 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
 | Notifications | **expo-notifications** | `~0.32.17` |
 | Vector graphics/icons | **react-native-svg**, `@expo/vector-icons` | `15.12.1`, `^15.0.2` |
 | Fonts | Google fonts (Inter, Lato, Playfair Display) + custom `.ttf`/`.otf` in `assets/fonts` | — |
-| Testing | **jest-expo** (only 1 test today) | `~54.0.17` |
+| Testing | **jest-expo** (7 tests in 2 suites; native services mocked) | `~54.0.17` |
 
 ---
 

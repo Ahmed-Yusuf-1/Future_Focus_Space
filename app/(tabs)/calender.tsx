@@ -6,13 +6,12 @@
  * - Date selection to view study sessions for that day
  * - Visual indicators for days with scheduled activities
  * - List of study sessions for the selected date
- * - Monthly statistics summary (study days, total time, daily average)
  * 
  * The calendar helps users track their study habits and maintain
  * consistent learning schedules.
  */
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 // React Native core UI components
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, TextInput, Alert, Platform, Modal, Animated, PanResponder, LayoutChangeEvent } from 'react-native';
 // Smooth gradient backgrounds
@@ -25,7 +24,6 @@ import { organicTheme } from '../../components/OrganicCard';
 // Icon libraries for calendar navigation and session types
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AntDesign from '@expo/vector-icons/AntDesign';
-import Ionicons from '@expo/vector-icons/Ionicons';
 // Custom Google Fonts for elegant typography
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
@@ -71,10 +69,81 @@ const isStoredStudyEvent = (value: unknown): value is StudyEvent => {
     );
 };
 
-/**
- * Main Calendar component that renders the study calendar page.
- * Manages calendar navigation and date selection state.
- */
+const formatDateKey = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+const isPastDateKey = (dateKey: string) => {
+    const [year, month, day] = dateKey.split('-').map(Number);
+    if (!year || !month || !day) {
+        return false;
+    }
+
+    const candidate = new Date(year, month - 1, day);
+    return isPastCalendarDate(candidate);
+};
+
+const toEventDateTime = (dateKey: string, time: string) => {
+    const [year, month, day] = dateKey.split('-').map(Number);
+    const [hours, minutes] = time.split(':').map(Number);
+    return new Date(year, (month ?? 1) - 1, day ?? 1, hours ?? 0, minutes ?? 0, 0, 0);
+};
+
+const ensureNotificationPermissions = async () => {
+    const existing = await Notifications.getPermissionsAsync();
+    if (existing.status === 'granted') {
+        return true;
+    }
+
+    const requested = await Notifications.requestPermissionsAsync();
+    return requested.status === 'granted';
+};
+
+const scheduleEventReminder = async (event: StudyEvent) => {
+    const targetDate = toEventDateTime(event.dateKey, event.time);
+    if (targetDate.getTime() <= Date.now()) {
+        return null;
+    }
+
+    const hasPermission = await ensureNotificationPermissions();
+    if (!hasPermission) {
+        return null;
+    }
+
+    const identifier = await Notifications.scheduleNotificationAsync({
+        content: {
+            title: 'Study session starts now',
+            body: `${event.title} (${event.technique}) is ready.`,
+            data: {
+                eventId: event.id,
+                dateKey: event.dateKey,
+                time: event.time,
+                technique: event.technique,
+                source: 'calendar-event',
+            },
+            sound: true,
+        },
+        trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DATE,
+            date: targetDate,
+            channelId: CALENDAR_NOTIFICATION_CHANNEL_ID,
+        },
+    });
+
+    return identifier;
+};
+
+const isPastCalendarDate = (date: Date) => {
+    const today = new Date();
+    const candidate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const normalizedToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    return candidate < normalizedToday;
+};
+
+/** Study calendar, upcoming events, and drag-to-schedule form. */
 export default function Calendar() {
     // Get safe area insets for proper padding on devices with notches
     const insets = useSafeAreaInsets();
@@ -184,23 +253,6 @@ export default function Calendar() {
         [isDark]
     );
 
-    const formatDateKey = (date: Date) => {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-    };
-
-    const isPastDateKey = (dateKey: string) => {
-        const [year, month, day] = dateKey.split('-').map(Number);
-        if (!year || !month || !day) {
-            return false;
-        }
-
-        const candidate = new Date(year, month - 1, day);
-        return isPastCalendarDate(candidate);
-    };
-
     const formatTimeForField = (date: Date) => {
         const hours = String(date.getHours()).padStart(2, '0');
         const minutes = String(date.getMinutes()).padStart(2, '0');
@@ -220,63 +272,6 @@ export default function Calendar() {
     const parseTimeToMinutes = (time: string) => {
         const [hours, minutes] = time.split(':').map(Number);
         return hours * 60 + minutes;
-    };
-
-    const toEventDateTime = (dateKey: string, time: string) => {
-        const [year, month, day] = dateKey.split('-').map(Number);
-        const [hours, minutes] = time.split(':').map(Number);
-        return new Date(year, (month ?? 1) - 1, day ?? 1, hours ?? 0, minutes ?? 0, 0, 0);
-    };
-
-    const ensureNotificationPermissions = async () => {
-        const existing = await Notifications.getPermissionsAsync();
-        if (existing.status === 'granted') {
-            return true;
-        }
-
-        const requested = await Notifications.requestPermissionsAsync();
-        return requested.status === 'granted';
-    };
-
-    const scheduleEventReminder = async (event: StudyEvent) => {
-        const targetDate = toEventDateTime(event.dateKey, event.time);
-        if (targetDate.getTime() <= Date.now()) {
-            return null;
-        }
-
-        const hasPermission = await ensureNotificationPermissions();
-        if (!hasPermission) {
-            return null;
-        }
-
-        const identifier = await Notifications.scheduleNotificationAsync({
-            content: {
-                title: 'Study session starts now',
-                body: `${event.title} (${event.technique}) is ready.`,
-                data: {
-                    eventId: event.id,
-                    dateKey: event.dateKey,
-                    time: event.time,
-                    technique: event.technique,
-                    source: 'calendar-event',
-                },
-                sound: true,
-            },
-            trigger: {
-                type: Notifications.SchedulableTriggerInputTypes.DATE,
-                date: targetDate,
-                channelId: CALENDAR_NOTIFICATION_CHANNEL_ID,
-            },
-        });
-
-        return identifier;
-    };
-
-    const formatMinutesToTime = (totalMinutes: number) => {
-        const normalized = ((totalMinutes % (24 * 60)) + (24 * 60)) % (24 * 60);
-        const hours = Math.floor(normalized / 60);
-        const minutes = normalized % 60;
-        return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
     };
 
     const getUsageIntensityLevel = (dateKey: string) => {
@@ -341,23 +336,6 @@ export default function Calendar() {
             .slice(0, 5);
     }, [events, upcomingClockMs]);
 
-    const monthEvents = useMemo(() => {
-        return events.filter((event) => {
-            const [year, month] = event.dateKey.split('-').map(Number);
-            return year === currentMonth.getFullYear() && month - 1 === currentMonth.getMonth();
-        });
-    }, [events, currentMonth]);
-
-    const monthlyStudyDays = useMemo(() => new Set(monthEvents.map((event) => event.dateKey)).size, [monthEvents]);
-    const monthlyTotalMinutes = useMemo(
-        () => monthEvents.reduce((total, event) => total + event.durationMinutes, 0),
-        [monthEvents]
-    );
-    const monthlyAverageMinutes = useMemo(
-        () => (monthlyStudyDays === 0 ? 0 : Math.round(monthlyTotalMinutes / monthlyStudyDays)),
-        [monthlyStudyDays, monthlyTotalMinutes]
-    );
-
     const formatMinutes = (minutes: number) => {
         if (minutes <= 0) {
             return '0m';
@@ -405,21 +383,13 @@ export default function Calendar() {
         dayCellLayouts.current[day] = { x, y, width, height };
     };
 
-    const resetAddEventButtonPosition = () => {
+    const resetAddEventButtonPosition = useCallback(() => {
         addEventButtonPan.stopAnimation();
         addEventButtonPan.setValue({ x: 0, y: 0 });
         setIsDraggingAddEventButton(false);
-    };
+    }, [addEventButtonPan]);
 
-    const isPastCalendarDate = (date: Date) => {
-        const today = new Date();
-        const candidate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-        const normalizedToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-        return candidate < normalizedToday;
-    };
-
-
-    const getDropDayFromPoint = (pageX: number, pageY: number) => {
+    const getDropDayFromPoint = useCallback((pageX: number, pageY: number) => {
         const gridFrame = calendarGridWindow.current;
         if (!gridFrame) {
             return null;
@@ -460,7 +430,7 @@ export default function Calendar() {
         }
 
         return null;
-    };
+    }, [daysInMonth]);
 
     const addEventButtonPanResponder = useMemo(
         () => PanResponder.create({
@@ -502,7 +472,7 @@ export default function Calendar() {
                 }).start(() => setIsDraggingAddEventButton(false));
             },
         }),
-        [daysInMonth, currentMonth, addEventButtonPan]
+        [getDropDayFromPoint, currentMonth, addEventButtonPan]
     );
 
     useEffect(() => {
@@ -704,7 +674,7 @@ export default function Calendar() {
         );
     };
 
-    const handleAddEvent = (targetDate?: Date) => {
+    const handleAddEvent = useCallback((targetDate?: Date) => {
         const trimmedTitle = eventTitle.trim();
         const trimmedTime = eventTime.trim();
         const trimmedNotes = eventNotes.trim();
@@ -779,7 +749,7 @@ export default function Calendar() {
             setCustomTechnique('');
         }
         setIsAddEventExpanded(false);
-    };
+    }, [eventTitle, eventTime, eventNotes, durationMinutes, selectedDate, selectedTechnique, customTechnique, resetAddEventButtonPosition]);
 
     useEffect(() => {
         handleAddEventRef.current = handleAddEvent;

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   Dimensions,
   Easing,
@@ -22,12 +21,10 @@ import { useTheme } from '../components/ThemeContext';
 import {
   appendCardToBlock,
   submitCardReview,
-  deleteCardFromBlock,
   SpacedRepetitionCard,
 } from '../components/spacedRepetitionStorage';
 import { useDueCards } from '../components/useDueCards';
 import { Rating, getNextReviewIntervals } from '../components/fsrsService';
-import { Ionicons } from '@expo/vector-icons';
 
 const FLIP_DURATION_MS = 360;
 const SWIPE_THRESHOLD = 45;

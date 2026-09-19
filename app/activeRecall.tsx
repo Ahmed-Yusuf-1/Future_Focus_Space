@@ -1,5 +1,5 @@
 import React, {useState, useRef, useEffect} from 'react';
-import {Text, View, Image, StyleSheet, TextInput, ScrollView, Animated, ActivityIndicator, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard} from 'react-native';
+import {Text, View, StyleSheet, TextInput, ScrollView, Animated, ActivityIndicator, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard} from 'react-native';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PieChart } from "react-native-gifted-charts";
@@ -96,7 +96,6 @@ export default function ActiveRecall(){
 
     // Audio capture state used for explanation grading.
     const [recording, setRecording] = useState<AudioRecorder | null>(null);
-    const [recordingUri, setRecordingUri] = useState('');
 
     // Core quiz/session state.
     const [overallScore, setOverallScore] = useState(100)
@@ -259,7 +258,6 @@ useEffect(() => {
     const uri = recording.uri;
 
   setRecording(null)
-  setRecordingUri(uri || '');
 
   if (uri) {
     // 2. THE BRIDGE: Read the file and convert to Base64
@@ -271,7 +269,7 @@ useEffect(() => {
     setAudioBase64String(base64);
     return base64;
   }
-  } catch (error){
+  } catch {
     // Error stopping recording
   }
 }
@@ -589,7 +587,7 @@ useEffect(() => {
       activeAnimation.stop();
     }
   };
-}, [step]);
+}, [step, dot1, dot2, dot3]);
 
     const ValidateInput = (prompttest: string) => {
         if(!prompt && prompttest.length > 50) return false;

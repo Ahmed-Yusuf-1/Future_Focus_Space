@@ -72,21 +72,6 @@ const ensureTimestamp = (value: any): number => {
   return Date.now();
 };
 
-const isCardShape = (value: unknown): value is SpacedRepetitionCard => {
-  if (!value || typeof value !== 'object') return false;
-  const c = value as Record<string, unknown>;
-
-  return (
-    typeof c.id === 'string' &&
-    typeof c.question === 'string' &&
-    typeof c.answer === 'string' &&
-    typeof c.due === 'number' &&
-    typeof c.stability === 'number' &&
-    typeof c.difficulty === 'number' &&
-    isCardState(c.state)
-  );
-};
-
 const normalizeBlocks = (value: unknown): SpacedRepetitionBlock[] => {
   if (!Array.isArray(value)) return [];
 

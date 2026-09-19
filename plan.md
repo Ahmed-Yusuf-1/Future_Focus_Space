@@ -5,6 +5,72 @@
 >
 > New here? Read **`project.md`** first for the full picture of the app. Then come back.
 
+## Resume here — 2026-09-19
+
+**Finished:** the learner's app/backend TypeScript fixes and Expo ESLint configuration,
+followed by the assistant's explicitly requested cleanup of all 43 remaining warnings.
+The current app lint result is **0 errors, 0 warnings**. No rules were disabled to obtain it.
+The existing rendering test was repaired and timer regression tests were added.
+
+**Next problem: finish Step 0.1 by adding on-demand Prettier formatting.** Return to
+mentoring mode: briefly explain linting versus formatting, then let the learner add
+the dependency, configuration, generated-file ignores, and scripts. Demonstrate on
+one small file; avoid a repository-wide reformat. Done when that file formats
+consistently on repeated runs and lint/typecheck/tests still pass. The warning cleanup
+is complete; do not restart the Pomodoro refresher or repeat diagnostic quizzes.
+
+**Current mentoring checkpoint:** context reread; Prettier is still absent from
+root devDependencies and no Prettier config/ignore file was found. Learner's first
+action is to install it locally with `npm install --save-dev --save-exact prettier`.
+Review the resulting dependency entry before moving to configuration and scripts.
+
+### Verified checkpoint
+
+Run from the repository root; commands below all exited 0 on September 19:
+
+| Check | Command | Result |
+| --- | --- | --- |
+| App lint, without cache | `npm run lint -- --no-cache` | 0 errors, 0 warnings |
+| Strict warning gate | `./node_modules/.bin/eslint app components --max-warnings=0 --no-cache` | Passed |
+| App TypeScript | `npm run typecheck` | No diagnostics |
+| Backend TypeScript | `mise exec node@24 -- npm --prefix functions run typecheck` | No diagnostics |
+| Tests, once | `npm test -- --watchAll=false --runInBand` | 2 suites, 7 tests passed |
+| Diff whitespace | `git diff --check` | Passed |
+
+App checks ran under Node 26.7.0/npm 11.19.0; backend checking used Node 24.
+React and `react-test-renderer` now both resolve to 19.1.0. Dependencies are installed
+in both packages. Package and lockfile changes are included; future installs should
+use the lockfiles (`npm ci` in each package). A fresh-install baseline is still pending.
+Unused direct lint dependencies from the old generic configuration were removed;
+Expo still supplies the React/TypeScript lint plugins through its preset.
+
+### What changed, and what remains
+
+- Removed unused imports/state/helpers and replaced loose status comparisons.
+- Stabilized timer controls and calendar callbacks; supplied effect dependencies;
+  moved stateless calendar/push-registration helpers out of component scope.
+- Timer drift correction reads current state via a functional update. AI plan
+  items are memoized so completion cleanup does not trigger a render loop.
+- Moved stale collaboration-storage cleanup into restoration after reading the
+  saved connection; the old separate mount effect could race those reads.
+- Tests cover ticking, stable controls, pause/resume, the selected duration, reset
+  persistence, background time, automatic/manual breaks, and rendered text/font.
+  Native audio, notifications, and storage are mocked; these are not device tests.
+- **Still pending in 0.0b:** reproducible fresh installs/runtime alignment, Expo
+  compatibility/doctor review, setup documentation/config examples, and a dev-build
+  launch. Check solo timer controls, navigate away/back, background/foreground,
+  two-device host/guest pause/resume/end/restoration, calendar add/drag, and notification
+  toggles on available Android/iOS devices. iOS execution needs a suitable Mac/EAS/device
+  route from this Linux host. None of these runtime checks is marked passed.
+- **Still pending in 0.1:** formatting and broader lint coverage/environment review.
+  `expo lint` currently covers `app/` and `components/`; backend/root tooling policies
+  remain separate work. Security, account isolation, and release gates remain open.
+- The assistant's regression tests do not complete the learner's Step 0.6 exercise.
+  Review these changes before committing; this session made no commit or deployment.
+
+For a new session in this repository, start with: **“Read AGENTS.md and the Resume here
+section of plan.md. Continue Step 0.1 with me implementing the formatting setup.”**
+
 > **Revised 2026-09-04:** this is the authoritative roadmap. The pre-existing
 > `MENTORING_PLAN.md` is preserved as a provisional historical supplement; its claim that
 > the briefing/plan are missing and its tooling inventory are stale in this checkout.
@@ -118,7 +184,7 @@ These fixes pay off on every future step. They're ordered so each one makes the 
 - **Status:** Guided getter refresher concluded at the learner's request. Independent async/error
   reasoning and setter behavior are not fully assessed; revisit naturally during implementation.
 
-### Step 0.0b — Establish a reproducible development baseline 🟢 `M` — CURRENT
+### Step 0.0b — Establish a reproducible development baseline 🟢 `M` — PARTIAL
 - **Goal:** Launch the existing app and record checks before changing behavior.
 - **Files involved:** root and `functions/` package/lock files, both TypeScript configs,
   `app.json`, `eas.json`, `firebase.json`; a setup section in `README.md`.
@@ -133,14 +199,15 @@ These fixes pay off on every future step. They're ordered so each one makes the 
   on the available target; missing native/config prerequisites and pre-existing errors are tracked.
   Native Firebase modules require a suitable development build; Expo Go is not the baseline.
   On this Linux host, record how iOS builds/device testing will be obtained separately.
-- **Review baseline:** Neither package has `node_modules`; no checks or device launch were run
-  in this review. `.env.example`, `storage.rules`, and CI workflows are absent.
+- **Status, 2026-09-19:** Both packages have dependencies and passing typechecks;
+  app lint and the seven current tests pass. Fresh installs, compatibility review,
+  and device launch remain pending. `.env.example`, `storage.rules`, and CI are still absent.
 
-### Step 0.1 — Repair ESLint integration; add formatting 🟢 `S`
+### Step 0.1 — Repair ESLint integration; add formatting 🟢 `S` — FORMATTING NEXT
 - **Goal:** Automated linting + consistent formatting across the project.
 - **Why it matters:** Catches bugs (unused vars, missing hook deps, `==` vs `===`) before runtime
-  and ends manual style debates. ESLint and `npm run lint` already exist, but
-  `eslint.config.mjs` does not extend the installed Expo config. Prettier is not declared.
+  and ends manual style debates. Expo's flat preset and scoped Jest globals are now
+  configured; the app's lint findings are resolved. Prettier is not yet declared.
 - **Files involved:** existing `eslint.config.mjs`, new `.prettierrc`, `package.json` scripts.
 - **Concepts to learn:** what a linter vs a formatter does; Expo's recommended ESLint config
   (`eslint-config-expo`); the `react-hooks` plugin and the "exhaustive-deps" rule.
@@ -150,6 +217,8 @@ These fixes pay off on every future step. They're ordered so each one makes the 
   Read a few diagnostics; fix one category at a time. Avoid repository-wide formatting churn.
 - **Acceptance criteria:** `npm run lint` runs; Prettier formats on demand; you can explain two
   warnings it surfaced.
+- **Status:** App lint configuration/cleanup complete; formatting and broader lint-scope
+  review remain. See **Resume here** for the next single problem.
 
 ### Step 0.2 — Clean stray logs & silent failures 🟢 `S`
 - **Goal:** Review debug logs and silent `catch {}` blocks one module at a time.
@@ -202,6 +271,8 @@ These fixes pay off on every future step. They're ordered so each one makes the 
 - **Acceptance criteria:** The action runs green on a clean push and red when you introduce a type error.
 
 ### Step 0.6 — First meaningful regression test 🟢 `S`
+- **Status:** Assistant added timer regressions during the authorized warning cleanup.
+  The learner's settings test and deliberate-defect exercise below remain to be done.
 - **Goal:** Test one small real behavior before large refactors; grow tests with each risky change.
 - **Files involved:** start with `components/pomodoroSettings.ts` and a focused Jest test.
 - **Concepts to learn:** arrange/act/assert, mocking the storage boundary, promise rejection.
@@ -759,6 +830,12 @@ understand every line you ship.
 | 2026-09-18 | 0.0b: Backend typecheck passes | Learner added functions/package.json typecheck script and reported success. Mentor confirmed the script and independently ran mise exec node@24 -- npm --prefix functions run typecheck: exit 0, no diagnostics. App and backend compiler checks have both passed; this does not verify runtime behavior. | Learner runs the existing root lint command to capture its baseline, sending the first diagnostics and final summary. Review lint configuration before fixing findings broadly; tests and device launch remain pending. |
 | 2026-09-18 | 0.0b lint baseline captured; 0.1 configuration subtask begins | Mentor reproduced npm run lint: 405 errors, 0 warnings. Rule counts: 275 react-in-jsx-scope, 43 no-require-imports, 38 no-explicit-any, 21 no-unused-vars, 13 no-useless-escape, 6 no-empty, 3 no-unescaped-entities, 2 no-undef, 2 no-useless-assignment, 2 prefer-const. Installed Expo preset handles modern JSX, asset requires, and hook rules; current config does not use it. A broader eslint-dot diagnostic scan had 408 errors and is not the npm lint baseline. | Learner switches eslint.config.mjs to the installed Expo flat preset and reruns lint. Compare rule coverage as well as totals; existing any/empty-catch findings remain review work if the new preset no longer flags them. Finish scope/ignores/environment checks before cleanup. Full 0.0b runtime/test baseline remains incomplete. |
 | 2026-09-18 | 0.1: Expo preset active | Mentor inspected learner's configuration and reproduced 52 findings over app/components: 5 errors and 47 warnings. Errors: 3 unescaped JSX apostrophes and 2 undefined Jest globals. Warnings: 21 unused variables, 20 hook dependency findings, 4 duplicate imports, 2 equality checks. This is a ruleset change, not 353 repaired defects. | Learner adds a files-scoped Jest globals configuration for test files while preserving the Expo preset. Expect 3 errors/47 warnings afterward. Lint coverage/ignores, stricter rule follow-up, tests, and device baseline remain pending. |
+| 2026-09-19 | 0.1: Jest globals scoped to tests | Learner corrected the configuration object and glob after feedback. Mentor confirmed the saved pattern and linted app/components: 3 errors, 47 warnings; Jest no-undef errors are gone. | Learner escapes the three raw JSX apostrophes in pomodoro, signin, and EditScreenInfo, preserving rendered text. Expect 0 errors/47 warnings; warning review and remaining configuration/baseline tasks still pending. |
+| 2026-09-19 | 0.1: JSX lint errors resolved | Mentor verified the three apostrophe escapes preserve the text and reran ESLint over app/components: exit 0, 0 errors, 47 warnings. Warnings still include 21 unused variables, 20 hook dependencies, 4 duplicate imports, and 2 equality checks. | Learner combines duplicate named imports in settings and root layout, preserving every imported name, then reruns lint and typecheck. Expected lint result is 0 errors/43 warnings; broader baseline and configuration checks remain pending. |
+| 2026-09-19 | 0.1: Duplicate imports consolidated | Mentor reviewed both import edits: all names preserved. Learner reports 0 lint errors/43 warnings; mentor independently reran app typecheck with exit 0 and no diagnostics. | Learner replaces the two loose status comparisons in the Pomodoro animation effect with strict equality, then reruns lint and typecheck. Expected 0 errors/41 warnings; runtime and remaining baseline work still pending. |
+| 2026-09-19 | 0.1: All warnings fixed; session handoff saved | At the learner's explicit request, assistant fixed the 43 remaining warnings across app/components, preserving prior edits. Changes include unused code removal, strict equality, stable callbacks/effect dependencies in calendar/Pomodoro/notifications, latest-state drift correction, memoized plan cleanup, and removal of racing mount cleanup. Updated package/lockfile to match test-renderer to React 19.1.0 and remove obsolete direct lint presets/plugins. Repaired StyledText's asynchronous test and added six mocked timer regressions. Uncached lint and strict warning gate: 0 findings; app/backend typechecks: exit 0; Jest: 2 suites/7 tests passed; diff whitespace: clean. Added AGENTS.md and updated this plan/project briefing. No device test, commit, or deployment; assistant work is not new evidence of independent learner skill. | Resume mentoring: learner adds on-demand Prettier setup in Step 0.1, trying one small file without bulk formatting. Then resume the remaining 0.0b baseline checks before later phases. |
+
+| 2026-09-19 | 0.1: Formatting lesson resumed | Assistant reread AGENTS.md, project.md, Resume here, and the latest session record; inspected package/config files and existing changes, and checked official Prettier installation guidance. Only plan.md updated; no implementation or dependency changes, executable checks not rerun, and no new learner skill evidence. Previous verification remains the recorded baseline. | Learner installs Prettier as an exact local devDependency; review the package entry, then guide configuration, generated-file ignores, scripts, and a single-file formatting check. Broader lint coverage and runtime baseline remain pending. |
 
 For subsequent entries include cases/results, files changed, help used, skill evidence, and one
 remaining problem. Do not check off work based only on mentor explanation or pre-existing code.

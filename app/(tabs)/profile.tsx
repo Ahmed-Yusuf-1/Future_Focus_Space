@@ -46,7 +46,7 @@ export default function Profile() {
     const insets = useSafeAreaInsets();
     const router = useRouter();
     const runGuardedNavigation = useNavigationGuard();
-    const { isDark, colors } = useTheme();
+    const { colors } = useTheme();
     const isFocused = useIsFocused();
     
     // Retrieve the currently authenticated user from Firebase
