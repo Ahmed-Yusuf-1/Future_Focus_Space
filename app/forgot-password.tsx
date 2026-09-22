@@ -21,7 +21,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
 import { useTheme } from '../components/ThemeContext';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused } from 'expo-router/react-navigation';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');

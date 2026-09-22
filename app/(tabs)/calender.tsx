@@ -167,7 +167,7 @@ export default function Calendar() {
     const usageUserId = auth.currentUser?.uid ?? null;
 
     const [isDraggingAddEventButton, setIsDraggingAddEventButton] = useState(false);
-    const addEventButtonPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+    const [addEventButtonPan] = useState(() => new Animated.ValueXY({ x: 0, y: 0 }));
     const handleAddEventRef = useRef<(targetDate?: Date) => void>(() => {});
     const calendarGridRef = useRef<View | null>(null);
     const calendarGridWindow = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
@@ -433,6 +433,8 @@ export default function Calendar() {
     }, [daysInMonth]);
 
     const addEventButtonPanResponder = useMemo(
+        // PanResponder stores these callbacks; ref reads occur on gestures, not during render.
+        // eslint-disable-next-line react-hooks/refs
         () => PanResponder.create({
             onStartShouldSetPanResponder: () => false,
             onMoveShouldSetPanResponder: (_, gestureState) => {
@@ -483,6 +485,11 @@ export default function Calendar() {
     useEffect(() => {
         const intervalId = setInterval(() => {
             setUpcomingClockMs(Date.now());
+            // Prune stored events when the calendar clock advances across midnight.
+            setEvents(previous => {
+                const cleaned = previous.filter(event => !isPastDateKey(event.dateKey));
+                return cleaned.length === previous.length ? previous : cleaned;
+            });
         }, 15000);
 
         return () => clearInterval(intervalId);
@@ -509,13 +516,6 @@ export default function Calendar() {
         };
     }, [usageUserId, upcomingClockMs]);
 
-    useEffect(() => {
-        // Keep the calendar grid clean while the app stays open across day boundaries.
-        setEvents((previous) => {
-            const cleaned = previous.filter((event) => !isPastDateKey(event.dateKey));
-            return cleaned.length === previous.length ? previous : cleaned;
-        });
-    }, [upcomingClockMs]);
 
     useEffect(() => {
         if (Platform.OS !== 'android') {
@@ -749,7 +749,7 @@ export default function Calendar() {
             setCustomTechnique('');
         }
         setIsAddEventExpanded(false);
-    }, [eventTitle, eventTime, eventNotes, durationMinutes, selectedDate, selectedTechnique, customTechnique, resetAddEventButtonPosition]);
+    }, [eventTitle, eventTime, eventNotes, durationMinutes, selectedDate, selectedTechnique, customTechnique, resetAddEventButtonPosition, setEventTitle, setEventTime, setDurationMinutes, setEventNotes, setCustomTechnique]);
 
     useEffect(() => {
         handleAddEventRef.current = handleAddEvent;

@@ -28,41 +28,92 @@ Focus Space is an all-in-one productivity companion built to help students and p
 
 ## ⚙️ Setup & Installation
 
-1. **Clone the repository**
-2. **Install dependencies**:
+This checkout uses Expo SDK 57, React Native 0.86.3, React 19.2.3 and Node
+24.21.0 (`.node-version`). Native Firebase and Google Sign-In require a custom
+development build; use `expo-dev-client` rather than Expo Go.
+
+1. Install Node 24.21.0 (on this host: `mise install node@24.21.0`).
+2. Install the checked-in lockfiles:
    ```bash
-   npm install
+   mise exec node@24 -- npm ci
+   mise exec node@24 -- npm --prefix functions ci
    ```
-3. **Configure environment variables** in `.env` (see section below).
-4. **Start Expo development server**:
+3. Copy `.env.example` to `.env` and fill in the existing Firebase project's
+   client values. Keep the real files and values out of Git.
+4. For local Android builds, place the Firebase Android config at
+   `google-services.json`. For iOS, also supply `GoogleService-Info.plist`.
+   Both apps use `com.ahmed.focusSpace`. `app.config.js` supports alternate
+   paths via `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICES_PLIST`.
+5. After installing a matching development build on the phone, start Metro:
    ```bash
-   npx expo start
+   mise exec node@24 -- npx expo start --dev-client
    ```
-5. **Run Android build locally** (optional):
+
+If Node 24 is already selected in your shell, the `mise exec node@24 --` prefix
+can be omitted. Formatting is on demand, for example
+`npm run format:check -- eslint.config.mjs`; do not bulk-format the repository.
+
+### Android development build with EAS
+
+The existing project is linked in `app.json`; `eas.json` has development,
+preview and production profiles, each selecting its corresponding EAS environment.
+
+1. Log in with `mise exec node@24 -- npx eas-cli@latest login`.
+2. In the project's **development** EAS environment, supply the client variables
+   listed in `.env.example` and a **file** variable named `GOOGLE_SERVICES_JSON`
+   containing the real Firebase Android config. For iOS use `GOOGLE_SERVICES_PLIST`.
+   Google Sign-In also needs the development build's signing SHA-1/SHA-256
+   registered in Firebase. Use a dedicated App Check debug token for development.
+3. Run:
    ```bash
-   npx expo run:android
+   mise exec node@24 -- npx eas-cli@latest build --platform android --profile development
    ```
+4. Install the resulting APK on the Android phone, start Metro with the same
+   client environment, and run the smoke checks in `plan.md`.
+
+`.easignore` excludes native folders so EAS regenerates them with the installed
+SDK and config plugins. It also excludes local `.env` and Firebase files: configure
+EAS variables explicitly. `android/` remains tracked for local work and has been
+migrated to SDK 57. Native customizations belong in app config/plugins so EAS and
+local generation agree. **SDK 57 prebuild clears native folders by default**;
+back up any manual native work before running it. After changing Firebase files
+or native config, regenerate with `npx expo prebuild --platform android --no-install`
+before `npm run android`. Local Android builds require JDK 17 and the Android SDK.
+iOS needs a Mac/Xcode or EAS and an Apple signing/device setup; SDK 57 requires
+iOS 16.4+. If using Xcode 27, review Expo's SDK 57 scene-lifecycle migration first.
+
+### Verification
+
+```bash
+mise exec node@24 -- npm run lint -- --no-cache
+mise exec node@24 -- npm run typecheck
+mise exec node@24 -- npm test -- --watchAll=false --runInBand
+mise exec node@24 -- npm --prefix functions run typecheck
+CI=1 mise exec node@24 -- npx expo install --check
+mise exec node@24 -- npx expo-doctor@latest
+```
+
+The tests mock native services. Passing these commands or exporting JavaScript
+bundles does not establish that authentication, notifications, audio or lifecycle
+behavior works on a device. Current results and remaining setup are in `plan.md`.
 
 ## 🔐 Environment Variables
 
-Add these values to `.env` for the client app:
+`.env.example` lists the client configuration. `EXPO_PUBLIC_*` values are bundled
+into the app; never put the Gemini API key or other server secrets there.
+Keep `EXPO_PUBLIC_APP_CHECK_DEBUG_TOKEN_ANDROID` out of production builds.
 
-- `EXPO_PUBLIC_FIREBASE_API_KEY`
-- `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`
-- `EXPO_PUBLIC_FIREBASE_PROJECT_ID`
-- `EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET`
-- `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
-- `EXPO_PUBLIC_FIREBASE_APP_ID`
-- `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
-- `EXPO_PUBLIC_FIREBASE_RECAPTCHA_V3_SITE_KEY` (web App Check only)
-- `EXPO_PUBLIC_APP_CHECK_DEBUG_TOKEN_ANDROID` (local Android debug App Check)
-- `EXPO_PUBLIC_TERMS_URL` (optional override)
-- `EXPO_PUBLIC_PRIVACY_URL` (optional override)
+For Cloud Functions (`functions/.env`), configure `GEMINI_API_KEY` and
+`ENFORCE_APP_CHECK`. Backend deployment and changes to enforcement/security rules
+are separate roadmap work; this SDK upgrade does not deploy them.
 
-For Cloud Functions (`functions/.env`), configure:
+## Resuming work
 
-- `GEMINI_API_KEY`
-- `ENFORCE_APP_CHECK` (`true` to enforce App Check on callable functions)
+Read `AGENTS.md`, `project.md`, and **Resume here** in `plan.md`. A new assistant
+session in this project can be asked to “start” or “continue”; `AGENTS.md` directs
+it to the latest checkpoint and to keep those files current at milestones.
+The files are the durable handoff; temporary logs under `/tmp` are optional evidence
+and may disappear after a reboot.
 
 ## 🔥 Firebase Notes
 

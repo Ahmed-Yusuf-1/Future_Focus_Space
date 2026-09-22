@@ -5,7 +5,7 @@
  * and full height. Available on all authenticated screens.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -47,7 +47,7 @@ export default function HamburgerMenu() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { colors } = useTheme();
 
-  const slideAnim = useRef(new Animated.Value(0)).current;
+  const [slideAnim] = useState(() => new Animated.Value(0));
 
   // Load the Playfair font for menu items
   const [fontsLoaded] = useFonts({

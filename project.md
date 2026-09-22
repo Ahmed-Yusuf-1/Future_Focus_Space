@@ -11,11 +11,14 @@
 > directories are absent). Feature descriptions describe source behavior, not verified release
 > readiness. See the revised `plan.md` for the execution order and session log.
 
-> **Checkpoint 2026-09-19:** dependencies are now installed in both packages. App lint
-> has 0 errors/0 warnings, app and backend typechecks pass, and Jest passes 7 tests
-> across 2 suites. React/test-renderer both resolve to 19.1.0. Device launches and
-> production readiness remain unverified. Start a new session with `AGENTS.md` and
-> the **Resume here** section of `plan.md`; next is learner-led formatting setup.
+> **Checkpoint 2026-09-22:** assistant-led migration to Expo SDK 57.0.24,
+> React Native 0.86.3 and React/test-renderer 19.2.3. App lint, app/backend
+> typechecks and 7 tests pass; Android/iOS bundles export. Native projects generate
+> with synthetic Firebase config, and reviewed Android template updates are applied.
+> No native compile or device run yet: EAS is logged out and real Firebase/client
+> config is absent locally. Doctor's remaining icon finding and exact next action
+> are tracked in **Resume here** in `plan.md`. Formatting setup is complete.
+> `AGENTS.md` defines milestone checkpoints and how a new session resumes.
 
 ---
 
@@ -66,23 +69,23 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
 
 | Area | Choice | Version (from `package.json`) |
 |---|---|---|
-| Framework | **Expo** (managed) | `~54.0.34` |
-| Runtime | **React Native** | `0.81.5` (New Architecture **enabled**) |
-| UI library | **React** | `^19.1.0` |
-| Language | **TypeScript** (`strict: true`) | `~5.9.2` |
-| Navigation | **expo-router** (file-based) | `~6.0.23` |
+| Framework | **Expo** (managed) | `~57.0.24` |
+| Runtime | **React Native** | `0.86.3` (New Architecture required) |
+| UI library | **React** | `19.2.3` |
+| Language | **TypeScript** (`strict: true`) | `~6.0.3` |
+| Navigation | **expo-router** (file-based) | `~57.0.22` |
 | Backend | **Firebase** — Auth, Firestore, Cloud Functions, Storage, App Check | `firebase ^12.9.0`, `@react-native-firebase/app(-check) ^23.8.8` |
 | Auth (social) | **Google Sign-In** | `@react-native-google-signin/google-signin ^16.1.2` |
 | AI | **Google Gemini** via `@google/generative-ai` (**server-side only**) | `^0.24.1` |
 | Spaced repetition | **ts-fsrs** (FSRS scheduler) | `^5.3.2` |
-| Animation | **Reanimated 4** + **worklets**, **Lottie** | `reanimated ~4.1.1`, `worklets 0.5.1`, `lottie-react-native ~7.3.1` |
+| Animation | **Reanimated 4** + **worklets**, **Lottie** | `reanimated 4.5.1`, `worklets 0.10.1`, `lottie-react-native ~7.3.8` |
 | Charts | **react-native-gifted-charts** | `^1.4.70` |
 | Local storage | **AsyncStorage** | `2.2.0` |
-| Audio | **expo-audio** (recording for Active Recall) | `~1.1.1` |
-| Notifications | **expo-notifications** | `~0.32.17` |
-| Vector graphics/icons | **react-native-svg**, `@expo/vector-icons` | `15.12.1`, `^15.0.2` |
+| Audio | **expo-audio** (recording for Active Recall) | `~57.0.5` |
+| Notifications | **expo-notifications** | `~57.0.20` |
+| Vector graphics/icons | **react-native-svg**, `@expo/vector-icons` | `15.15.4`, `^15.0.2` |
 | Fonts | Google fonts (Inter, Lato, Playfair Display) + custom `.ttf`/`.otf` in `assets/fonts` | — |
-| Testing | **jest-expo** (7 tests in 2 suites; native services mocked) | `~54.0.17` |
+| Testing | **jest-expo** (7 tests in 2 suites; native services mocked) | `~57.0.5` |
 
 ---
 
@@ -143,10 +146,10 @@ Future_Focus_Space/
 ├─ firebase/              # firebaseConfig.ts (client init: auth, db, storage, App Check)
 ├─ functions/             # Cloud Functions (TypeScript) — Gemini proxy, invites, account deletion
 ├─ assets/                # fonts, images, sounds, Lottie animations
-├─ android/               # Native Android project (CNG output; gitignored in places)
+├─ android/               # Tracked SDK 57 native Android project; EAS regenerates via CNG
 ├─ firestore.rules        # Firestore security rules
-├─ app.json / eas.json    # Expo + EAS Build config
-└─ .env                   # Local client env vars (gitignored); .env.example is currently absent
+├─ app.json / app.config.js / eas.json    # Expo + EAS Build config
+└─ .env                   # Local client env vars (gitignored); copy .env.example
 ```
 
 > **Important caveat:** `components/` currently mixes four different concerns (UI, hooks, services,
@@ -277,7 +280,7 @@ defensively normalizes/migrates shapes on read.
 screens, Android notification **channels**, platform branches for the date picker.
 
 **Pending (tracked in `plan.md` Phase 3):**
-- `app.json` has a stale `edgeToEdgeEnabled: false` flag: SDK 54 makes edge-to-edge mandatory.
+- Removed obsolete newArchEnabled/edgeToEdgeEnabled app-config flags during the SDK upgrade.
   Verify native config, insets, and system-bar contrast on devices; see Step 3.2 and its Expo sources.
 - `KeyboardAvoidingView` uses `behavior="padding"` for **both** platforms on auth screens
   and Android native keyboard mode is `"pan"`; choose behavior from layout/device testing.
@@ -291,20 +294,30 @@ screens, Android notification **channels**, platform branches for the date picke
 
 ## 11. Build, environment & deployment
 
-- **Run locally:** `npm install` → `npx expo start` (dev client). `npm run android` / `npm run ios`
-  for native builds. Tests: `npm test` (jest-expo).
-- **EAS Build** profiles in `eas.json`: `development`, `preview`, `production` (production
-  auto-increments version; `appVersionSource: remote`).
-- **Client env vars** (`.env`; an example file still needs to be created): `EXPO_PUBLIC_FIREBASE_*`,
-  `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (+ iOS/Android client IDs),
-  `EXPO_PUBLIC_FIREBASE_RECAPTCHA_V3_SITE_KEY`, `EXPO_PUBLIC_APP_CHECK_DEBUG_TOKEN_ANDROID`,
-  optional `EXPO_PUBLIC_TERMS_URL` / `EXPO_PUBLIC_PRIVACY_URL` / `EXPO_PUBLIC_INACTIVITY_REENGAGEMENT_HOURS`.
-- **Functions env** (`functions/.env`): `GEMINI_API_KEY`, `ENFORCE_APP_CHECK`.
-- **Firebase deploys:** `firebase deploy --only firestore:rules` after rule changes; deploy
-  functions after backend changes. Google Sign-In needs matching SHA-1/SHA-256 fingerprints +
-  valid `google-services.json`.
-- **Native config:** `com.ahmed.focusSpace` (iOS + Android); permissions: `RECORD_AUDIO`,
-  `INTERNET`, `MODIFY_AUDIO_SETTINGS`. New Architecture enabled.
+- **Runtime/install:** Node 24.21.0 (`.node-version`); `npm ci` in the root and
+  `functions/`. Use `mise exec node@24 --` on this host. React/test-renderer stay
+  exactly aligned. Start Metro with `npx expo start --dev-client` after installing
+  an SDK 57 development build. Full setup/check commands: `README.md`.
+- **EAS Build:** development/preview/production profiles select matching EAS
+  environments and Node 24.21.0. Production still auto-increments its remote version.
+- **Client config:** `.env.example` lists the actual source variables. Configure the
+  same client values for local Metro and the selected EAS environment. `EXPO_PUBLIC_*`
+  values enter the bundle; no server secrets. Android debug App Check token is for
+  development only. Gemini secrets stay in `functions/.env` / server configuration.
+- **Native config:** `com.ahmed.focusSpace` on both platforms. Firebase App/App Check,
+  Google Sign-In, audio, notifications, fonts, assets and splash are configured through
+  plugins. iOS uses static frameworks with RNFBApp/RNFBAppCheck linked as libraries;
+  minimum iOS 16.4. Xcode 27 needs the separate SDK 57 scene-lifecycle opt-in.
+- **Firebase files:** local gitignored `google-services.json` and
+  `GoogleService-Info.plist`, or override paths with `GOOGLE_SERVICES_JSON` /
+  `GOOGLE_SERVICES_PLIST`. EAS expects file-type variables with those names; the
+  local files are excluded from upload. Signing fingerprints must match Firebase.
+- **Native generation:** `android/` is tracked and migrated; `ios/` is absent.
+  `.easignore` excludes both so EAS generates them from config. SDK 57 prebuild
+  clears native directories by default; preserve manual work first and encode
+  customizations in plugins. No native Firebase fixture was copied into the app.
+- **Deployment:** no deploy occurred. Security rules, backend enforcement, signing,
+  and native/device validation remain separate checks in `plan.md`.
 
 ---
 
@@ -331,7 +344,7 @@ limiting, FSRS integration, and a theming system. Runtime behavior still needs b
 
 Known gaps (full roadmap in **`plan.md`**): `components/` mixes concerns; three god-components;
 no `AuthContext`; no error boundary; scattered/global storage keys; minimal tests and accessibility;
-existing ESLint config does not extend the installed Expo config; Firestore ownership gap; missing
+lint scope is limited to app/components with eight documented local compiler-rule exceptions; Firestore ownership gap; missing
 Storage rules; cross-platform behavior unverified; Deep Work unimplemented; AI prompts hardcoded.
 
 ➡️ **Next:** read **`plan.md`** for the prioritized, step-by-step improvement roadmap.

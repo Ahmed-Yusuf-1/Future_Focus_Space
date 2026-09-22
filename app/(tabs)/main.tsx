@@ -24,10 +24,10 @@ export default function Main() {
   const runGuardedNavigation = useNavigationGuard();
   const { isDark, colors } = useTheme();
   const [isGrowPrefix, setIsGrowPrefix] = useState(false);
-  const animatedFirstLetterOpacity = useRef(new Animated.Value(1)).current;
-  const animatedFirstLetterTranslateY = useRef(new Animated.Value(0)).current;
-  const animatedSecondLetterOpacity = useRef(new Animated.Value(1)).current;
-  const animatedSecondLetterTranslateY = useRef(new Animated.Value(0)).current;
+  const [animatedFirstLetterOpacity] = useState(() => new Animated.Value(1));
+  const [animatedFirstLetterTranslateY] = useState(() => new Animated.Value(0));
+  const [animatedSecondLetterOpacity] = useState(() => new Animated.Value(1));
+  const [animatedSecondLetterTranslateY] = useState(() => new Animated.Value(0));
   const isPrefixAnimating = useRef(false);
 
   useEffect(() => {

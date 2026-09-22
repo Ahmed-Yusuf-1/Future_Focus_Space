@@ -1,4 +1,4 @@
-import React, {useState, useRef, useEffect} from 'react';
+import React, {useState, useEffect} from 'react';
 import {Text, View, StyleSheet, TextInput, ScrollView, Animated, ActivityIndicator, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard} from 'react-native';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -98,7 +98,6 @@ export default function ActiveRecall(){
     const [recording, setRecording] = useState<AudioRecorder | null>(null);
 
     // Core quiz/session state.
-    const [overallScore, setOverallScore] = useState(100)
     const [prompt, setPrompt] = useState('');
     const [loading, setLoading] = useState(false);
     const [pressed, setPressed] = useState(false)
@@ -179,14 +178,6 @@ export default function ActiveRecall(){
         return cache[normalizedTopic]?.weaknesses || [];
     };
 
-    // Chart slices for final score visualization.
-    const [pieData, setPieData] = useState([
-    {value: finalScores.quizscore, color: organicTheme.green, text: 'Quiz Score'},
-    {value: finalScores.clarity, color: organicTheme.blue, text: 'Clarity'},
-    {value: finalScores.keywords, color: organicTheme.beige, text: 'Keywords'},
-    {value: finalScores.detail, color: '#C8B6A6', text: 'Detail'},
-]);
-
 const [isKeyboardVisible, setKeyboardVisible] = useState(false);
 
 const [fontsLoaded] = useFonts({
@@ -213,21 +204,19 @@ useEffect(() => {
 
    
 
-useEffect(() => {
-        setPieData([
-            {value: finalScores.quizscore *10, color: organicTheme.green, text: 'Quiz Score'},
-    {value: finalScores.clarity *10, color: organicTheme.blue, text: 'Clarity'},
-    {value: finalScores.keywords *10, color: organicTheme.beige, text: 'Keywords'},
-    {value: finalScores.detail *10, color: '#C8B6A6', text: 'Detail'},
-        ])
-
-        setOverallScore(((finalScores.clarity + finalScores.detail + finalScores.keywords + finalScores.quizscore) * 10) / 4)
-    }, [finalScores])
+// Chart slices and overall score are derived from the current grading result.
+const pieData = [
+    { value: finalScores.quizscore * 10, color: organicTheme.green, text: 'Quiz Score' },
+    { value: finalScores.clarity * 10, color: organicTheme.blue, text: 'Clarity' },
+    { value: finalScores.keywords * 10, color: organicTheme.beige, text: 'Keywords' },
+    { value: finalScores.detail * 10, color: '#C8B6A6', text: 'Detail' },
+];
+const overallScore = ((finalScores.clarity + finalScores.detail + finalScores.keywords + finalScores.quizscore) * 10) / 4;
 
 
-    const dot1 = useRef(new Animated.Value(0)).current;
-    const dot2 = useRef(new Animated.Value(0)).current;
-    const dot3 = useRef(new Animated.Value(0)).current;
+    const [dot1] = useState(() => new Animated.Value(0));
+    const [dot2] = useState(() => new Animated.Value(0));
+    const [dot3] = useState(() => new Animated.Value(0));
 
     //Audio start record
     async function startRecording(){

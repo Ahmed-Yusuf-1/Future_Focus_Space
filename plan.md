@@ -5,71 +5,104 @@
 >
 > New here? Read **`project.md`** first for the full picture of the app. Then come back.
 
-## Resume here — 2026-09-19
+## Resume here — 2026-09-22
 
-**Finished:** the learner's app/backend TypeScript fixes and Expo ESLint configuration,
-followed by the assistant's explicitly requested cleanup of all 43 remaining warnings.
-The current app lint result is **0 errors, 0 warnings**. No rules were disabled to obtain it.
-The existing rendering test was repaired and timer regression tests were added.
+**Current objective:** finish the SDK 57 development-build baseline before later
+roadmap work. The user explicitly delegated this migration to the assistant;
+return to mentoring after the upgrade/build handoff is resolved.
 
-**Next problem: finish Step 0.1 by adding on-demand Prettier formatting.** Return to
-mentoring mode: briefly explain linting versus formatting, then let the learner add
-the dependency, configuration, generated-file ignores, and scripts. Demonstrate on
-one small file; avoid a repository-wide reformat. Done when that file formats
-consistently on repeated runs and lint/typecheck/tests still pass. The warning cleanup
-is complete; do not restart the Pomodoro refresher or repeat diagnostic quizzes.
+**Implemented:** repaired the partial SDK 55 install, verified SDK 55 → 56 → 57,
+and installed **Expo 57.0.24, React Native 0.86.3, React/renderer 19.2.3** with
+TypeScript 6.0.3 and aligned Expo packages. Root installs use the new lockfile and
+Node 24.21.0. No `--force` or `--legacy-peer-deps` workaround was used.
+Source/API migrations, Firebase/config plugins, Android native template updates,
+Node/EAS configuration and setup docs are saved. User's Prettier work is preserved.
+No commit, push, deployment, signed build or device launch occurred.
 
-**Current mentoring checkpoint:** context reread; Prettier is still absent from
-root devDependencies and no Prettier config/ignore file was found. Learner's first
-action is to install it locally with `npm install --save-dev --save-exact prettier`.
-Review the resulting dependency entry before moving to configuration and scripts.
+**One next problem: produce and smoke-test the SDK 57 Android development build.**
+EAS `whoami` reports **Not logged in**; this checkout lacks `.env`,
+`google-services.json` and `GoogleService-Info.plist`. The user must authenticate
+EAS locally and supply the existing project's client/Firebase configuration.
+See `README.md` and `.env.example`; do not invent working credentials. EAS file
+variables are `GOOGLE_SERVICES_JSON` / `GOOGLE_SERVICES_PLIST`. The development
+profile uses the development EAS environment. After setup, run
+`mise exec node@24 -- npx eas-cli@latest build --platform android --profile development`,
+then `mise exec node@24 -- npx expo start --dev-client` with matching client values.
 
-### Verified checkpoint
+**One outstanding Doctor finding:** the existing `assets/images/icon.png` is
+1100×1108; both icon fields require a square image. Doctor passes 20/21 checks.
+An asynchronous question asks whether to use a script to pad four transparent
+pixels on each side, preserving the logo. No answer received at this checkpoint;
+the icon has not been changed. Explicit script authorization is required by the
+assistant's image-tool instructions. After the answer, fix the icon, regenerate
+native assets in scratch, apply only reviewed changes, and rerun Doctor.
 
-Run from the repository root; commands below all exited 0 on September 19:
+### Verified SDK 57 checkpoint
 
-| Check | Command | Result |
-| --- | --- | --- |
-| App lint, without cache | `npm run lint -- --no-cache` | 0 errors, 0 warnings |
-| Strict warning gate | `./node_modules/.bin/eslint app components --max-warnings=0 --no-cache` | Passed |
-| App TypeScript | `npm run typecheck` | No diagnostics |
-| Backend TypeScript | `mise exec node@24 -- npm --prefix functions run typecheck` | No diagnostics |
-| Tests, once | `npm test -- --watchAll=false --runInBand` | 2 suites, 7 tests passed |
-| Diff whitespace | `git diff --check` | Passed |
+All checks used Node 24.21.0; npm is 11.19.0 on this host.
 
-App checks ran under Node 26.7.0/npm 11.19.0; backend checking used Node 24.
-React and `react-test-renderer` now both resolve to 19.1.0. Dependencies are installed
-in both packages. Package and lockfile changes are included; future installs should
-use the lockfiles (`npm ci` in each package). A fresh-install baseline is still pending.
-Unused direct lint dependencies from the old generic configuration were removed;
-Expo still supplies the React/TypeScript lint plugins through its preset.
+| Check | Result |
+| --- | --- |
+| Fresh root install (`npm ci`) | Passed at SDK 56 and 57; matching manifest/lockfile |
+| `CI=1 npx expo install --check` | Dependencies up to date |
+| `npm run lint -- --no-cache` | 0 errors, 0 warnings |
+| `npm run typecheck` | Passed |
+| `npm --prefix functions run typecheck` | Passed |
+| `npm test -- --watchAll=false --runInBand` | 2 suites, 7 tests passed |
+| `npx expo export --platform android --platform ios` | Both bundles exported; no runtime validation implied |
+| Android + iOS `expo prebuild --no-install` in scratch | Passed with clearly synthetic Firebase files, no native compilation |
+| `npx expo-doctor@latest --verbose` | 20/21; only existing non-square icon remains |
+| `npm run format:check -- eslint.config.mjs app.config.js` | Passed |
+| Root `npm audit --json` | 18 moderate, 0 high/critical; not a backend/security audit |
+| `git diff --check` | Passed (Git notes Gradle batch file CRLF normalization) |
 
-### What changed, and what remains
+Lint uses the Expo preset over app/components. The new compiler checks required
+render/animation repairs. **Eight documented local exceptions** preserve existing
+lifecycle effects and PanResponder's deferred callbacks; hooks ordering and
+exhaustive-deps remain enabled. Review those exceptions during lifecycle work;
+this result is not a claim that all prior hook behavior is proven correct.
+The six timer regressions and rendering test mock native services.
 
-- Removed unused imports/state/helpers and replaced loose status comparisons.
-- Stabilized timer controls and calendar callbacks; supplied effect dependencies;
-  moved stateless calendar/push-registration helpers out of component scope.
-- Timer drift correction reads current state via a functional update. AI plan
-  items are memoized so completion cleanup does not trigger a render loop.
-- Moved stale collaboration-storage cleanup into restoration after reading the
-  saved connection; the old separate mount effect could race those reads.
-- Tests cover ticking, stable controls, pause/resume, the selected duration, reset
-  persistence, background time, automatic/manual breaks, and rendered text/font.
-  Native audio, notifications, and storage are mocked; these are not device tests.
-- **Still pending in 0.0b:** reproducible fresh installs/runtime alignment, Expo
-  compatibility/doctor review, setup documentation/config examples, and a dev-build
-  launch. Check solo timer controls, navigate away/back, background/foreground,
-  two-device host/guest pause/resume/end/restoration, calendar add/drag, and notification
-  toggles on available Android/iOS devices. iOS execution needs a suitable Mac/EAS/device
-  route from this Linux host. None of these runtime checks is marked passed.
-- **Still pending in 0.1:** formatting and broader lint coverage/environment review.
-  `expo lint` currently covers `app/` and `components/`; backend/root tooling policies
-  remain separate work. Security, account isolation, and release gates remain open.
-- The assistant's regression tests do not complete the learner's Step 0.6 exercise.
-  Review these changes before committing; this session made no commit or deployment.
+### Native/build details and remaining limits
 
-For a new session in this repository, start with: **“Read AGENTS.md and the Resume here
-section of plan.md. Continue Step 0.1 with me implementing the formatting setup.”**
+- Reviewed Android generation updates Gradle to 9.3.1, the Hermes compiler path,
+  ExpoReactHostFactory, Google Services 4.4.4, edge-to-edge and generated resources.
+  Existing debug keystore is preserved. No synthetic Firebase file entered the repo.
+- `app.json` removes retired newArchEnabled/edgeToEdgeEnabled/splash fields; the
+  splash plugin preserves the background/image. Firebase App/App Check plugins
+  and iOS static linkage are explicit. iOS minimum is 16.4; Xcode 27 needs Expo's
+  separate scene-lifecycle opt-in before an iOS build on that toolchain.
+- `app.config.js` accepts EAS Firebase file variables. `.easignore` was malformed
+  (escaped newlines/NUL); it is now plain text and excludes native directories for
+  EAS CNG, local env/Firebase files, dependencies and outputs. `android/` stays
+  tracked; `ios/` is absent. SDK 57 prebuild clears native directories by default:
+  preserve manual work and keep customizations in config/plugins.
+- Root audit findings remain; npm's suggested fixes include major downgrades and
+  were not applied. Unapproved install-script warnings remain for @firebase/util,
+  protobufjs and unrs-resolver. Backend fresh install/audit remains separate work.
+- No native compiler/toolchain is available on the inspected PATH, and EAS is logged
+  out. Prior user-reported Android/Play Console tests are historical. iOS runtime
+  checks remain pending. Expo Go does not support this app's native integrations.
+- Smoke checks: auth + Google Sign-In/App Check, solo timer controls, background /
+  foreground, navigate away/back, notification/audio toggles, two-device host/guest
+  pause/resume/end/restoration, calendar add/drag and edge-to-edge/keyboard/back
+  behavior, plus flashcard flip/swipe/review and quiz results. Record actual devices
+  and outcomes; do not mark 0.0b complete from bundle/prebuild success.
+- Formatting setup in 0.1 is complete; broader lint coverage, security/account
+  isolation and release gates are still open. Assistant implementation is not
+  evidence of independent learner skill and does not complete the 0.6 exercise.
+
+**Session continuity:** `AGENTS.md` now requires checkpointing at milestones and
+before handoffs/context resets. In a new session opened in this repository, say
+**“start”** or **“continue”**. Read this section and the latest record first.
+This is file-based continuity; it does not promise that a model can observe an
+abrupt interruption before it happens. No recurring background automation was created.
+
+Temporary evidence (optional, may disappear after reboot): starting config/native
+backup and SDK 55/56 manifests in `/tmp/focus-upgrade-backup-v0vk36xv`; original
+SDK 54 dependencies/lock in `/tmp/focus-migration-dependencies/sdk54-20260922`;
+SDK 57 generation in `/tmp/focus-sdk57-native-check`, bundles in
+`/tmp/focus-sdk57-export`, and `/tmp/focus-sdk57-*.log` check outputs.
 
 > **Revised 2026-09-04:** this is the authoritative roadmap. The pre-existing
 > `MENTORING_PLAN.md` is preserved as a provisional historical supplement; its claim that
@@ -203,11 +236,12 @@ These fixes pay off on every future step. They're ordered so each one makes the 
   app lint and the seven current tests pass. Fresh installs, compatibility review,
   and device launch remain pending. `.env.example`, `storage.rules`, and CI are still absent.
 
-### Step 0.1 — Repair ESLint integration; add formatting 🟢 `S` — FORMATTING NEXT
+### Step 0.1 — Repair ESLint integration; add formatting 🟢 `S` — FORMATTING VERIFIED
 - **Goal:** Automated linting + consistent formatting across the project.
 - **Why it matters:** Catches bugs (unused vars, missing hook deps, `==` vs `===`) before runtime
   and ends manual style debates. Expo's flat preset and scoped Jest globals are now
-  configured; the app's lint findings are resolved. Prettier is not yet declared.
+  configured; the app's lint findings are resolved. Prettier 3.9.8 is installed;
+  its configuration, ignores, scripts, and repeatable single-file formatting are verified.
 - **Files involved:** existing `eslint.config.mjs`, new `.prettierrc`, `package.json` scripts.
 - **Concepts to learn:** what a linter vs a formatter does; Expo's recommended ESLint config
   (`eslint-config-expo`); the `react-hooks` plugin and the "exhaustive-deps" rule.
@@ -217,8 +251,8 @@ These fixes pay off on every future step. They're ordered so each one makes the 
   Read a few diagnostics; fix one category at a time. Avoid repository-wide formatting churn.
 - **Acceptance criteria:** `npm run lint` runs; Prettier formats on demand; you can explain two
   warnings it surfaced.
-- **Status:** App lint configuration/cleanup complete; formatting and broader lint-scope
-  review remain. See **Resume here** for the next single problem.
+- **Status:** App lint configuration/cleanup and on-demand formatting complete;
+  broader lint-scope review remains. See **Resume here** for the next single problem.
 
 ### Step 0.2 — Clean stray logs & silent failures 🟢 `S`
 - **Goal:** Review debug logs and silent `catch {}` blocks one module at a time.
@@ -834,8 +868,27 @@ understand every line you ship.
 | 2026-09-19 | 0.1: JSX lint errors resolved | Mentor verified the three apostrophe escapes preserve the text and reran ESLint over app/components: exit 0, 0 errors, 47 warnings. Warnings still include 21 unused variables, 20 hook dependencies, 4 duplicate imports, and 2 equality checks. | Learner combines duplicate named imports in settings and root layout, preserving every imported name, then reruns lint and typecheck. Expected lint result is 0 errors/43 warnings; broader baseline and configuration checks remain pending. |
 | 2026-09-19 | 0.1: Duplicate imports consolidated | Mentor reviewed both import edits: all names preserved. Learner reports 0 lint errors/43 warnings; mentor independently reran app typecheck with exit 0 and no diagnostics. | Learner replaces the two loose status comparisons in the Pomodoro animation effect with strict equality, then reruns lint and typecheck. Expected 0 errors/41 warnings; runtime and remaining baseline work still pending. |
 | 2026-09-19 | 0.1: All warnings fixed; session handoff saved | At the learner's explicit request, assistant fixed the 43 remaining warnings across app/components, preserving prior edits. Changes include unused code removal, strict equality, stable callbacks/effect dependencies in calendar/Pomodoro/notifications, latest-state drift correction, memoized plan cleanup, and removal of racing mount cleanup. Updated package/lockfile to match test-renderer to React 19.1.0 and remove obsolete direct lint presets/plugins. Repaired StyledText's asynchronous test and added six mocked timer regressions. Uncached lint and strict warning gate: 0 findings; app/backend typechecks: exit 0; Jest: 2 suites/7 tests passed; diff whitespace: clean. Added AGENTS.md and updated this plan/project briefing. No device test, commit, or deployment; assistant work is not new evidence of independent learner skill. | Resume mentoring: learner adds on-demand Prettier setup in Step 0.1, trying one small file without bulk formatting. Then resume the remaining 0.0b baseline checks before later phases. |
-
 | 2026-09-19 | 0.1: Formatting lesson resumed | Assistant reread AGENTS.md, project.md, Resume here, and the latest session record; inspected package/config files and existing changes, and checked official Prettier installation guidance. Only plan.md updated; no implementation or dependency changes, executable checks not rerun, and no new learner skill evidence. Previous verification remains the recorded baseline. | Learner installs Prettier as an exact local devDependency; review the package entry, then guide configuration, generated-file ignores, scripts, and a single-file formatting check. Broader lint coverage and runtime baseline remain pending. |
+| 2026-09-19 | 0.1: Prettier installed | Learner ran the guided install command. Mentor verified exact 3.9.8 entries in package.json/lockfile and local CLI version (exit 0). Install output reports 48 vulnerabilities and uncovered install scripts for @firebase/util, protobufjs, and unrs-resolver; no audit or script review performed. Assistant updated only plan.md; lint/typechecks/tests not rerun yet. Evidence is successful guided installation, not independent configuration skill. | Learner writes the root .prettierrc JSON object; then review ignores/scripts and verify single-file formatting. Dependency findings and runtime baseline remain open. |
+| 2026-09-22 | 0.1: Prettier configuration verified | Learner wrote .prettierrc with singleQuote/semi true and tabWidth 2, then reported correcting the editor language mode after guidance. Mentor inspected the saved JSON and successfully resolved all three settings through the installed Prettier API. Assistant updated only plan.md; no formatting or full lint/typecheck/test runs this turn. Evidence: guided JSON configuration, not independent tooling mastery. | Learner creates .prettierignore for generated output and lockfiles; scripts and single-file repeatability checks follow. Broader lint coverage, dependency findings, and runtime baseline remain open. |
+
+| 2026-09-22 | 0.1: Prettier ignores verified | Learner added six ignore patterns. Mentor inspected .prettierignore and used the installed Prettier getFileInfo API: representative files under all five generated directories and both package lockfiles report ignored, while eslint.config.mjs remains included. Assistant updated only plan.md; no files formatted or full project checks run. Evidence: correct ignore file written with explicit guidance. | Learner adds format and format:check scripts accepting caller-supplied paths; review scripts, then format eslint.config.mjs twice and verify project checks. Broader lint coverage and baseline gaps remain pending. |
+
+| 2026-09-22 | 0.1: On-demand formatting verified; return to 0.0b | Learner added format/format:check scripts and ran formatting on eslint.config.mjs. Mentor reviewed the formatting-only diff and correct scripts; installed Prettier API produces identical content on another pass. Formatting check, uncached app lint (0 findings), app/backend typechecks, 2 Jest suites/7 tests, and diff whitespace all pass. Assistant updated only plan.md. Evidence: guided tooling setup and execution; no new runtime or independent hook knowledge inferred. | Learner runs CI=1 npx expo install --check and shares output; review compatibility before upgrades. Broader lint coverage, dependency audit/install-script findings, fresh installs/runtime alignment, doctor, setup docs, and Android/iOS runtime checks remain pending. |
+
+| 2026-09-22 | 0.0b: Expo compatibility mismatches captured | Learner supplied the check output listing six patch mismatches within SDK 54. Mentor verified installed versions and declared ranges locally and reviewed official Expo CLI guidance. No dependencies changed and no project checks rerun; assistant updated only plan.md. Evidence: learner ran the guided compatibility diagnostic. | Learner runs npx expo install --fix and repeats CI=1 npx expo install --check after successful installation; review resulting diff and rerun project checks. Wider baseline and security findings remain pending. |
+
+| 2026-09-22 | SDK 57 upgrade strategy discussed | User asked whether to upgrade Expo before other packages. Mentor checked current official SDK 57 release notes and upgrade guidance: SDK 54 is nearing its critical-fix cutoff; incremental SDK upgrades are recommended. Assistant updated only plan.md; no package changes or new checks, and no learner skill evidence inferred from advice. | Finish the existing SDK 54 compatibility checkpoint and record a dev-build launch; proposed next maintenance work is 54 → 55 → 56 → 57, matching dependencies and checking native integrations at each step. Migration not started. |
+
+| 2026-09-22 | SDK upgrade sequence accepted; preparation started | User agreed to start. Mentor confirmed all six installed versions are still at the reported SDK 54 baseline; patch alignment has not happened. Android directory exists, iOS directory is absent; adb, java, and emulator are not on this shell's PATH (not proof they are uninstalled). EAS development profile exists. Assistant updated only plan.md; no packages, native files, or checks changed. No new learner skill evidence. | Learner runs npx expo install --fix, then CI=1 npx expo install --check if install succeeds. Review changes and checks, then resolve the development-build route before SDK 55. |
+
+| 2026-09-22 | 0.0b: SDK 54 patches and automated checks pass | Learner reports compatibility check passes. Mentor verified all six installed versions match lockfile and expected SDK 54 patches; React/test-renderer remain 19.1.0. Reviewed package diff and lockfile version changes (includes transitive Expo/Babel/tooling refreshes). Uncached lint has 0 findings; app/backend typechecks, 2 suites/7 tests, single-file format check, and diff whitespace pass. Assistant updated only plan.md. Initial lockfile comparison hit a child-process permission error; shell export plus JSON comparison succeeded. Device/build availability requested; no native launch or new independent skill assessment. | Establish device and development-build route, then record an SDK 54 launch before SDK 55. Doctor, fresh installs/runtime alignment, audit/install-script review, broader lint scope, and cross-platform runtime checks remain open. |
+
+| 2026-09-22 | User deferred device build to SDK 57; SDK 55 preparation | User identified Android phone, reported prior development and Play Console testing, and requested upgrades before the next build. Mentor reviewed SDK 55 migration notes, app config, and native tracking; verified mise Node 24.21.0. SDK 55 removes newArchEnabled/edgeToEdgeEnabled config fields; tracked Android sources require native migration review. Assistant updated only plan.md; no package changes or new project checks. Earlier testing is user-reported historical evidence, not upgraded-build validation. | Learner installs expo@^55.0.0 under Node 24; inspect its expected versions and align dependencies including React/test-renderer, then resolve config/source migrations and run checks. Continue through 56/57 before Android build as requested; iOS evidence remains pending. |
+
+| 2026-09-22 | 0.0b: Expo 55 package installed; dependency alignment next | Learner ran the guided Node 24 install and reported success with 46 audit vulnerabilities, a glob deprecation, and three uncovered install scripts. Mentor verified expo 55.0.31, read bundled package targets (React 19.2.0/RN 0.83.10), and checked the official SDK 55 template's @types/react ~19.2.2. Expo's package map omits react-test-renderer; its explicit version must be aligned separately. Assistant updated only plan.md; no project checks run against the incomplete migration. | Learner updates the two devDependency values (react-test-renderer 19.2.0, @types/react ~19.2.2), then runs mise exec node@24 -- npx expo install --fix. Review install output/versions before config fixes and checks; Android build remains deferred to SDK 57. |
+
+| 2026-09-22 | 0.0b: SDK 55 install conflict diagnosed | Learner supplied ERESOLVE from datetimepicker's optional Windows peer. Mentor inspected npm log, package/lock/installed state: regular package.json dependencies changed, devDependencies remained old, Windows is absent from the old installed tree. In isolated /tmp copies with four devDependency corrections, npm 11.19.0/Node 24 reproduced failure with old lock and succeeded without it (package-lock-only, ignore-scripts, no force/legacy peer bypass). Successful temporary lock resolves datetimepicker 8.6.0, RN 0.83.10, React/DOM/renderer 19.2.0, types 19.2.18, Jest Expo 55.0.22, ESLint Expo 55.0.1, Windows absent. Offline/DNS-restricted attempts could not resolve; network-enabled isolated checks succeeded. Assistant changed only plan.md in repo; no completed project install or test run. | Learner saves the four devDependency corrections, backs up/moves node_modules and package-lock.json to a unique /tmp directory, then installs under Node 24. Review installed tree, compatibility and doctor, config migration, and project checks before SDK 56. Android build remains deferred to 57. |
 
 For subsequent entries include cases/results, files changed, help used, skill evidence, and one
 remaining problem. Do not check off work based only on mentor explanation or pre-existing code.
@@ -856,3 +909,40 @@ remaining problem. Do not check off work based only on mentor explanation or pre
   edge-to-edge and version-specific API restrictions for Step 3.2.
 - [React Native 0.81 Modal](https://reactnative.dev/docs/0.81/modal): `onRequestClose` and
   `BackHandler` behavior for Step 3.3.
+
+### 2026-09-22 — Assistant-led migration checkpoint
+
+User explicitly delegated implementation. Assistant fixed the incomplete SDK 55
+manifest, resolved a fresh lock without force/legacy peer bypass, and installed
+under Node 24.21.0. SDK 55 compatibility, uncached lint, typecheck and 7 tests pass
+after the theme fallback and explicit Babel preset fixes. SDK 56 clean install
+and compatibility/tests pass; source/lint migration in progress. Backups recorded
+in Resume here. No new learner-skill evidence, native build, commit or deployment.
+
+### 2026-09-22 — SDK 56 checkpoint
+
+Assistant installed SDK 56.0.22 with RN 0.85.3/React 19.2.3. Compatibility,
+typecheck, uncached lint and 7 tests pass. Migrated navigation imports; replaced
+removed style aliases; stabilized Animated objects via lazy state; derived quiz
+scores directly; reconciled flashcard/plan state before rendering; moved calendar
+pruning into its clock callback; used an SSR snapshot for client-only values.
+Eight precise new compiler-lint exceptions document preserved lifecycle/gesture
+behavior. No broad hooks-rule disabling. SDK 57 clean install underway. No device
+evidence or learner skill inferred; next is 57 verification and native migration.
+
+### 2026-09-22 — SDK 57 implementation and durable handoff
+
+Assistant completed the authorized dependency/source/native migration through
+SDK 57.0.24, RN 0.86.3 and React/renderer 19.2.3. Fresh lock resolution/install,
+compatibility, uncached lint, app/backend typechecks, 7 tests and both native JS
+bundle exports pass. Generated Android/iOS in scratch with synthetic Firebase
+config; reviewed/applied Android changes, preserving the debug key and excluding
+fixtures. Migrated splash to a plugin, added native Firebase/App Check/iOS linkage,
+EAS file-variable support, fixed malformed .easignore, pinned Node and documented
+setup in README/.env.example/project.md. AGENTS.md provides milestone checkpoints
+and new-session resume behavior. Eight local compiler-lint exceptions are explicit.
+Root audit: 18 moderate (0 high/critical), no automatic fixes. Doctor: 20/21, icon
+is 1100×1108 and awaits the user's script-padding preference. EAS is logged out,
+local Firebase/client config absent; no real native build or device launch. No
+commit/deploy or new learner-skill evidence. Next: resolve icon and EAS/Firebase
+setup, then Android development build and recorded smoke checks before later roadmap work.

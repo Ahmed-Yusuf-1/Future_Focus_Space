@@ -9,19 +9,25 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "324710914967-1k6aeppu0ddffbris6v4k4o69jjaab02.apps.googleusercontent.com"
-      }
+      },
+      "node": "24.21.0",
+      "environment": "development"
     },
     "preview": {
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "324710914967-1k6aeppu0ddffbris6v4k4o69jjaab02.apps.googleusercontent.com"
-      }
+      },
+      "node": "24.21.0",
+      "environment": "preview"
     },
     "production": {
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "324710914967-1k6aeppu0ddffbris6v4k4o69jjaab02.apps.googleusercontent.com"
-      }
+      },
+      "node": "24.21.0",
+      "environment": "production"
     }
   },
   "submit": {

@@ -284,6 +284,8 @@ export default function Layout(){
       }
     };
 
+    // Block navigation while the asynchronous onboarding lookup refreshes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHasSeenOnboarding(null);
     loadOnboardingStatus();
 

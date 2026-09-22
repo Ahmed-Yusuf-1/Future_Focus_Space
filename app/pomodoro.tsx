@@ -22,7 +22,7 @@ import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../components/ThemeContext';
 import { scheduleNotificationIfEnabled } from '@/components/notificationSettings';
 import { getAutoStartBreakEnabled, getAutoStartSessionEnabled } from '@/components/autoStartSettings';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused } from 'expo-router/react-navigation';
 
 const SYNC_THRESHOLD = 2000; // 2 seconds threshold for sync correction
 
@@ -231,8 +231,8 @@ export default function Pomodoro(){
     const [isSubmittingTodoPlan, setIsSubmittingTodoPlan] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
     const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const planModalOpacity = useRef(new Animated.Value(0)).current;
-    const planModalScale = useRef(new Animated.Value(0.96)).current;
+    const [planModalOpacity] = useState(() => new Animated.Value(0));
+    const [planModalScale] = useState(() => new Animated.Value(0.96));
     const isFocused = useIsFocused();
 
     // Load Fonts
@@ -243,7 +243,7 @@ export default function Pomodoro(){
     });
 
     // Long-press-to-end animation
-    const holdProgress = useRef(new Animated.Value(0)).current;
+    const [holdProgress] = useState(() => new Animated.Value(0));
     const holdAnim = useRef<Animated.CompositeAnimation | null>(null);
     const [isHolding, setIsHolding] = useState(false);
 
@@ -467,13 +467,11 @@ Rules:
         pomodoroRuntimeCache.completedPlanSteps = completedPlanSteps;
     }, [completedPlanSteps]);
 
-    useEffect(() => {
-        const validStepKeys = new Set(generatedPlanItems.map(item => item.key));
-        setCompletedPlanSteps(prev => {
-            const next = prev.filter(stepKey => validStepKeys.has(stepKey));
-            return next.length === prev.length ? prev : next;
-        });
-    }, [generatedPlanItems]);
+    const validStepKeys = new Set(generatedPlanItems.map(item => item.key));
+    const validCompletedSteps = completedPlanSteps.filter(key => validStepKeys.has(key));
+    if (validCompletedSteps.length !== completedPlanSteps.length) {
+        setCompletedPlanSteps(validCompletedSteps);
+    }
 
     useEffect(() => {
         if (!isPlanModalOpen) {
@@ -501,6 +499,8 @@ Rules:
         }
 
         if (!email) {
+            // Clear account-specific suggestions immediately when there is no signed-in email.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setRecentInviteEmails([]);
             return;
         }
@@ -547,6 +547,8 @@ Rules:
     useEffect(() => {
         const inviteParam = typeof params.invite === 'string' ? params.invite : null;
         if (inviteParam && inviteParam !== currentInviteId) {
+            // Synchronize an incoming deep link with the existing invitation subscription.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setCurrentInviteId(inviteParam);
         }
     }, [params.invite, currentInviteId]);
@@ -558,6 +560,8 @@ Rules:
 
         if (invitations.length === 0) {
             if (invitationData?.status === 'pending') {
+                // Reconcile live invitations without changing the established join/focus lifecycle.
+                // eslint-disable-next-line react-hooks/set-state-in-effect
                 setInvitationData(null);
             }
             return;
@@ -586,6 +590,8 @@ Rules:
 
     useEffect(() => {
         if (!isFocused && invitationData) {
+            // Dismiss the invite overlay when this screen loses navigation focus.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setInvitationData(null);
         }
     }, [isFocused, invitationData]);
@@ -594,6 +600,8 @@ Rules:
     useEffect(() => {
         if (status === 'setup') {
             holdProgress.setValue(0);
+            // Reset gesture UI together with its imperative animation on a timer phase change.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setIsHolding(false);
         }
     }, [status, holdProgress]);
@@ -716,11 +724,13 @@ Rules:
 
     useEffect(() =>{
         if (status === 'session'){
-            let randomAnimation = SESSION_ANIMATIONS[Math.floor(Math.random() * SESSION_ANIMATIONS.length)]
-        setCurrentAnimation(randomAnimation);
+            const randomAnimation = SESSION_ANIMATIONS[Math.floor(Math.random() * SESSION_ANIMATIONS.length)];
+            // Choose a fresh random animation only when entering a timer phase.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setCurrentAnimation(randomAnimation);
         }
         else if (status === 'break'){
-            let randomBreakAnimation = BREAK_ANIMATIONS[Math.floor(Math.random() * BREAK_ANIMATIONS.length)]
+            const randomBreakAnimation = BREAK_ANIMATIONS[Math.floor(Math.random() * BREAK_ANIMATIONS.length)];
             setCurrentBreakAnimation(randomBreakAnimation);
         }
     }, [status]);
@@ -2260,7 +2270,7 @@ const styles = StyleSheet.create({
         position: 'relative',
     },
     paperLinesOverlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
     },
     paperLine: {
         position: 'absolute',

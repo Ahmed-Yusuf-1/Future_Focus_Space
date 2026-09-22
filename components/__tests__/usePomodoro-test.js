@@ -36,7 +36,10 @@ let tree;
 let listeners;
 
 function TimerProbe() {
-  timer = usePomodoro();
+  const value = usePomodoro();
+  React.useLayoutEffect(() => {
+    timer = value;
+  }, [value]);
   return null;
 }
 

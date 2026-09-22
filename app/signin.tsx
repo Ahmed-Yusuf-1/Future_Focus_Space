@@ -11,7 +11,7 @@ import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
 import { useTheme } from '../components/ThemeContext';
 import { GoogleAuthButton } from '@/components/GoogleAuthButton';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused } from 'expo-router/react-navigation';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigationGuard } from '../components/useNavigationGuard';
 
