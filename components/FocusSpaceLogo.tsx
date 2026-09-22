@@ -5,11 +5,6 @@ import { useTheme } from './ThemeContext';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-// Scale factors based on screen width (base design: 390px wide, e.g. iPhone 14)
-const widthScale = SCREEN_WIDTH / 390;
-const heightScale = SCREEN_HEIGHT / 844;
-const scale = Math.min(widthScale, heightScale);
-
 interface FocusSpaceLogoProps {
   /** Animation size as a fraction of screen width (0-1). Default 0.85 = 85% of screen width */
   animationScale?: number;

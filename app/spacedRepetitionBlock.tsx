@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   Dimensions,
   Easing,
@@ -22,12 +21,10 @@ import { useTheme } from '../components/ThemeContext';
 import {
   appendCardToBlock,
   submitCardReview,
-  deleteCardFromBlock,
   SpacedRepetitionCard,
 } from '../components/spacedRepetitionStorage';
 import { useDueCards } from '../components/useDueCards';
 import { Rating, getNextReviewIntervals } from '../components/fsrsService';
-import { Ionicons } from '@expo/vector-icons';
 
 const FLIP_DURATION_MS = 360;
 const SWIPE_THRESHOLD = 45;
@@ -45,24 +42,19 @@ export default function SpacedRepetitionBlockPage() {
   const { dueCards, isLoading, refetch, blockName } = useDueCards(blockId);
   
   // Local session queue to allow cycling/shuffling without immediate storage writes
-  const [sessionCards, setSessionCards] = useState<SpacedRepetitionCard[]>([]);
+  const [sessionCards, setSessionCards] = useState<SpacedRepetitionCard[]>(dueCards);
 
-  // Sync local queue when dueCards change (initial load or after a review)
-  // Logic: Keep current session order, remove cards no longer due, add new due cards to the end.
-  useEffect(() => {
-    setSessionCards((prev) => {
-      const currentIds = new Set(dueCards.map(c => c.id));
-      const existingIds = new Set(prev.map(c => c.id));
-      
-      // 1. Keep cards that are still due, in their current order
-      const stillDue = prev.filter(c => currentIds.has(c.id));
-      
-      // 2. Add new due cards that aren't in the session yet
-      const newDue = dueCards.filter(c => !existingIds.has(c.id));
-      
-      return [...stillDue, ...newDue];
-    });
-  }, [dueCards]);
+  // Reconcile when storage supplies a new queue, before rendering a stale card.
+  const [previousDueCards, setPreviousDueCards] = useState(dueCards);
+  if (previousDueCards !== dueCards) {
+    setPreviousDueCards(dueCards);
+    const currentIds = new Set(dueCards.map(card => card.id));
+    const existingIds = new Set(sessionCards.map(card => card.id));
+    setSessionCards([
+      ...sessionCards.filter(card => currentIds.has(card.id)),
+      ...dueCards.filter(card => !existingIds.has(card.id)),
+    ]);
+  }
 
   // UI State
   const [isCreateCardOpen, setIsCreateCardOpen] = useState(false);
@@ -71,8 +63,8 @@ export default function SpacedRepetitionBlockPage() {
   const [isFlipped, setIsFlipped] = useState(false);
 
   // Animation Values
-  const flipAnimatedValue = useRef(new Animated.Value(0)).current;
-  const swipeAnimatedValue = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const [flipAnimatedValue] = useState(() => new Animated.Value(0));
+  const [swipeAnimatedValue] = useState(() => new Animated.ValueXY({ x: 0, y: 0 }));
 
   // Current card and stacked preview from the local session queue
   const currentCard = sessionCards.length > 0 ? sessionCards[0] : null;
@@ -464,7 +456,7 @@ const styles = StyleSheet.create({
   previewText: { fontSize: 14, lineHeight: 20, fontFamily: 'Lato_400Regular' },
   flipPressable: { flex: 1 },
   cardPerspective: { flex: 1, transform: [{ perspective: 1000 }] },
-  cardFace: { ...StyleSheet.absoluteFillObject, borderRadius: 24, borderWidth: 1, padding: 24, justifyContent: 'center', alignItems: 'center', backfaceVisibility: 'hidden' },
+  cardFace: { ...StyleSheet.absoluteFill, borderRadius: 24, borderWidth: 1, padding: 24, justifyContent: 'center', alignItems: 'center', backfaceVisibility: 'hidden' },
   faceLabel: { fontSize: 11, fontFamily: 'Lato_400Regular', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8, position: 'absolute', top: 24 },
   faceText: { textAlign: 'center', fontSize: 20, lineHeight: 30, fontFamily: 'Lato_400Regular', paddingHorizontal: 6 },
   deleteCardBtn: { position: 'absolute', top: 16, right: 16, padding: 8, zIndex: 10 },

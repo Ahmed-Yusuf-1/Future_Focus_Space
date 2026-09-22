@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, StatusBar, ActivityIndicator, Animated, Easing } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {useRouter} from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {auth} from '../../firebase/firebaseConfig';
 import { MaterialCommunityIcons, AntDesign, MaterialIcons } from '@expo/vector-icons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
@@ -21,15 +20,14 @@ import { useNavigationGuard } from '../../components/useNavigationGuard';
  * - Route users into feature pages (Active Recall, Pomodoro).
  */
 export default function Main() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const runGuardedNavigation = useNavigationGuard();
   const { isDark, colors } = useTheme();
   const [isGrowPrefix, setIsGrowPrefix] = useState(false);
-  const animatedFirstLetterOpacity = useRef(new Animated.Value(1)).current;
-  const animatedFirstLetterTranslateY = useRef(new Animated.Value(0)).current;
-  const animatedSecondLetterOpacity = useRef(new Animated.Value(1)).current;
-  const animatedSecondLetterTranslateY = useRef(new Animated.Value(0)).current;
+  const [animatedFirstLetterOpacity] = useState(() => new Animated.Value(1));
+  const [animatedFirstLetterTranslateY] = useState(() => new Animated.Value(0));
+  const [animatedSecondLetterOpacity] = useState(() => new Animated.Value(1));
+  const [animatedSecondLetterTranslateY] = useState(() => new Animated.Value(0));
   const isPrefixAnimating = useRef(false);
 
   useEffect(() => {

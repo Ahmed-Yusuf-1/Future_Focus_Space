@@ -99,9 +99,7 @@ async function appendUsageWindow(
 
 export function useDailyUsageTracker(userId?: string | null) {
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
-  const activeWindowStartRef = useRef<number | null>(
-    AppState.currentState === 'active' ? Date.now() : null,
-  );
+  const activeWindowStartRef = useRef<number | null>(null);
   const writeChainRef = useRef<Promise<void>>(Promise.resolve());
 
   const queueUsageWrite = useCallback((startMs: number, endMs: number) => {

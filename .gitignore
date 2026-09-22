@@ -41,3 +41,11 @@ yarn-error.*
 # Firebase / Google Services (contains API keys)
 google-services.json
 functions/.env
+
+# Local SDK migration rollback files
+.upgrade-backup/
+
+# Local iOS Firebase configuration and generated native project
+GoogleService-Info.plist
+ios/
+!.env.example

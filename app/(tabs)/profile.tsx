@@ -30,7 +30,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { useTheme } from '../../components/ThemeContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { POMODORO_TOTAL_MINUTES_KEY } from '../../components/usePomodoro';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused } from 'expo-router/react-navigation';
 import { getLaunchStreak } from '../../components/launchStreak';
 import { useNavigationGuard } from '../../components/useNavigationGuard';
 // Custom Google Fonts for elegant typography
@@ -46,8 +46,9 @@ export default function Profile() {
     const insets = useSafeAreaInsets();
     const router = useRouter();
     const runGuardedNavigation = useNavigationGuard();
-    const { isDark, colors } = useTheme();
+    const { colors } = useTheme();
     const isFocused = useIsFocused();
+    const [profileOpenedAt, setProfileOpenedAt] = useState(() => Date.now());
     
     // Retrieve the currently authenticated user from Firebase
     const user = auth.currentUser;
@@ -70,7 +71,7 @@ export default function Profile() {
 
         const accountCreatedAt = user?.metadata?.creationTime ? new Date(user.metadata.creationTime) : null;
         const daysSinceJoin = accountCreatedAt
-                ? Math.max(1, Math.floor((Date.now() - accountCreatedAt.getTime()) / (1000 * 60 * 60 * 24)))
+                ? Math.max(1, Math.floor((profileOpenedAt - accountCreatedAt.getTime()) / (1000 * 60 * 60 * 24)))
                 : 0;
 
         const profileStrength = Math.round(((Number(hasName) + Number(hasEmail) + Number(hasPhoto)) / 3) * 100);
@@ -117,6 +118,7 @@ export default function Profile() {
                     AsyncStorage.getItem(POMODORO_TOTAL_MINUTES_KEY),
                     getLaunchStreak(user?.uid),
                 ]);
+                setProfileOpenedAt(Date.now());
                 const totalMinutes = savedMinutes ? Number(savedMinutes) : 0;
                 setPomodoroHours(totalMinutes / 60);
                 setDayStreak(storedStreak);

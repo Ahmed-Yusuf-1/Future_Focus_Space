@@ -1,7 +1,6 @@
-import {View, Text, StyleSheet, Image, ScrollView, Modal, TextInput, AppState, TouchableOpacity, Animated, Pressable, StatusBar, ActivityIndicator, Alert} from 'react-native'
+import {View, Text, StyleSheet, ScrollView, Modal, TextInput, AppState, TouchableOpacity, Animated, Pressable, StatusBar, ActivityIndicator, Alert} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
-import Entypo from '@expo/vector-icons/Entypo';
 import LottieView from 'lottie-react-native'
 import { usePomodoro, isAppSessionActive } from '@/components/usePomodoro';
 import { Ionicons, AntDesign } from '@expo/vector-icons';
@@ -11,7 +10,7 @@ import { auth , db } from '@/firebase/firebaseConfig';
 import {getDoc, query, collection, where, onSnapshot, updateDoc, doc, QuerySnapshot, DocumentData} from 'firebase/firestore';
 
 import { emailregex } from '@/components/regex';
-import { useEffect, useState, useRef, memo } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef, memo } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { getInvitationDetails } from '@/components/getInvitationDetails';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -23,7 +22,9 @@ import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../components/ThemeContext';
 import { scheduleNotificationIfEnabled } from '@/components/notificationSettings';
 import { getAutoStartBreakEnabled, getAutoStartSessionEnabled } from '@/components/autoStartSettings';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused } from 'expo-router/react-navigation';
+
+const SYNC_THRESHOLD = 2000; // 2 seconds threshold for sync correction
 
 interface Invitation {
         senderEmail: string;
@@ -173,7 +174,6 @@ export default function Pomodoro(){
     const lastIsPausedRef = useRef<boolean>(false);
     // Prevent duplicate notifications while restoring persisted session state.
     const isRestoringSession = useRef<boolean>(false);
-    const SYNC_THRESHOLD = 2000; // 2 seconds threshold for sync correction
     const params = useLocalSearchParams();
     const [currentInviteId, setCurrentInviteId] = useState<string | null>(
         typeof params.invite === 'string' ? params.invite : null
@@ -231,8 +231,8 @@ export default function Pomodoro(){
     const [isSubmittingTodoPlan, setIsSubmittingTodoPlan] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
     const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const planModalOpacity = useRef(new Animated.Value(0)).current;
-    const planModalScale = useRef(new Animated.Value(0.96)).current;
+    const [planModalOpacity] = useState(() => new Animated.Value(0));
+    const [planModalScale] = useState(() => new Animated.Value(0.96));
     const isFocused = useIsFocused();
 
     // Load Fonts
@@ -243,8 +243,7 @@ export default function Pomodoro(){
     });
 
     // Long-press-to-end animation
-    const holdProgress = useRef(new Animated.Value(0)).current;
-    const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [holdProgress] = useState(() => new Animated.Value(0));
     const holdAnim = useRef<Animated.CompositeAnimation | null>(null);
     const [isHolding, setIsHolding] = useState(false);
 
@@ -252,13 +251,13 @@ export default function Pomodoro(){
         `${RECENT_INVITE_EMAILS_KEY_PREFIX}:${userEmail.toLowerCase()}`
     );
 
-    const clearInviteRouteParam = () => {
+    const clearInviteRouteParam = useCallback(() => {
         if (typeof params.invite === 'string') {
             router.setParams({ invite: undefined as unknown as string });
         }
-    };
+    }, [params.invite]);
 
-    const clearCollaborationState = async () => {
+    const clearCollaborationState = useCallback(async () => {
         clearInviteRouteParam();
         setPendingInviteId(null);
         setCurrentInviteId(null);
@@ -271,7 +270,7 @@ export default function Pomodoro(){
         lastIsPausedRef.current = false;
         lastSyncedTime.current = null;
         await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
-    };
+    }, [clearInviteRouteParam]);
 
     const onPressIn = () => {
         setIsHolding(true);
@@ -367,9 +366,10 @@ Rules:
     const hasGeneratedPomodoroPlan =
         pomodoroInfoText.trim() !== DEFAULT_POMODORO_INFO.trim();
     const isActivePomodoroPhase = status === 'session' || status === 'break';
-    const generatedPlanItems = hasGeneratedPomodoroPlan
-        ? extractPomodoroPlanItems(pomodoroInfoText)
-        : [];
+    const generatedPlanItems = useMemo(
+        () => hasGeneratedPomodoroPlan ? extractPomodoroPlanItems(pomodoroInfoText) : [],
+        [hasGeneratedPomodoroPlan, pomodoroInfoText]
+    );
 
     const togglePlanStepDone = (stepKey: string) => {
         setCompletedPlanSteps(prev => (
@@ -467,17 +467,11 @@ Rules:
         pomodoroRuntimeCache.completedPlanSteps = completedPlanSteps;
     }, [completedPlanSteps]);
 
-    useEffect(() => {
-        if (!hasGeneratedPomodoroPlan) {
-            if (completedPlanSteps.length > 0) {
-                setCompletedPlanSteps([]);
-            }
-            return;
-        }
-
-        const validStepKeys = new Set(generatedPlanItems.map(item => item.key));
-        setCompletedPlanSteps(prev => prev.filter(stepKey => validStepKeys.has(stepKey)));
-    }, [hasGeneratedPomodoroPlan, pomodoroInfoText]);
+    const validStepKeys = new Set(generatedPlanItems.map(item => item.key));
+    const validCompletedSteps = completedPlanSteps.filter(key => validStepKeys.has(key));
+    if (validCompletedSteps.length !== completedPlanSteps.length) {
+        setCompletedPlanSteps(validCompletedSteps);
+    }
 
     useEffect(() => {
         if (!isPlanModalOpen) {
@@ -505,6 +499,8 @@ Rules:
         }
 
         if (!email) {
+            // Clear account-specific suggestions immediately when there is no signed-in email.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setRecentInviteEmails([]);
             return;
         }
@@ -551,6 +547,8 @@ Rules:
     useEffect(() => {
         const inviteParam = typeof params.invite === 'string' ? params.invite : null;
         if (inviteParam && inviteParam !== currentInviteId) {
+            // Synchronize an incoming deep link with the existing invitation subscription.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setCurrentInviteId(inviteParam);
         }
     }, [params.invite, currentInviteId]);
@@ -562,6 +560,8 @@ Rules:
 
         if (invitations.length === 0) {
             if (invitationData?.status === 'pending') {
+                // Reconcile live invitations without changing the established join/focus lifecycle.
+                // eslint-disable-next-line react-hooks/set-state-in-effect
                 setInvitationData(null);
             }
             return;
@@ -590,6 +590,8 @@ Rules:
 
     useEffect(() => {
         if (!isFocused && invitationData) {
+            // Dismiss the invite overlay when this screen loses navigation focus.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setInvitationData(null);
         }
     }, [isFocused, invitationData]);
@@ -598,12 +600,14 @@ Rules:
     useEffect(() => {
         if (status === 'setup') {
             holdProgress.setValue(0);
+            // Reset gesture UI together with its imperative animation on a timer phase change.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setIsHolding(false);
         }
-    }, [status]);
+    }, [status, holdProgress]);
     
     // Pull authoritative timing data from Firestore and correct local drift.
-    const syncTimerWithFirestore = async (sessionId: string) => {
+    const syncTimerWithFirestore = useCallback(async (sessionId: string) => {
         try {
             const inviteRef = doc(db, 'invitations', sessionId);
             const inviteSnap = await getDoc(inviteRef);
@@ -614,12 +618,11 @@ Rules:
                 // Use syncedTimeLeft directly without clock-based delay calculation
                 // to avoid clock-skew errors between devices.
                 if (data.syncedTimeLeft !== undefined) {
-                    if (timeLeft !== null) {
-                        const timeDiff = Math.abs(timeLeft - data.syncedTimeLeft);
-                        if (timeDiff > SYNC_THRESHOLD) {
-                            setTimeLeft(Math.max(0, data.syncedTimeLeft));
-                        }
-                    }
+                    setTimeLeft(current => (
+                        current !== null && Math.abs(current - data.syncedTimeLeft) > SYNC_THRESHOLD
+                            ? Math.max(0, data.syncedTimeLeft)
+                            : current
+                    ));
                 } 
                 // Fallback to startTime calculation (same-device only, e.g. restore)
                 else if (data.startTime && data.chosenLength && data.status === 'started') {
@@ -627,18 +630,17 @@ Rules:
                     const elapsed = Date.now() - data.startTime;
                     const expectedTimeLeft = Math.max(0, totalDuration - elapsed);
                     
-                    if (timeLeft !== null) {
-                        const timeDiff = Math.abs(timeLeft - expectedTimeLeft);
-                        if (timeDiff > SYNC_THRESHOLD) {
-                            setTimeLeft(expectedTimeLeft);
-                        }
-                    }
+                    setTimeLeft(current => (
+                        current !== null && Math.abs(current - expectedTimeLeft) > SYNC_THRESHOLD
+                            ? expectedTimeLeft
+                            : current
+                    ));
                 }
             }
         } catch (e) {
             console.error("Error syncing timer:", e);
         }
-    };
+    }, [setTimeLeft]);
 
     // Reconnect to active collaborative session when returning to this screen.
     useEffect(() => {
@@ -653,6 +655,11 @@ Rules:
                 
                 const activeSessionId = await AsyncStorage.getItem('activeSessionId');
                 const userRole = await AsyncStorage.getItem('userRole');
+
+                if (!activeSessionId || !userRole) {
+                    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                    return;
+                }
                 
                 if (activeSessionId && userRole) {
                     // Verify the session is still valid in Firestore
@@ -713,29 +720,17 @@ Rules:
         };
         
         restoreSessionConnection();
-    }, []);
-    
-    // Clean up stale session data on component mount
-    useEffect(() => {
-        const cleanupStaleData = async () => {
-            // Only clean up if we don't have an active session
-            if (!pendingInviteId && !currentInviteId) {
-                const stalePauseTimestamp = await AsyncStorage.getItem('pauseTimeStamp');
-                if (stalePauseTimestamp) {
-                    await AsyncStorage.multiRemove(['pauseTimeStamp', 'activeSessionId', 'userRole']);
-                }
-            }
-        };
-        cleanupStaleData();
-    }, []);
+    }, [syncTimerWithFirestore]);
 
     useEffect(() =>{
-        if (status == 'session'){
-            let randomAnimation = SESSION_ANIMATIONS[Math.floor(Math.random() * SESSION_ANIMATIONS.length)]
-        setCurrentAnimation(randomAnimation);
+        if (status === 'session'){
+            const randomAnimation = SESSION_ANIMATIONS[Math.floor(Math.random() * SESSION_ANIMATIONS.length)];
+            // Choose a fresh random animation only when entering a timer phase.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setCurrentAnimation(randomAnimation);
         }
-        else if (status == 'break'){
-            let randomBreakAnimation = BREAK_ANIMATIONS[Math.floor(Math.random() * BREAK_ANIMATIONS.length)]
+        else if (status === 'break'){
+            const randomBreakAnimation = BREAK_ANIMATIONS[Math.floor(Math.random() * BREAK_ANIMATIONS.length)];
             setCurrentBreakAnimation(randomBreakAnimation);
         }
     }, [status]);
@@ -1109,7 +1104,7 @@ Rules:
 
         return () => unsubscribe();
 
-    }, [pendingInviteId]);
+    }, [pendingInviteId, clearCollaborationState, pauseTimer, resetTimer, resumeTimer, syncTimerWithFirestore, user?.email]);
 
     useEffect(() => {
         if (!currentInviteId) return;
@@ -1270,7 +1265,7 @@ Rules:
 
         return () => unsubscribe();
         
-    }, [currentInviteId]);
+    }, [currentInviteId, pendingInviteId, clearCollaborationState, pauseTimer, resetTimer, resumeTimer, setTimeLeft, startTimer, syncTimerWithFirestore, user?.email]);
 
     const SYNC_BUFFER_MS = 5000; // 5-second head-start for timer sync
 
@@ -1382,7 +1377,7 @@ Rules:
         });
 
         return () => unsubscribe();
-    }, [currentInviteId, hasJoined, status]);
+    }, [currentInviteId, hasJoined, status, setTimeLeft]);
     
     // Track the previous app state to detect actual background->foreground transitions
     const appStateRef = useRef(AppState.currentState);
@@ -1464,7 +1459,7 @@ Rules:
         });
 
         return () => subscription.remove();
-    }, [pendingInviteId, currentInviteId, isFriendReady, hasJoined]);
+    }, [pendingInviteId, currentInviteId, isFriendReady, hasJoined, syncTimerWithFirestore, user?.email]);
 
 
 
@@ -1480,7 +1475,7 @@ Rules:
     if (activeId) {
         try {
             await updateDoc(doc(db, 'invitations', activeId), { status: 'finished' });
-        } catch (e) {
+        } catch {
             // Error closing session doc
         }
     }
@@ -1552,7 +1547,7 @@ const handleSyncedPause = async () => {
                             hasJoined ? (
                                 <View style={styles.sessionStatusContainer}>
                                     <MaterialIcons name="join-right" size={18} color={colors.text} />
-                                    <Text style={[styles.heroSubtitle, styles.heroSubtitleCompact, { color: colors.text }]}>You've joined the session with {hostName}</Text>
+                                    <Text style={[styles.heroSubtitle, styles.heroSubtitleCompact, { color: colors.text }]}>You&apos;ve joined the session with {hostName}</Text>
                                 </View>
                             ) : (
                                 <View style={styles.sessionStatusContainer}>
@@ -2275,7 +2270,7 @@ const styles = StyleSheet.create({
         position: 'relative',
     },
     paperLinesOverlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
     },
     paperLine: {
         position: 'absolute',

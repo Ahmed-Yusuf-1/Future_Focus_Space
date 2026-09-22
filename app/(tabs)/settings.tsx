@@ -21,7 +21,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // Reusable card component and theme colors
 import { OrganicCard, organicTheme } from '../../components/OrganicCard';
 // Firebase authentication instance
-import { auth } from '../../firebase/firebaseConfig';
 // Theme context for dark mode
 import { useTheme } from '../../components/ThemeContext';
 // Firebase sign out method for logout functionality
@@ -37,7 +36,7 @@ import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import * as Notifications from 'expo-notifications';
 import { doc, setDoc } from 'firebase/firestore';
-import { db } from '../../firebase/firebaseConfig';
+import { auth, db } from '../../firebase/firebaseConfig';
 import {
     getNotificationsEnabled,
     setNotificationsEnabled as persistNotificationsEnabled,

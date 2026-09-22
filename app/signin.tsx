@@ -11,7 +11,7 @@ import { FocusSpaceLogo } from '../components/FocusSpaceLogo';
 import { useTheme } from '../components/ThemeContext';
 import { GoogleAuthButton } from '@/components/GoogleAuthButton';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused } from 'expo-router/react-navigation';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigationGuard } from '../components/useNavigationGuard';
 
@@ -126,7 +126,7 @@ export default function Signin() {
       setLoading(true);
       await signInWithEmailAndPassword(auth, normalizedEmail, password);
       // Root layout auth guard decides onboarding/main destination.
-    } catch (err) {
+    } catch {
       setLoading(false);
       setError("Failed to Sign in, Check your credentials.");
     }
@@ -233,7 +233,7 @@ export default function Signin() {
             {/* Sign Up Link */}
             <View style={[styles.footerSection, { zIndex: 1 }]}>
               <Text style={[styles.footerText, { color: colors.text }]}>
-                Don't have an account?
+                Don&apos;t have an account?
               </Text>
               <Pressable onPress={handlesignup}>
                 <Text style={[styles.footerLink, { color: colors.text }]}>  Sign Up</Text>

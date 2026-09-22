@@ -26,8 +26,8 @@ import { useEffect, useState } from 'react';
 // Firebase authentication instance
 import {auth} from '@/firebase/firebaseConfig';
 // Firebase auth types and listener
-import { User, onAuthStateChanged } from 'firebase/auth';
-import {View, Alert } from 'react-native';
+import { User, onAuthStateChanged, applyActionCode } from 'firebase/auth';
+import { Alert } from 'react-native';
 // Custom hook for handling push notifications
 import { usePushNotifications } from '@/components/usePushNotifications';
 import { useInactivityReengagement } from '@/components/useInactivityReengagement';
@@ -43,7 +43,6 @@ import {
 } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import * as Linking from 'expo-linking';
-import { applyActionCode } from 'firebase/auth';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -146,7 +145,8 @@ export default function Layout(){
   
   // Navigation hooks from Expo Router
   const router = useRouter();           // For programmatic navigation
-  const segments = useSegments();        // Current route segments (e.g., ['(tabs)', 'main'])
+  const segments = useSegments();
+  const firstSegment = segments[0];        // Current route segments (e.g., ['(tabs)', 'main'])
   const navigationState = useRootNavigationState(); // Root navigation state
 
   /**
@@ -284,13 +284,15 @@ export default function Layout(){
       }
     };
 
+    // Block navigation while the asynchronous onboarding lookup refreshes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHasSeenOnboarding(null);
     loadOnboardingStatus();
 
     return () => {
       isMounted = false;
     };
-  }, [user, segments[0]]);
+  }, [user, firstSegment]);
 
   /**
    * Deep Link Listener Effect
@@ -316,7 +318,7 @@ export default function Layout(){
           if (auth.currentUser) {
             await auth.currentUser.reload();
           }
-        } catch (error) {
+        } catch {
           Alert.alert("Verification Failed", "The verification link is invalid or has expired.");
         }
       }
@@ -440,7 +442,7 @@ export default function Layout(){
         router.replace('/signin');        // Not authenticated -> go to sign in
       }
     }
-  }, [user, appBootReady, segments, navigationState?.key, hasSeenOnboarding]);
+  }, [user, appBootReady, segments, navigationState?.key, hasSeenOnboarding, router]);
 
   // Determine if the app is still in a loading state
   // While true, keep native splash on screen.

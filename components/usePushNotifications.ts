@@ -149,7 +149,7 @@ export function usePushNotifications(user: User | null) {
           router.push({
             pathname: '/pomodoro',
             params: { invite: inviteId }
-          }); 
+          });
           return;
       }
 
@@ -170,7 +170,7 @@ export function usePushNotifications(user: User | null) {
       receivedListener.remove();
       responseListener.remove();
     };
-  }, [pathname, user?.uid]); 
+  }, [pathname, user?.uid]);
 
   // Registration Effect (Kept separate as per previous fix)
   useEffect(() => {
@@ -185,7 +185,7 @@ export function usePushNotifications(user: User | null) {
         return;
       }
 
-      registerForPushNotificationsAsync();
+      registerForPushNotificationsAsync(user);
     };
 
     syncPushRegistration();
@@ -203,86 +203,88 @@ export function usePushNotifications(user: User | null) {
         return;
       }
 
-      await registerForPushNotificationsAsync();
+      await registerForPushNotificationsAsync(user);
     });
 
     return unsubscribe;
   }, [user]);
 
-  async function registerForPushNotificationsAsync() {
-    // Keep token registration isolated so both auth and settings listeners can reuse it.
-    
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync(INVITE_NOTIFICATION_CHANNEL_ID, {
-        name: 'focus-alerts',
-        importance: Notifications.AndroidImportance.MAX,
-        sound: 'default',
-        vibrationPattern: [0, 250, 250, 250],
-        enableVibrate: true,
-        lightColor: '#FF231F7C',
-      });
+
+}
+
+async function registerForPushNotificationsAsync(user: User | null) {
+  // Keep token registration isolated so both auth and settings listeners can reuse it.
+
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync(INVITE_NOTIFICATION_CHANNEL_ID, {
+      name: 'focus-alerts',
+      importance: Notifications.AndroidImportance.MAX,
+      sound: 'default',
+      vibrationPattern: [0, 250, 250, 250],
+      enableVibrate: true,
+      lightColor: '#FF231F7C',
+    });
+  }
+
+  if (Device.isDevice) {
+    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    let finalStatus = existingStatus;
+
+    if (existingStatus !== 'granted') {
+      const { status } = await Notifications.requestPermissionsAsync();
+      finalStatus = status;
     }
 
-    if (Device.isDevice) {
-      const { status: existingStatus } = await Notifications.getPermissionsAsync();
-      let finalStatus = existingStatus;
+    if (finalStatus !== 'granted') {
 
-      if (existingStatus !== 'granted') {
-        const { status } = await Notifications.requestPermissionsAsync();
-        finalStatus = status;
-      }
+      return;
+    }
 
-      if (finalStatus !== 'granted') {
-       
-        return;
-      }
+    const configuredProjectId = String(
+      Constants?.expoConfig?.extra?.eas?.projectId ??
+      Constants?.easConfig?.projectId ??
+      ''
+    ).trim();
 
-      const configuredProjectId = String(
-        Constants?.expoConfig?.extra?.eas?.projectId ??
-        Constants?.easConfig?.projectId ??
-        ''
-      ).trim();
+    const projectIdCandidates = [
+      configuredProjectId,
+      ...LEGACY_EAS_PROJECT_IDS,
+    ].filter((candidateProjectId, index, list) => (
+      Boolean(candidateProjectId) && list.indexOf(candidateProjectId) === index
+    ));
 
-      const projectIdCandidates = [
-        configuredProjectId,
-        ...LEGACY_EAS_PROJECT_IDS,
-      ].filter((candidateProjectId, index, list) => (
-        Boolean(candidateProjectId) && list.indexOf(candidateProjectId) === index
-      ));
+    let pushTokenString = '';
+    let resolvedProjectId: string | null = null;
 
-      let pushTokenString = '';
-      let resolvedProjectId: string | null = null;
-
-      // Try current EAS project first, then known legacy IDs for backward compatibility.
-      for (const candidateProjectId of projectIdCandidates) {
-        try {
-          const candidateToken = await Notifications.getExpoPushTokenAsync({ projectId: candidateProjectId });
-          if (candidateToken?.data) {
-            pushTokenString = candidateToken.data;
-            resolvedProjectId = candidateProjectId;
-            break;
-          }
-        } catch (tokenError) {
-          console.warn('Push token fetch failed for projectId', candidateProjectId, tokenError);
+    // Try current EAS project first, then known legacy IDs for backward compatibility.
+    for (const candidateProjectId of projectIdCandidates) {
+      try {
+        const candidateToken = await Notifications.getExpoPushTokenAsync({ projectId: candidateProjectId });
+        if (candidateToken?.data) {
+          pushTokenString = candidateToken.data;
+          resolvedProjectId = candidateProjectId;
+          break;
         }
+      } catch (tokenError) {
+        console.warn('Push token fetch failed for projectId', candidateProjectId, tokenError);
       }
+    }
 
-      if (!pushTokenString) {
-        return;
-      }
+    if (!pushTokenString) {
+      return;
+    }
 
-     
 
-      const currentUser = user || auth.currentUser;
-      if (currentUser) {
-        await setDoc(doc(db, 'users', currentUser.uid), {
-            email: currentUser.email?.trim().toLowerCase() || null,
-            emailLower: currentUser.email?.trim().toLowerCase() || null,
-            pushProjectId: resolvedProjectId,
-            pushToken: pushTokenString,
-            lastActive: Date.now(),
-        }, { merge: true });
-      }
-    } 
+
+    const currentUser = user || auth.currentUser;
+    if (currentUser) {
+      await setDoc(doc(db, 'users', currentUser.uid), {
+          email: currentUser.email?.trim().toLowerCase() || null,
+          emailLower: currentUser.email?.trim().toLowerCase() || null,
+          pushProjectId: resolvedProjectId,
+          pushToken: pushTokenString,
+          lastActive: Date.now(),
+      }, { merge: true });
+    }
   }
 }

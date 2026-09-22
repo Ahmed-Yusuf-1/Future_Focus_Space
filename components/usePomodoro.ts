@@ -96,14 +96,14 @@ export function usePomodoro() {
             setIsPaused(false);
             playIfSoundEnabled(breakTimeplay);
         }
-    }, [chosenLength, points, playIfSoundEnabled]);
+    }, [chosenLength, points, playIfSoundEnabled, breakTimeplay, longBreakTimeplay]);
 
     const transitionBreakToSession = useCallback(() => {
         setStatus('session');
         setIsPaused(false);
         playIfSoundEnabled(sessionTimeplay);
         setTimeLeft(chosenLength * 60 * 1000);
-    }, [chosenLength, playIfSoundEnabled]);
+    }, [chosenLength, playIfSoundEnabled, sessionTimeplay]);
 
     const advanceAfterCompletion = useCallback(() => {
         if (timeLeft !== 0) return;
@@ -425,7 +425,7 @@ export function usePomodoro() {
         return () => {
             subscription.remove();
         };
-    }, [scheduleCompletionNotification, cancelCompletionNotification]);
+    }, [scheduleCompletionNotification, cancelCompletionNotification, status, isPaused, timeLeft]);
 
     useEffect(() => {
         return () => {
@@ -433,7 +433,7 @@ export function usePomodoro() {
         };
     }, [cancelCompletionNotification]);
 
-    const startTimer = (lengthOverride?: number) => {
+    const startTimer = useCallback((lengthOverride?: number) => {
         const sessionLength = lengthOverride ?? chosenLength;
         if (lengthOverride !== undefined) {
             setChosenLength(lengthOverride);
@@ -444,21 +444,21 @@ export function usePomodoro() {
         setStatus('session');
         setTimeLeft(sessionLength * 60 * 1000);
         setIsPaused(false);
-    };
+    }, [chosenLength, cancelCompletionNotification]);
 
-    const pauseTimer = () => {
+    const pauseTimer = useCallback(() => {
         setIsPaused(true);
-    };
+    }, []);
 
-    const resumeTimer = () => {
+    const resumeTimer = useCallback(() => {
         setIsPaused(false);
-    };
+    }, []);
 
-    const togglePause = () => {
+    const togglePause = useCallback(() => {
         setIsPaused(prev => !prev);
-    };
+    }, []);
 
-    const resetTimer = async () => {
+    const resetTimer = useCallback(async () => {
         completionTrackedRef.current = false;
         lastHandledCompletionKeyRef.current = null;
         await cancelCompletionNotification();
@@ -467,7 +467,7 @@ export function usePomodoro() {
         setPoints(0);
         setIsPaused(false);
         await AsyncStorage.removeItem(TIMER_STATE_KEY);
-    };
+    }, [cancelCompletionNotification]);
 
     return { 
         status, 
