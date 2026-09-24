@@ -43,8 +43,6 @@ import {
 } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import * as Linking from 'expo-linking';
-//testing
-import { useNavigationGuard } from '../components/useNavigationGuard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Prevent the splash screen from auto-hiding until we're ready
