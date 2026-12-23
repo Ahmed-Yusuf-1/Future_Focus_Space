@@ -103,7 +103,8 @@ second opens it ten times and reports how long that takes and whether a blank or
 wrong screen showed. It needs `ffmpeg`, and the phone has to stay unlocked.
 
 Without `--phone --live`, the build is for the Android emulator and talks to the
-Firebase emulators instead of the real project, so accounts can be made up:
+Firebase emulators instead of the real project, so accounts can be made up. This
+starts them, with stand-ins for Gemini and notifications:
 
 ```bash
 npm run server
@@ -115,8 +116,8 @@ npm run server
 into the app; never put the Gemini API key or other server secrets there.
 Keep `EXPO_PUBLIC_APP_CHECK_DEBUG_TOKEN_ANDROID` out of production builds.
 
-Cloud Functions read `functions/.env`: `GEMINI_API_KEY` and `ENFORCE_APP_CHECK`.
-Start from `functions/.env.example`.
+The Gemini API key is a secret of the Firebase project and in no file. Settings
+for the functions are in `functions/.env`; start from `functions/.env.example`.
 
 ## Plan
 
@@ -125,9 +126,8 @@ working agreement for coding assistants.
 
 ## 🔥 Firebase Notes
 
-- Keep `firestore.rules` deployed after invitation/security changes:
-  ```bash
-  firebase deploy --only firestore:rules
-  ```
-- Cloud Functions include callable rate limiting and optional App Check enforcement.
+- Rules, functions and the app go live separately. `docs/deploy.md` says in which
+  order.
+- `npm run test:server` tries the rules and the functions on this computer, with
+  made-up accounts. It needs the Firebase CLI and Java 21.
 - Google Sign-In requires matching SHA-1/SHA-256 fingerprints in Firebase and a valid `google-services.json`.

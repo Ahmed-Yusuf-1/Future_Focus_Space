@@ -88,19 +88,19 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
                         │ Auth + Firestore (direct SDK)                  │ HTTPS callable
                         ▼                                                ▼
         ┌───────────────────────────────┐               ┌──────────────────────────────────────────┐
-        │ Firebase (client SDK)         │               │ Cloud Functions (functions/src/index.ts) │
-        │  • Auth (email/pw + Google)   │               │  • generateContentProxy   ──┐            │
-        │  • Firestore (users, invites, │               │  • evaluateScoreProxy     ──┤            │
-        │    study_history)             │               │  • createPomodoroInvite     │  Gemini    │
-        │  • Storage (profile images)   │               │  • sendInviteNotification ──┘  API key   │
-        │  • App Check                  │               │  • deleteMyAccountAndData     (server)   │
+        │ Firebase (client SDK)         │               │ Cloud Functions (functions/src/)         │
+        │  • Auth (email/pw + Google)   │               │  • createQuiz             ──┐            │
+        │  • Firestore (users, invites, │               │  • gradeExplanation       ──┤  Gemini    │
+        │    study_history)             │               │  • planFocusSessions      ──┘  (secret)  │
+        │  • Storage (profile images)   │               │  • createPomodoroInvite                  │
+        │  • App Check                  │               │  • sendInviteNotification ──── Expo push │
+        │                               │               │  • deleteMyAccountAndData                │
         └───────────────────────────────┘               └──────────────────────────────────────────┘
 ```
 
-**The key design decision:** the **Gemini API key never ships in the client**. All AI calls go
-through **Firebase Cloud Functions** (the "AI proxy pattern"), which hold the key in their own
-environment, enforce **rate limiting** and optional **App Check**, and return clean JSON. This is
-the single most important architectural strength to preserve.
+**The key design decision:** the Gemini key and the instructions for the AI are only on the server.
+The app sends what a person typed or said, and gets checked data back. `components/server/calls.ts`
+lists everything the app asks the server to do.
 
 ---
 
@@ -134,7 +134,7 @@ Future_Focus_Space/
 │  ├─ (components) OrganicCard, HamburgerMenu, ReviewHorizonHistogram, ...
 │  ├─ (hooks)      usePomodoro, usePushNotifications, useDueCards, useNavigationGuard,
 │  │               useInactivityReengagement, ThemeContext (provider+hook)
-│  ├─ (services)   fsrsService, spacedRepetitionStorage, analytics, getInvitationDetails
+│  ├─ (services)   fsrsService, spacedRepetitionStorage, analytics, invitations, studyHistory, recordings, profilePicture
 │  └─ (utils/cfg)  regex, dailyUsageHeatmap, launchStreak, *Settings (pomodoro/notification/autoStart)
 ├─ constants/             # Engagement (inactivity config)
 ├─ firebase/              # firebaseConfig.ts (client init: auth, db, storage, App Check)
@@ -215,20 +215,20 @@ The app uses **two stores**: **AsyncStorage** (device-local, fast, offline) and 
 | `@focus_space_spaced_repetition_blocks_v1` | FSRS decks (all in one key) | `spacedRepetitionStorage.ts` | ❌ |
 | `calendar.events.v1` | Calendar events | `calendarReminders.ts`, `calender.tsx` | ❌ |
 | `activeSessionId` / `userRole` / `pauseTimeStamp` | Collaboration session state | `pomodoro.tsx` | ❌ |
-| `activeRecallStudyMaterialsCacheV1` / `activeRecallWeaknesssesCacheV1` | AI cache | `activeRecall.tsx` | ❌ |
+| `activeRecallStudyMaterialsCacheV1` / `activeRecallWeaknessesCacheV1` | AI cache | `activeRecall.tsx`, `studyHistory.ts` | ❌ |
+| `recentInviteEmails…:{email}` | Addresses invited lately | `pomodoro.tsx` | ✅ by address |
 
 ### 7.2 Firestore collections
-| Collection | Doc | Key fields | Rules |
-|---|---|---|---|
-| `users/{uid}` | per user | `displayName`, `email`, `photoURL`, `pushToken`, settings | Owner-only read/write |
-| `invitations/{id}` | per invite | `senderEmail/Uid`, `receiverEmail/Uid`, `status` (`pending`→`accepted`/`started`/`paused`/`left`/`finished`), timing | Participants only; identity fields immutable after create (see `firestore.rules`) |
-| `study_history/{id}` | per recall session | `userId`, topic, detected weaknesses | Owner checks exist; update ownership gap described below |
-| `_rate_limits/...` | internal | hashed `uid`/IP + window counters | Server-managed intent; explicit client denial still needs verification |
+| Collection | Key fields | Who may do what |
+|---|---|---|
+| `users/{uid}` | `displayName`, `email`, `photoURL`, `pushToken`, `lastActive` | Its owner reads and writes. Deleted only by the server |
+| `study_history/{id}` | `userId`, `topic` (lower case), `weaknesses` | Its owner reads, creates and updates |
+| `invitations/{id}` | `senderEmail/Uid/Name`, `receiverEmail`, `status`, `expiresAt`, timer fields | Created by the server. The two people in it read it and move it on, step by step. Ends after a day |
+| `_rate_limits`, `_deleted_accounts`, `_push_receipts` | counters and markers with `expiresAt` | The server only. Firestore deletes them by itself |
 
-`firestore.rules` is uid-aware (with an email fallback for older invite docs) and reserves
-`users/` and `invitations/` from its catch-all. **Known gap:** catch-all updates check only the
-proposed `userId`, not existing ownership; server-only paths also need explicit protection.
-This is Target 2 in `plan.md`. Deployed rules were not inspected.
+`firestore.rules` names every collection. A new one is closed until a rule opens it. An address only
+counts as somebody's own when it is confirmed. Files are only profile pictures, see `storage.rules`.
+Run `npm run test:server` after every change to them.
 
 ### 7.3 FSRS card schema (`components/spacedRepetitionStorage.ts`)
 A **block** = `{ id, name, cards[] }`. A **card** carries FSRS state:
@@ -241,19 +241,16 @@ defensively normalizes/migrates shapes on read.
 
 ## 8. AI integration (Gemini)
 
-- **Where:** all calls run **server-side** in `functions/src/index.ts`. The client calls Firebase
-  **callable functions**; it never sees the API key.
-- **Functions:**
-  - `generateContentProxy` — topic → `{ summary, quiz }` JSON (Active Recall + Pomodoro to-do plan).
-  - `evaluateScoreProxy` — grades a spoken/typed answer (accepts base64 audio, `audio/m4a`).
-- **Model:** `gemini-3-flash-preview` (hardcoded), `generationConfig.responseMimeType = "application/json"`.
-- **Rate limiting:** per-user/IP, hashed identifiers, fixed time windows (≈20/min generate,
-  ≈10/min evaluate, ≈30/min invite). Optional **App Check** enforcement via `ENFORCE_APP_CHECK`.
-- **Prompt-injection posture:** system instructions tell the model to treat user input as
-  untrusted, and JSON-mode constrains output — but user text is still concatenated into the
-  prompt, so hardening here is a `plan.md` item.
-- **Client caching:** Active Recall caches generated summaries/quizzes and detected weaknesses in
-  AsyncStorage so it can fall back when offline.
+- **Where:** `functions/src/ai/`. `input.ts` checks and cuts what the app sends, `tasks.ts` holds the
+  instructions and the shape of each answer, `model.ts` asks Gemini, `functions.ts` exports it.
+- **Functions:** `createQuiz`, `gradeExplanation` (with an m4a recording) and `planFocusSessions`.
+  `generateContentProxy` and `evaluateScoreProxy` translate what versions up to 1.0.4 send.
+- **Model:** `gemini-3.6-flash`, or `GEMINI_MODEL`. Answers follow a JSON schema and are checked again.
+- **Limits:** 10 a minute and 60 a day for each person, 1,500 a day for everybody (`AI_DAILY_LIMIT`).
+  Only people with a confirmed address can use it.
+- **What people write is data, not instructions.** It is sent apart from the instructions, as JSON.
+- **Nothing is kept:** prompts, answers and recordings are neither stored nor logged by us.
+- **Without the server** Active Recall shows the last quiz for the same topic and says so.
 
 ---
 
@@ -262,20 +259,19 @@ defensively normalizes/migrates shapes on read.
 - **Methods:** Firebase email/password **and** Google Sign-In (native + web client IDs).
 - **Email verification** is required for password accounts (the `verifyEmail` stage). The email opens
   a web page, so it works on any device, and the app notices by itself. Google accounts skip it.
-- **App Check:** reCAPTCHA v3 on web; native tokens bridged into the Firebase JS SDK via a
-  `CustomProvider` (`firebase/firebaseConfig.ts`). The inspected options configure Android
-  debug/Play Integrity; iOS provider setup needs verification. The debug token is only read in development; the review gate checks that it is not in a
-  release bundle.
-- **Firestore rules:** invitation identity fields locked after creation; study-data ownership
-  checks need the correction in Target 2 of `plan.md` (see §7.2).
-- **Account deletion:** `deleteMyAccountAndData` exists; completeness, partial-failure recovery,
-  local cleanup, and privacy obligations still require verification.
-- **Storage rules:** `firebase.json` references `storage.rules`, absent in this checkout.
-  Live access policy is unknown; restore and test the versioned policy in Target 2.
-- **Secrets configuration:** ignore patterns cover `.env`, `google-services.json`, and `*.jks`.
-  `EXPO_PUBLIC_*` values ship to clients; that prefix does not make a secret safe to expose.
-  The AI function reads `GEMINI_API_KEY` server-side. This review did not audit Git history
-  or production secret configuration.
+- **App Check:** Play Integrity on Android, App Attest on iOS (never tried), reCAPTCHA v3 on web. The
+  native proof is handed to the Firebase JS SDK in `firebase/appCheck.ts`. The functions refuse calls
+  without it unless `ENFORCE_APP_CHECK=false`. The debug token is only in development and `--live` test
+  builds; the review gate checks that it is not in a release bundle.
+- **Limits on every callable** are counted in one transaction in `functions/src/caller.ts`.
+- **Account deletion:** `functions/src/deleteAccount.ts` deletes profile, history, invitations, pictures
+  and then the sign-in. For two hours a marker stops other phones from bringing the data back. The app
+  then clears that person's data on this phone (`forgetDeletedAccount`).
+- **Recordings** are deleted from the phone when they are sent or the page is left.
+- **Secrets:** `.env`, `google-services.json` and `*.jks` are ignored by git. `EXPO_PUBLIC_*` values are
+  inside the app and never secret. The Gemini key is in Secret Manager.
+- **Privacy:** `PRIVACY_POLICY.md` lists what is stored, where and how long. Change it together with the
+  code. The website shows its own copy.
 
 ---
 
@@ -301,7 +297,7 @@ Setup and commands are in `README.md`. Facts worth knowing:
 
 - **Identity:** `com.ahmed.focusSpace` on both platforms.
 - **Client config:** `EXPO_PUBLIC_*` values end up inside the app, so no server
-  secrets there. The Gemini key belongs to `functions/.env` only.
+  secrets there. The Gemini key is a secret of the Firebase project.
 - **Native config** comes from `app.json` and `plugins/`. `android/` is generated
   and tracked for local builds, `ios/` does not exist, and EAS ignores both.
 - **Windows:** `plugins/withShortNativeBuildPath.js` keeps C++ object paths under
@@ -310,9 +306,10 @@ Setup and commands are in `README.md`. Facts worth knowing:
 - **Text size:** `plugins/withStateKeptOnTextSize.js` stops Android from restarting the app, and
   losing what was typed, when the text size, display size or language changes.
 - **Local testing:** `scripts/test-apk.mjs` makes a release build that talks to the Firebase
-  emulators under the made-up project `demo-focus-space`. `scripts/launch-check.mjs` records launches.
+  emulators under the made-up project `demo-focus-space`. `npm run server` runs those, with stand-ins for
+  Gemini and Expo from `tests/server/outside.mjs`. `scripts/launch-check.mjs` records launches.
 - **iOS:** minimum 16.4, static frameworks for RNFirebase. Never built so far.
-- **Deploys** are separate for the app, the functions and the Firestore rules.
+- **Deploys** are separate for the app, the functions and the rules, see `docs/deploy.md`.
   Older app versions keep calling the deployed functions.
 - **Checks:** `scripts/review.mjs`, run by `.githooks/` and
   `.github/workflows/ci.yml`. `scripts/review-baseline.json` holds known debt,

@@ -67,7 +67,9 @@ already enforces.
 - A permission is asked for when it is needed, and "no" still leaves a way on.
 - AI output is validated before use, and prompts are owned by the server.
 - Errors shown to people say what happened and what to do next.
-- `firestore.rules` changes are run against the emulator, not only read.
+- Changes to rules or functions run through `npm run test:server`, not only read.
+- New data that is stored or sent somewhere is in `PRIVACY_POLICY.md`, and goes
+  away with the account.
 - Rules, functions and the app deploy separately; the PR says which are needed
   and in what order.
 
