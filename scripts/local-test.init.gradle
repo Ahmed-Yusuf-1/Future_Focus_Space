@@ -1,8 +1,17 @@
 // Used only by scripts/test-apk.mjs.
 def output = System.getenv('FOCUS_SPACE_BUILD_DIR')
-def usesEmulators = System.getenv('EXPO_PUBLIC_FIREBASE_EMULATOR_HOST') != null
+def emulatorHost = System.getenv('EXPO_PUBLIC_FIREBASE_EMULATOR_HOST')
+def usesEmulators = emulatorHost != null
 
 allprojects {
+    // These settings end up inside the JavaScript. Gradle does not know that,
+    // and would reuse the JavaScript of a build that had other ones.
+    tasks.configureEach { task ->
+        if (task.name == 'createBundleReleaseJsAndAssets') {
+            task.inputs.property('emulatorHost', emulatorHost ?: '')
+            task.inputs.files(rootProject.file('../.env')).optional()
+        }
+    }
     plugins.withId('com.android.application') {
         // Windows can protect Documents from programs it does not know, and the
         // Hermes compiler is one of them. The app is built outside it instead.

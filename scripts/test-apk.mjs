@@ -8,7 +8,7 @@
 // With a phone and without --live, run `adb reverse tcp:9099 tcp:9099` and the same for 8080, so
 // that localhost on the phone reaches this computer.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -19,6 +19,14 @@ const abi = phone ? 'arm64-v8a' : 'x86_64';
 const name = `focus-space-${phone ? 'phone' : 'emulator'}${live ? '-live' : ''}.apk`;
 
 const env = { ...process.env };
+// Android Studio does not set this, and Gradle stops without it.
+const sdk =
+  process.env.ANDROID_HOME ??
+  [
+    join(homedir(), 'AppData/Local/Android/Sdk'),
+    join(homedir(), 'Library/Android/sdk'),
+  ].find(existsSync);
+if (sdk) env.ANDROID_HOME = sdk;
 delete env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST;
 const gradleHome = process.env.GRADLE_USER_HOME ?? join(homedir(), '.gradle');
 env.FOCUS_SPACE_BUILD_DIR = join(gradleHome, 'focus-space-app');
@@ -51,6 +59,23 @@ const { status } = spawnSync(
 );
 if (status !== 0) process.exit(status ?? 1);
 
+// A build that talks to the wrong project looks fine until someone signs in.
+const script = readFileSync(
+  join(
+    env.FOCUS_SPACE_BUILD_DIR,
+    'generated/assets/react/release/index.android.bundle',
+  ),
+);
+const usesEmulators = script.includes('demo-focus-space');
+if (live === usesEmulators) {
+  console.error(
+    `This build talks to the ${live ? 'emulators' : 'real project'}, which is ` +
+      'not what was asked for. Delete the folder ' +
+      `${env.FOCUS_SPACE_BUILD_DIR} and build again.`,
+  );
+  process.exit(1);
+}
+
 const out = join(root, 'dist', 'apk');
 mkdirSync(out, { recursive: true });
 copyFileSync(
@@ -60,12 +85,6 @@ copyFileSync(
 console.log(`Built dist/apk/${name}`);
 
 if (process.argv.includes('--install')) {
-  const sdk =
-    process.env.ANDROID_HOME ??
-    [
-      join(homedir(), 'AppData/Local/Android/Sdk'),
-      join(homedir(), 'Library/Android/sdk'),
-    ].find(existsSync);
   const adb = sdk ? join(sdk, 'platform-tools', 'adb') : 'adb';
   // -d is the phone on USB, -e the emulator.
   const { status: installed } = spawnSync(
@@ -75,7 +94,8 @@ if (process.argv.includes('--install')) {
   );
   if (installed !== 0) {
     console.error(
-      'Not installed. If it says UPDATE_INCOMPATIBLE, the app on the device was ' +
+      'Not installed. For "no devices found", connect the phone with USB ' +
+        'debugging on. If it says UPDATE_INCOMPATIBLE, the app on the device was ' +
         'signed by someone else, such as EAS or the Play Store. Removing that ' +
         'one first also removes what it saved on the device.',
     );
