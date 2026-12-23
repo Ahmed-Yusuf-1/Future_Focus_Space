@@ -13,7 +13,6 @@ import {
 } from './notificationSettings';
 import { whereToOpen } from './session/openedLink';
 import { getSession, type Session } from './session/session';
-import type { SessionUser } from './session/sessionUser';
 import { getTechniqueRoute } from './studyTechniqueRoutes';
 
 const INVITE_NOTIFICATION_CHANNEL_ID = 'focus-alerts-invites';
@@ -86,7 +85,6 @@ export function usePushNotifications(
 ) {
   const pathname = usePathname();
   const uid = user?.uid;
-  const email = user?.email ?? null;
 
   useEffect(() => {
     // Until then the start screen decides, see takeLaunchNotification().
@@ -128,7 +126,7 @@ export function usePushNotifications(
     if (stage !== 'ready' || !uid) return;
 
     const sync = async (enabled: boolean) => {
-      if (enabled) await registerThisPhone({ uid, email });
+      if (enabled) await registerThisPhone(uid);
       else
         await setDoc(
           doc(db, 'users', uid),
@@ -145,8 +143,7 @@ export function usePushNotifications(
         Notifications.cancelAllScheduledNotificationsAsync().catch(report);
       sync(enabled).catch(report);
     });
-    // A new account or address needs a new registration, a new name does not.
-  }, [stage, uid, email]);
+  }, [stage, uid]);
 }
 
 /**
@@ -164,7 +161,7 @@ export async function askToNotify(): Promise<boolean> {
     const { granted } = await Notifications.requestPermissionsAsync();
     const { stage, user } = getSession();
     if (granted && stage === 'ready' && user)
-      void registerThisPhone(user).catch(() => {});
+      void registerThisPhone(user.uid).catch(() => {});
     return granted;
   } catch {
     return false;
@@ -187,9 +184,7 @@ async function createInviteChannel(): Promise<void> {
 }
 
 /** Lets invitations reach this phone, if notifications are already allowed. */
-async function registerThisPhone(
-  user: Pick<SessionUser, 'uid' | 'email'>,
-): Promise<void> {
+async function registerThisPhone(uid: string): Promise<void> {
   if (!Device.isDevice) return;
   const { granted } = await Notifications.getPermissionsAsync();
   if (!granted) return;
@@ -212,13 +207,10 @@ async function registerThisPhone(
       });
       if (!pushToken) continue;
       // They may have signed out while the token was being fetched.
-      if (getSession().user?.uid !== user.uid) return;
-      const email = user.email?.trim().toLowerCase() || null;
+      if (getSession().user?.uid !== uid) return;
       await setDoc(
-        doc(db, 'users', user.uid),
+        doc(db, 'users', uid),
         {
-          email,
-          emailLower: email,
           pushProjectId: projectId,
           pushToken,
           lastActive: Date.now(),
