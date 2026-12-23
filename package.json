@@ -10,6 +10,11 @@
     "test": "jest --watchAll",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
+    "test:ci": "jest --ci",
+    "review:quick": "node scripts/review.mjs --quick",
+    "review": "node scripts/review.mjs",
+    "review:full": "node scripts/review.mjs --full",
+    "hooks:install": "git config core.hooksPath .githooks",
     "format": "prettier --write",
     "format:check": "prettier --check"
   },
