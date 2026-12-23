@@ -169,7 +169,7 @@ export default function Calendar() {
     const [isDraggingAddEventButton, setIsDraggingAddEventButton] = useState(false);
     const [addEventButtonPan] = useState(() => new Animated.ValueXY({ x: 0, y: 0 }));
     const handleAddEventRef = useRef<(targetDate?: Date) => void>(() => {});
-    const calendarGridRef = useRef<View | null>(null);
+    const calendarGridRef = useRef<React.ComponentRef<typeof View>>(null);
     const calendarGridWindow = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
     const dayCellLayouts = useRef<Record<number, { x: number; y: number; width: number; height: number }>>({});
     const hasHydratedEvents = useRef(false);
