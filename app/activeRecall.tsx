@@ -123,7 +123,9 @@ export default function ActiveRecall(){
     const getCachedStudyMaterial = async (topic: string) => {
         const cache =
             (await readJsonFromStorage<Record<string, StudyMaterialCacheEntry>>(STUDY_MATERIALS_CACHE_KEY)) || {};
-        return cache[topicKey(topic)] ?? null;
+        const lastTime = cache[topicKey(topic)];
+        // Every object has a "constructor", which is also a topic to learn.
+        return Array.isArray(lastTime?.quiz) ? lastTime : null;
     };
 
 const [isKeyboardVisible, setKeyboardVisible] = useState(false);
