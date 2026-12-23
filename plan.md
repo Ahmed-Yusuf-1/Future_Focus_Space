@@ -6,31 +6,34 @@ Earlier plans are in [docs/archive](docs/archive).
 
 ## Resume here
 
-**Updated:** 2026-12-22
+**Updated:** 2026-12-23
 
-**Now:** the groundwork is done. Next is **Target 1, Launch and first run**. It
-starts when the owner sets the goal.
+**Now:** Target 1 is built, tested on the emulator and reviewed. One thing is
+left that only a phone can answer: the launch time on the owner's phone. Next is
+**Target 2, Server and data lockdown**, when the owner sets the goal.
 
-**State**
+**Branches, to merge in this order**
 
-- `chore/baseline-and-review-tooling`: Expo SDK 57 packages current, Android
-  builds and runs again, review gate, this plan.
-- `chore/expo-sdk-58`, on top of that branch: Expo 58, React Native 0.88,
-  Firebase 13 and the newest backend packages. Launches on the emulator, and
-  the arm64 build for phones compiles. Merge it second.
+1. `chore/baseline-and-review-tooling`: Android builds again, review gate, plan.
+2. `chore/expo-sdk-58`: Expo 58, React Native 0.88, Firebase 13.
+3. `feat/launch-and-first-run`: Target 1.
 
 **Waiting on the owner**
 
+- Measure on the phone. Connect it with USB debugging on, then run
+  `node scripts/test-apk.mjs --phone --live --install` and
+  `node scripts/launch-check.mjs --phone`. Under 2 seconds finishes Target 1.
 - The first section of `docs/private/security-findings.md`, which exists only on
   the owner's computer.
-- Review and merge the open pull requests.
+- Put the new Gemini key in `functions/.env` and deploy the functions. The old
+  key is deleted, so AI features do not work until then.
 - Register the local debug signature in Firebase and download a new
   `google-services.json`. Until then "Continue with Google" fails in builds made
-  on this computer. Email sign-in is not affected.
-- Say yes or no to deleting the unused files listed at the end of the audit.
+  on this computer and says so. Email sign-in is not affected.
+- Review and merge the pull requests.
 
-**Never checked so far:** any signed-in screen on the new versions, a physical
-phone, iOS.
+**Never checked so far:** a physical phone, iOS, a real Google sign-in, real
+emails, the deployed backend.
 
 ## How a session runs
 
@@ -128,13 +131,35 @@ email verification, onboarding, and arriving on Home for the first time.
   the largest text size.
 - `npm run review:full` passes and the reading pass has nothing important left.
 
-### Decisions for the owner
+### Decisions
 
-- Should people be able to try the timer before making an account? It would make
-  the first minute much easier, but it changes how data is stored, so it would
-  be designed here and built with Target 3.
+- People can try the timer before making an account (owner, 2026-12-22). What
+  they did moves into the account they make.
 - Sign in with Apple needs a paid Apple developer account. Planned for Target 12
   unless iOS should come sooner.
+
+### Result, 2026-12-23
+
+Cold start of a release build on the Android emulator, ten recorded launches
+each. "Good" means no blank or wrong frame, and it ended on the right screen.
+
+| Situation | Before | After |
+| --- | --- | --- |
+| Signed out | 978 ms, 0 of 10 good | 963 ms, 10 of 10 good |
+| Signed in | 1568 ms, 0 of 10 good | 817 ms, 10 of 10 good |
+| Signed in, no connection | 970 ms, 0 of 3 good | 693 ms, 10 of 10 good |
+| Trying the timer | did not exist | 1145 ms, 10 of 10 good |
+
+The slowest single launch took 1356 ms. The numbers are medians and only
+comparable roughly: the emulator gets slower the longer it runs. Just after
+starting it, the same build took 575 ms signed out and 483 ms signed in.
+
+In about 180 recordings, three were odd and none of them came back. In one the
+emulator itself stood still for eight seconds. In one the phone's own home
+screen was still moving when the video began. The third is unexplained: nine
+frames during the first launch of a series, not seen again in 15 repeats of the
+same steps. The checker now keeps every bad recording, so that it can be looked
+at.
 
 ## Session record
 
@@ -158,3 +183,28 @@ Done by the assistant at the owner's request.
   TypeScript, ESLint) and ts-fsrs 6, which decides review dates and belongs in
   Target 6.
 - Backend changes are compiled and loaded, not deployed and not run.
+
+### 2026-12-23: Target 1, launch and first run
+
+- **Start.** What the first screen needs is read from the phone in one go, and
+  nothing waits for the network. `components/session/` decides who is using the
+  app and where they belong; the routes are guarded with it. The old redirect
+  effect, the fixed waits and the 2.5 second guess are gone.
+- **Entry pages.** Sign in, sign up, reset, confirming the email and the first
+  question are new, on shared parts in `components/ui/`. Icon and splash fit
+  together, light and dark.
+- **The name** has moving rings that gather and bloom, also under a finger.
+- **Without an account** the timer can be tried.
+- **Second account.** Study data is moved aside when somebody else signs in.
+- **Removed** with the owner's yes: 41 unused files and five unused packages.
+- **Tools.** `scripts/test-apk.mjs` builds a release that talks to local Firebase
+  emulators, and `scripts/launch-check.mjs` records launches. The review gate
+  refuses emulator settings in env files and debug tokens in the bundle.
+- **Tried on the emulator:** every row of the table, a 360 by 640 dp phone, the
+  largest text, dark, no motion, a slow connection, and updating over the old
+  version. Sign-in and theme survive the update. A running timer does not, which
+  is how the old version works too (Target 5).
+- **Found while reviewing, and fixed:** signing out after deleting an account
+  created its profile again. Reminders came back although notifications were
+  off. Test builds knew the real storage bucket.
+- **Research:** `docs/research/launch-and-sign-in.md`.
