@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
@@ -30,7 +31,9 @@ test('people delete the picture they replace', async () => {
   const mine = at(ADA, 'profilePictures/ada/1.jpg');
   await assertSucceeds(uploadBytes(mine, picture, JPEG));
   await assertSucceeds(deleteObject(mine));
-  await assertFails(getDownloadURL(mine));
+  await assert.rejects(getDownloadURL(mine), {
+    code: 'storage/object-not-found',
+  });
 });
 
 test('nobody touches the pictures of somebody else', async () => {
