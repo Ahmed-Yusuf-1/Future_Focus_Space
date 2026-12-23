@@ -86,6 +86,7 @@ export function usePushNotifications(
 ) {
   const pathname = usePathname();
   const uid = user?.uid;
+  const email = user?.email ?? null;
 
   useEffect(() => {
     // Until then the start screen decides, see takeLaunchNotification().
@@ -124,13 +125,13 @@ export function usePushNotifications(
   }, [pathname, uid, isLaunched]);
 
   useEffect(() => {
-    if (stage !== 'ready' || !user) return;
+    if (stage !== 'ready' || !uid) return;
 
     const sync = async (enabled: boolean) => {
-      if (enabled) await registerThisPhone(user);
+      if (enabled) await registerThisPhone({ uid, email });
       else
         await setDoc(
-          doc(db, 'users', user.uid),
+          doc(db, 'users', uid),
           { pushToken: null },
           { merge: true },
         );
@@ -144,9 +145,8 @@ export function usePushNotifications(
         Notifications.cancelAllScheduledNotificationsAsync().catch(report);
       sync(enabled).catch(report);
     });
-    // Only a different account needs a new registration, not a new name.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, uid]);
+    // A new account or address needs a new registration, a new name does not.
+  }, [stage, uid, email]);
 }
 
 /**
@@ -187,7 +187,9 @@ async function createInviteChannel(): Promise<void> {
 }
 
 /** Lets invitations reach this phone, if notifications are already allowed. */
-async function registerThisPhone(user: SessionUser): Promise<void> {
+async function registerThisPhone(
+  user: Pick<SessionUser, 'uid' | 'email'>,
+): Promise<void> {
   if (!Device.isDevice) return;
   const { granted } = await Notifications.getPermissionsAsync();
   if (!granted) return;

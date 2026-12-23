@@ -59,8 +59,9 @@ export async function configureReminderChannel(): Promise<void> {
 const isStillToCome = (event: StudyEvent) =>
   toEventDateTime(event.dateKey, event.time).getTime() > Date.now();
 
-function schedule(event: StudyEvent): Promise<string> {
+function schedule(event: StudyEvent, identifier?: string): Promise<string> {
   return Notifications.scheduleNotificationAsync({
+    identifier,
     content: {
       title: 'Study session starts now',
       body: `${event.title} (${event.technique}) is ready.`,
@@ -92,7 +93,11 @@ export async function scheduleEventReminder(
   return schedule(event);
 }
 
-/** Sets the reminders again after they were cleared by signing out. */
+/**
+ * Sets the reminders again after they were cleared by signing out. They keep
+ * their ids, so nothing has to be saved. The calendar may be open already, and
+ * writing to it from here could undo what was just added.
+ */
 export async function restoreEventReminders(): Promise<void> {
   const stored = await AsyncStorage.getItem(CALENDAR_EVENTS_STORAGE_KEY);
   if (!stored || !(await getNotificationsEnabled())) return;
@@ -104,19 +109,12 @@ export async function restoreEventReminders(): Promise<void> {
   const known = new Set(scheduled.map(({ identifier }) => identifier));
   const missing = events.filter(
     ({ reminderNotificationId: id, ...event }) =>
-      id !== undefined && !known.has(id) && isStillToCome(event),
+      id && !known.has(id) && isStillToCome(event),
   );
   if (missing.length === 0) return;
 
   await configureReminderChannel();
-  const ids = new Map<string, string>();
-  for (const event of missing) ids.set(event.id, await schedule(event));
-  const restored = events.map((event) => ({
-    ...event,
-    reminderNotificationId: ids.get(event.id) ?? event.reminderNotificationId,
-  }));
-  await AsyncStorage.setItem(
-    CALENDAR_EVENTS_STORAGE_KEY,
-    JSON.stringify(restored),
+  await Promise.all(
+    missing.map((event) => schedule(event, event.reminderNotificationId)),
   );
 }

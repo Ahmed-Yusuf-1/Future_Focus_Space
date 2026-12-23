@@ -48,12 +48,15 @@ export default function SignUp() {
   const passwordField = useRef<FieldRef>(null);
 
   // Being called away in the middle of the form must not cost the work done.
+  // An address that only came along from the sign-in page is no work yet.
+  const isUntouched = !name && email === (params.email ?? '');
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (!getSession().user) keepSignUpDraft({ name, email });
+      if (getSession().user) return;
+      keepSignUpDraft(isUntouched ? null : { name, email });
     }, 400);
     return () => clearTimeout(timer);
-  }, [name, email]);
+  }, [name, email, isUntouched]);
 
   const show = (problem: AuthProblem | null) => {
     setIsElsewhere(problem?.field === 'form');

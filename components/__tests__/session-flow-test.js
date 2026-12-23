@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { onIdTokenChanged, signOut } from 'firebase/auth';
 import { setDoc } from 'firebase/firestore';
 import { auth } from '@/firebase/firebaseConfig';
@@ -159,6 +160,22 @@ describe('signing in and out', () => {
     expect(getSession().notice).toEqual({ kind: 'ended' });
   });
 
+  test('an address that was never confirmed is forgotten', async () => {
+    await firebaseSays(person('sam', { emailVerified: false }));
+    expectNewEmail('new@example.test');
+    await signOutHere();
+    await firebaseSays(person('kim'));
+    await firebaseSays(null);
+    expect(getSession().notice).toEqual({ kind: 'ended' });
+  });
+
+  test('signing out does not wait for Google for ever', async () => {
+    await firebaseSays(person('sam'));
+    GoogleSignin.signOut.mockImplementationOnce(() => new Promise(() => {}));
+    await signOutHere();
+    expect(signOut).toHaveBeenCalled();
+  });
+
   test('a guest who signs in is no longer a guest', async () => {
     await startGuest();
     expect(getSession().stage).toBe('guest');
@@ -192,11 +209,20 @@ describe('reminders after signing in again', () => {
     await store([event, past, silent]);
     await restoreEventReminders();
     expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
-    expect((await stored()).map((e) => e.reminderNotificationId)).toEqual([
-      'new-id',
-      'old-id',
-      undefined,
-    ]);
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ identifier: 'old-id' }),
+    );
+  });
+
+  test('never undo what is added to the calendar meanwhile', async () => {
+    const added = { ...event, id: 'new', title: 'Chemistry' };
+    await store([event]);
+    Notifications.scheduleNotificationAsync.mockImplementationOnce(async () => {
+      await store([event, added]);
+      return 'old-id';
+    });
+    await restoreEventReminders();
+    expect(await stored()).toEqual([event, added]);
   });
 
   test('stay away when notifications are turned off in the app', async () => {

@@ -240,6 +240,7 @@ export function signOutHere(
   { isAccountGone = false } = {},
 ): Promise<void> {
   const user = state.user;
+  newEmail = null;
   if (user) {
     leaving = user.uid;
     clearReminders();
@@ -265,7 +266,7 @@ async function leave(user: SessionUser, isAccountGone: boolean): Promise<void> {
       await atMost(2000, forgetPhone).catch(() => {});
     }
     // Lets the next person choose their own Google account.
-    await GoogleSignin.signOut().catch(() => {});
+    await atMost(2000, GoogleSignin.signOut()).catch(() => {});
     await signOut(auth).catch(() => {});
   } finally {
     leaving = null;
