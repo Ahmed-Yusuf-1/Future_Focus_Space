@@ -79,8 +79,10 @@ describe('an invitation', () => {
 
 describe('the proof that a call comes from the app', () => {
   const now = 1_800_000_000_000;
-  const token = (payload) =>
-    `a.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.c`;
+  const token = (payload) => {
+    const text = unescape(encodeURIComponent(JSON.stringify(payload)));
+    return `a.${btoa(text).replace(/\+/g, '-').replace(/\//g, '_')}.c`;
+  };
 
   it('is used until a minute before its own end', () => {
     const end = now / 1000 + 3600;

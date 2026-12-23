@@ -136,12 +136,21 @@ export function switchDataTo(owner: string): Promise<boolean> {
   });
 }
 
-/** Forgets one person's data, for when their account is deleted. */
-export function deleteDataOf(owner: string): Promise<void> {
+/**
+ * Forgets one person's data, for when their account is deleted. The addresses
+ * they invited are kept under their own address instead of their id.
+ */
+export function deleteDataOf(
+  owner: string,
+  email: string | null = null,
+): Promise<void> {
   return inOrder(async () => {
     const all = await AsyncStorage.getAllKeys();
     const theirs = all.filter(
-      (key) => key.endsWith(`:${owner}`) || key.includes(`:${owner}:`),
+      (key) =>
+        key.endsWith(`:${owner}`) ||
+        key.includes(`:${owner}:`) ||
+        (email && key.endsWith(`:${email.toLowerCase()}`)),
     );
     const current = await AsyncStorage.getItem(OWNER_KEY);
     const isInUse = current === null || current === owner;

@@ -275,7 +275,7 @@ async function leave(user: SessionUser, isAccountGone: boolean): Promise<void> {
 
 /** After the account itself is gone from the server. */
 export async function forgetDeletedAccount(): Promise<void> {
-  const uid = state.user?.uid;
+  const { user } = state;
   await signOutHere(null, { isAccountGone: true });
-  if (uid) await deleteDataOf(uid);
+  if (user) await deleteDataOf(user.uid, user.email);
 }
