@@ -171,7 +171,7 @@ deletion, and a privacy policy that says what happens.
 | AI requests | 10 a minute, 60 a day for each person, 1,500 a day for all |
 | Forty deletions, some at the same moment | all complete, the slowest 2.5 s |
 | The code of version 1.0.4 with the new server | quiz, plan, both kinds of invitation and a shared session work |
-| Ten launches after all changes | median 622 ms, 10 of 10 good |
+| Ten launches after all changes | signed out 622 ms, signed in 516 ms (medians), all 20 good |
 
 ## Session record
 
