@@ -26,6 +26,13 @@ test('people upload their own picture and get its link', async () => {
   await assertSucceeds(getDownloadURL(mine));
 });
 
+test('people delete the picture they replace', async () => {
+  const mine = at(ADA, 'profilePictures/ada/1.jpg');
+  await assertSucceeds(uploadBytes(mine, picture, JPEG));
+  await assertSucceeds(deleteObject(mine));
+  await assertFails(getDownloadURL(mine));
+});
+
 test('nobody touches the pictures of somebody else', async () => {
   await assertSucceeds(
     uploadBytes(at(ADA, 'profilePictures/ada/1.jpg'), picture, JPEG),

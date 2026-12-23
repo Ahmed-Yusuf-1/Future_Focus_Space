@@ -12,8 +12,9 @@ service firebase.storage {
       // Reading is needed once, to get the link that the app then shows.
       allow get: if isOwner();
 
-      // A new picture gets a new name. The server deletes the old ones together
-      // with the account.
+      // A new picture gets a new name, and the app deletes the one before. The
+      // server deletes all of them together with the account.
+      allow delete: if isOwner();
       allow create: if isOwner()
         && request.resource.size < 10 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpe?g|png|webp|gif|heic|heif|avif)');

@@ -19,6 +19,7 @@ import { useRouter } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import * as ImagePicker from 'expo-image-picker';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
+import { deleteReplacedPicture } from '@/components/profilePicture';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { refreshUser, useSessionUser } from '@/components/session/session';
@@ -196,12 +197,8 @@ export default function EditProfile() {
     try {
       setSaving(true);
 
-      let resolvedPhotoURL = trimmedPhotoURL;
-      if (selectedImageUri) {
-        resolvedPhotoURL = await uploadProfileImage(activeUser.uid, selectedImageUri);
-      }
-
-      const photoChanged = resolvedPhotoURL !== (activeUser.photoURL ?? '');
+      const previousPhotoURL = activeUser.photoURL;
+      const photoChanged = Boolean(selectedImageUri) || trimmedPhotoURL !== (previousPhotoURL ?? '');
 
       if (!emailChanged && !nameChanged && !photoChanged && !wantsPasswordUpdate) {
         setSaving(false);
@@ -225,6 +222,11 @@ export default function EditProfile() {
         const credential = EmailAuthProvider.credential(activeUser.email, currentPassword);
         await reauthenticateWithCredential(activeUser, credential);
       }
+
+      // Not before the password is right, or the picture stays without a use.
+      const resolvedPhotoURL = selectedImageUri
+        ? await uploadProfileImage(activeUser.uid, selectedImageUri)
+        : trimmedPhotoURL;
 
       if (nameChanged || photoChanged) {
         await updateProfile(activeUser, {
@@ -251,6 +253,7 @@ export default function EditProfile() {
         },
         { merge: true }
       );
+      if (photoChanged) await deleteReplacedPicture(activeUser.uid, previousPhotoURL);
 
       await activeUser.reload();
       refreshUser();
@@ -263,14 +266,7 @@ export default function EditProfile() {
       setConfirmPassword('');
     } catch (saveError: any) {
       const code = saveError?.code as string | undefined;
-      const serverResponse =
-        saveError?.customData?.serverResponse || saveError?.serverResponse || saveError?.response || null;
-
-      console.error('Profile update error:', {
-        code,
-        message: saveError?.message,
-        serverResponse,
-      });
+      console.warn('The profile was not saved:', code ?? saveError?.message);
 
       if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
         setError('Current password is incorrect. Please try again.');
@@ -283,22 +279,12 @@ export default function EditProfile() {
       } else if (code === 'auth/weak-password') {
         setError('Your new password is too weak. Choose a stronger one.');
       } else if (code === 'storage/unauthorized') {
-        setError('Image upload is blocked by Firebase Storage rules. Please check permissions and try again.');
-      } else if (code === 'storage/bucket-not-found' || code === 'storage/invalid-default-bucket') {
-        setError('Firebase Storage is not configured correctly. Check EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET.');
-      } else if (code === 'storage/canceled') {
-        setError('Image upload was canceled. Please choose an image and try again.');
-      } else if (code === 'storage/retry-limit-exceeded') {
-        setError('Image upload timed out. Check your internet connection and try again.');
-      } else if (code === 'storage/unknown') {
-        const responseText = typeof serverResponse === 'string' ? serverResponse : '';
-        if (/permission|unauthorized|denied/i.test(responseText)) {
-          setError('Image upload is blocked by Firebase Storage rules. Please allow authenticated uploads for your profilePictures path.');
-        } else if (/bucket|not found|invalid/i.test(responseText)) {
-          setError('Firebase Storage bucket configuration looks invalid. Verify EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET and restart Expo.');
-        } else {
-          setError('Image upload failed with an unknown storage error. Please check your Firebase Storage rules and bucket setup.');
-        }
+        // The storage rules take pictures up to 10 MB.
+        setError('This picture is too large or of an unknown kind. Please choose another one.');
+      } else if (code?.startsWith('storage/')) {
+        setError('The picture was not uploaded. Check your internet and try again.');
+      } else if (code === 'auth/network-request-failed') {
+        setError('No connection. Check your internet and try again.');
       } else {
         setError('Could not update your profile right now. Please try again.');
       }
