@@ -13,9 +13,7 @@ import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { auth } from '@/firebase/firebaseConfig';
 import { getFunctions, httpsCallable } from 'firebase/functions';
-import { signOut } from 'firebase/auth';
-import { useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { forgetDeletedAccount } from '@/components/session/session';
 
 const PRIVACY_POLICY_URL = 'https://focusspace.dev/privacy.html';
 const TERMS_URL = 'https://focusspace.dev/terms.html';
@@ -27,7 +25,6 @@ const TERMS_URL = 'https://focusspace.dev/terms.html';
 export default function PrivacySecurity() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const router = useRouter();
   const [isDeleting, setIsDeleting] = useState(false);
 
   const [fontsLoaded] = useFonts({
@@ -58,15 +55,10 @@ export default function PrivacySecurity() {
       const deleteAccount = httpsCallable(functions, 'deleteMyAccountAndData');
       await deleteAccount({});
 
-      await AsyncStorage.clear();
-
-      try {
-        await signOut(auth);
-      } catch {
-      }
+      // Only this account's data. Somebody else may use the app on this phone.
+      await forgetDeletedAccount();
 
       Alert.alert('Account deleted', 'Your account and associated app data have been permanently deleted.');
-      router.replace('/signin');
     } catch {
       Alert.alert('Deletion failed', 'We could not delete your account right now. Please try again shortly.');
     } finally {

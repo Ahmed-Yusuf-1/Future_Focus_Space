@@ -24,7 +24,7 @@ import { OrganicCard, organicTheme } from '../../components/OrganicCard';
 // Theme context for dark mode
 import { useTheme } from '../../components/ThemeContext';
 // Firebase sign out method for logout functionality
-import { signOut } from 'firebase/auth';
+import { signOutHere } from '../../components/session/session';
 // Expo Router for navigation after logout
 import { useRouter } from 'expo-router';
 // Icon libraries for UI elements
@@ -113,19 +113,11 @@ export default function Settings() {
 
     /**
      * Handle user logout
-     * Signs out from Firebase and redirects to sign-in screen
+     * Signs out on this phone. Works without a connection.
      */
     const handleLogout = async () => {
-        try {
-            // Sign out from Firebase authentication
-            await signOut(auth);
-            // Navigate to sign-in screen and replace current route
-            // (prevents going back to settings after logout)
-            router.replace('../signin');
-        } catch (err) {
-            // Log any errors during sign out process
-            console.error(err);
-        }
+        // The route guards show the sign-in screen and clear the history.
+        await signOutHere();
     };
 
     const pushOnce = (route: string) => {

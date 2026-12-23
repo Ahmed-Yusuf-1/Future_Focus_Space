@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, StatusBar, ActivityIndicator, Animated, Easing } from 'react-native';
+import { View, Text, StyleSheet, StatusBar, Animated, Easing } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {useRouter} from 'expo-router';
-import {auth} from '../../firebase/firebaseConfig';
+import { useSessionUser } from '../../components/session/session';
 import { MaterialCommunityIcons, AntDesign, MaterialIcons } from '@expo/vector-icons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
@@ -29,11 +29,6 @@ export default function Main() {
   const [animatedSecondLetterOpacity] = useState(() => new Animated.Value(1));
   const [animatedSecondLetterTranslateY] = useState(() => new Animated.Value(0));
   const isPrefixAnimating = useRef(false);
-
-  useEffect(() => {
-    router.prefetch('/activeRecall');
-    router.prefetch('/pomodoro');
-  }, [router]);
 
   useEffect(() => {
     const runPrefixSwap = () => {
@@ -130,11 +125,8 @@ export default function Main() {
   });
   
   // Read lightweight user metadata for the welcome banner.
-  const currentUser = auth.currentUser;
+  const currentUser = useSessionUser();
   const user = currentUser?.displayName?.trim().split(/\s+/)[0];
-  const creationTime = currentUser?.metadata?.creationTime;
-  const lastSigninTime = currentUser?.metadata?.lastSignInTime;
-  const isWelcomeLoading = !!currentUser && !user;
   const currentPrefixLetters = isGrowPrefix ? ['g', 'r'] : ['f', 'l'];
   const pushOnce = (route: string) => runGuardedNavigation(() => router.push(route as any));
 
@@ -156,32 +148,11 @@ export default function Main() {
         
                   
             <View style={[styles.tagContainer, { borderColor: colors.tagBorder }]}>
-              {/* Display different welcome messages based on user state */}
-              {isWelcomeLoading ? (
-                <View style={styles.loadingWelcomeRow}>
-                  <ActivityIndicator size="small" color={colors.text} />
-                  <Text style={[styles.tagText, { color: colors.text }]}>Loading welcome...</Text>
-                </View>
-              ) : user ? (
-                // Check if this is user's first login
-                creationTime === lastSigninTime ? (
-                  <View style={{flexDirection: 'row'}}>
-                    <Text style={[styles.tagText, { color: colors.text }]}>Welcome to Focus Space</Text>
-                    <Text style={[styles.tagText, { color: colors.text, textDecorationLine: 'underline'}]}> {user}</Text>
-                  </View>
-                  
-                ) : (
-                  <View style={{flexDirection: 'row'}}>
-                    <Text style={[styles.tagText, { color: colors.text }]}>Welcome Back</Text>
-                    <Text style={[styles.tagText, { color: colors.text, textDecorationLine: 'underline'}]}> {user}</Text>
-                  </View>
-                )
-              ) : (
-                <Text style={[styles.tagText, { color: colors.text }]}>Welcome Back</Text>
-              )}
-
-              
-
+              {/* An account without a name simply gets a shorter welcome. */}
+              <Text style={[styles.tagText, { color: colors.text }]}>
+                {currentUser?.createdAt === currentUser?.lastSignInAt ? 'Welcome' : 'Welcome back'}
+                {user ? <Text style={{ textDecorationLine: 'underline' }}>{` ${user}`}</Text> : null}
+              </Text>
             </View>
 
             <View style={{justifyContent: 'center', }}>
@@ -303,11 +274,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 1.5,
     color: organicTheme.dark,
-  },
-  loadingWelcomeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
   heroTitle: {
     fontSize: 35,

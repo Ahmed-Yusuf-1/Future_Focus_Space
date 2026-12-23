@@ -33,41 +33,18 @@ import { getTechniqueRoute } from '../../components/studyTechniqueRoutes';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
-import { auth } from '../../firebase/firebaseConfig';
+import { useSessionUser } from '../../components/session/session';
+import {
+    CALENDAR_EVENTS_STORAGE_KEY,
+    configureReminderChannel,
+    isStoredStudyEvent,
+    scheduleEventReminder,
+    toEventDateTime,
+    type StudyEvent,
+} from '../../components/calendarReminders';
 import { getDailyUsageSecondsMap } from '../../components/dailyUsageHeatmap';
 
 type StudyTechnique = 'Active Recall' | 'Pomodoro' | 'Spaced Repetition' | 'Deep Work' | 'Flashcards' | 'Custom';
-
-interface StudyEvent {
-    id: string;
-    title: string;
-    dateKey: string;
-    time: string;
-    durationMinutes: number;
-    technique: string;
-    techniqueSummary?: string;
-    notes?: string;
-    reminderNotificationId?: string;
-}
-
-const CALENDAR_EVENTS_STORAGE_KEY = 'calendar.events.v1';
-const CALENDAR_NOTIFICATION_CHANNEL_ID = 'focus-alerts-calendar-events';
-
-const isStoredStudyEvent = (value: unknown): value is StudyEvent => {
-    if (!value || typeof value !== 'object') {
-        return false;
-    }
-
-    const candidate = value as Partial<StudyEvent>;
-    return (
-        typeof candidate.id === 'string'
-        && typeof candidate.title === 'string'
-        && typeof candidate.dateKey === 'string'
-        && typeof candidate.time === 'string'
-        && typeof candidate.durationMinutes === 'number'
-        && typeof candidate.technique === 'string'
-    );
-};
 
 const formatDateKey = (date: Date) => {
     const year = date.getFullYear();
@@ -84,56 +61,6 @@ const isPastDateKey = (dateKey: string) => {
 
     const candidate = new Date(year, month - 1, day);
     return isPastCalendarDate(candidate);
-};
-
-const toEventDateTime = (dateKey: string, time: string) => {
-    const [year, month, day] = dateKey.split('-').map(Number);
-    const [hours, minutes] = time.split(':').map(Number);
-    return new Date(year, (month ?? 1) - 1, day ?? 1, hours ?? 0, minutes ?? 0, 0, 0);
-};
-
-const ensureNotificationPermissions = async () => {
-    const existing = await Notifications.getPermissionsAsync();
-    if (existing.status === 'granted') {
-        return true;
-    }
-
-    const requested = await Notifications.requestPermissionsAsync();
-    return requested.status === 'granted';
-};
-
-const scheduleEventReminder = async (event: StudyEvent) => {
-    const targetDate = toEventDateTime(event.dateKey, event.time);
-    if (targetDate.getTime() <= Date.now()) {
-        return null;
-    }
-
-    const hasPermission = await ensureNotificationPermissions();
-    if (!hasPermission) {
-        return null;
-    }
-
-    const identifier = await Notifications.scheduleNotificationAsync({
-        content: {
-            title: 'Study session starts now',
-            body: `${event.title} (${event.technique}) is ready.`,
-            data: {
-                eventId: event.id,
-                dateKey: event.dateKey,
-                time: event.time,
-                technique: event.technique,
-                source: 'calendar-event',
-            },
-            sound: true,
-        },
-        trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.DATE,
-            date: targetDate,
-            channelId: CALENDAR_NOTIFICATION_CHANNEL_ID,
-        },
-    });
-
-    return identifier;
 };
 
 const isPastCalendarDate = (date: Date) => {
@@ -164,7 +91,7 @@ export default function Calendar() {
     const [isAddEventExpanded, setIsAddEventExpanded] = useState(false);
     const [upcomingClockMs, setUpcomingClockMs] = useState(() => Date.now());
     const [dailyUsageSeconds, setDailyUsageSeconds] = useState<Record<string, number>>({});
-    const usageUserId = auth.currentUser?.uid ?? null;
+    const usageUserId = useSessionUser()?.uid ?? null;
 
     const [isDraggingAddEventButton, setIsDraggingAddEventButton] = useState(false);
     const [addEventButtonPan] = useState(() => new Animated.ValueXY({ x: 0, y: 0 }));
@@ -518,25 +445,9 @@ export default function Calendar() {
 
 
     useEffect(() => {
-        if (Platform.OS !== 'android') {
-            return;
-        }
-
-        const configureCalendarReminderChannel = async () => {
-            try {
-                await Notifications.setNotificationChannelAsync(CALENDAR_NOTIFICATION_CHANNEL_ID, {
-                    name: 'calendar-events',
-                    importance: Notifications.AndroidImportance.HIGH,
-                    sound: 'default',
-                    vibrationPattern: [0, 250, 250, 250],
-                    enableVibrate: true,
-                });
-            } catch (error) {
-                console.warn('Failed to configure calendar reminder channel.', error);
-            }
-        };
-
-        configureCalendarReminderChannel();
+        configureReminderChannel().catch((error) => {
+            console.warn('Failed to configure calendar reminder channel.', error);
+        });
     }, []);
 
     useEffect(() => {

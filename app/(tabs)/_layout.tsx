@@ -15,7 +15,6 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        lazy: false,
         tabBarStyle: { display: 'none' },
         sceneStyle: { backgroundColor: colors.gradientStart },
         animation: 'fade',

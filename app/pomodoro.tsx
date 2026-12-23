@@ -6,7 +6,10 @@ import { usePomodoro, isAppSessionActive } from '@/components/usePomodoro';
 import { Ionicons, AntDesign } from '@expo/vector-icons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { auth , db } from '@/firebase/firebaseConfig';
+import { db } from '@/firebase/firebaseConfig';
+import { onAccountDataSwitched } from '@/components/session/accountData';
+import { useSession } from '@/components/session/session';
+import { askToNotify } from '@/components/usePushNotifications';
 import {getDoc, query, collection, where, onSnapshot, updateDoc, doc, QuerySnapshot, DocumentData} from 'firebase/firestore';
 
 import { emailregex } from '@/components/regex';
@@ -99,6 +102,13 @@ const pomodoroRuntimeCache: { todoNotes: string; pomodoroInfoText: string; compl
     completedPlanSteps: [],
 };
 
+// Notes and plans belong to the person who wrote them.
+onAccountDataSwitched(() => {
+    pomodoroRuntimeCache.todoNotes = '';
+    pomodoroRuntimeCache.pomodoroInfoText = DEFAULT_POMODORO_INFO;
+    pomodoroRuntimeCache.completedPlanSteps = [];
+});
+
 const sanitizePlanStepText = (stepText: string) => (
     stepText
         .replace(PLAN_LINE_NUMBER_PATTERN, '')
@@ -162,7 +172,7 @@ const LoopingLottie = memo(function LoopingLottie({ source }: { source: any }) {
 export default function Pomodoro(){
     const insets = useSafeAreaInsets();
     const { isDark, colors } = useTheme();
-    const user = auth.currentUser;
+    const { stage, user } = useSession();
     const email = user?.email;
     const normalizedUserEmail = user?.email?.trim().toLowerCase() ?? null;
     const lastStatus = useRef<string | null>(null);
@@ -271,6 +281,28 @@ export default function Pomodoro(){
         lastSyncedTime.current = null;
         await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
     }, [clearInviteRouteParam]);
+
+    // The timer works for everyone. What needs the server needs an account.
+    const withAccount = (what: string, open: () => void) => {
+        if (stage === 'ready') {
+            open();
+            return;
+        }
+        const isGuest = stage === 'guest';
+        Alert.alert(
+            isGuest ? 'This needs a free account' : 'Finish your account first',
+            isGuest
+                ? `${what} needs an account. Your timer and minutes so far come with you.`
+                : `${what} works once your account is ready.`,
+            [
+                { text: 'Not now', style: 'cancel' },
+                {
+                    text: isGuest ? 'Create account' : 'Continue',
+                    onPress: () => router.push(isGuest ? '/signup' : '/'),
+                },
+            ],
+        );
+    };
 
     const onPressIn = () => {
         setIsHolding(true);
@@ -1291,6 +1323,8 @@ Rules:
         // Only add the sync buffer when another participant has already joined.
         startTimer();
         setTimeLeft(timerDurationMs);
+        // The first timer is when a notification at its end makes sense.
+        void askToNotify();
 
         if(hasJoinedCollaborator){
             // Show syncing indicator for the buffer period (collaborative session)
@@ -1606,7 +1640,7 @@ const handleSyncedPause = async () => {
                                     </View>
                                 ) : <View />}
                                 <TouchableOpacity
-                                    onPress={() => setIsTodoModalOpen(true)}
+                                    onPress={() => withAccount('Planning your tasks', () => setIsTodoModalOpen(true))}
                                     style={[styles.todoToggleButton, { borderColor: colors.cardBorder, backgroundColor: colors.inputBg }]}
                                     activeOpacity={0.8}
                                 >
@@ -1652,7 +1686,7 @@ const handleSyncedPause = async () => {
                     <View style={styles.actionButtonsContainer}>
                         <OrganicCard 
                             title="Invite a Friend"
-                            onPress={() => setOpen(true)}
+                            onPress={() => withAccount('Studying with a friend', () => setOpen(true))}
                             color={colors.blue}
                             height={55}
                             borderRadius={20}
