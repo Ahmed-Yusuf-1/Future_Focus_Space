@@ -6,13 +6,15 @@ import { PieChart } from "react-native-gifted-charts";
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio';
 import type { AudioRecorder } from 'expo-audio';
 import SimpleLineIcons from '@expo/vector-icons/SimpleLineIcons';
-import { deleteAsync, readAsStringAsync } from 'expo-file-system/legacy';
+import { readAsStringAsync } from 'expo-file-system/legacy';
+import { deleteRecordings } from '@/components/recordings';
 import { createQuiz, gradeExplanation } from '@/components/server/calls';
 import { explainServerProblem } from '@/components/server/serverProblem';
 import { loadWeaknesses, saveWeaknesses, topicKey } from '@/components/studyHistory';
 
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from 'expo-router';
 import Octicons from '@expo/vector-icons/Octicons';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -64,6 +66,7 @@ const writeJsonToStorage = async <T,>(key: string, value: T) => {
 export default function ActiveRecall(){
     const insets = useSafeAreaInsets();
     const { isDark, colors } = useTheme();
+    const navigation = useNavigation();
     const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
     // Quiz configuration options exposed in setup UI.
     const questionOptions = ["10", "15", "20", "25", "30"];
@@ -191,8 +194,7 @@ const overallScore = ((finalScores.clarity + finalScores.detail + finalScores.ke
             setRecording(null);
             if (!uri) return '';
             const audio = await readAsStringAsync(uri, { encoding: 'base64' });
-            // Nobody's voice stays behind in a file on the phone.
-            await deleteAsync(uri, { idempotent: true }).catch(() => {});
+            await deleteRecordings();
             setAudioBase64String(audio);
             return audio;
         } catch (err) {
@@ -278,6 +280,21 @@ const overallScore = ((finalScores.clarity + finalScores.detail + finalScores.ke
         }, 1000);
         return () => clearTimeout(tick);
     }, [step, recording, pressed, secondsLeft]);
+
+    // Leaving the page turns the microphone off and throws the recording away.
+    const onLeave = useEffectEvent(async () => {
+        if (!recording || pressed) return;
+        await recording.stop().catch(() => {});
+        await deleteRecordings();
+        setRecording(null);
+        setStep(3);
+    });
+    useEffect(() => navigation.addListener('blur', () => void onLeave()), [navigation]);
+    useEffect(() => {
+        // Also what is left after the app was closed in the middle of one.
+        void deleteRecordings();
+        return () => void deleteRecordings();
+    }, []);
 
     useEffect(() => {
   // 1. Create a variable to hold the animation instance
