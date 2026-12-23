@@ -205,6 +205,7 @@ export default function Main() {
             subtitle="Strengthen memory through active retrieval."
             color={colors.green}
             height={120}
+            paddingVertical={13}
             onPress={() => pushOnce('/activeRecall')}
             textColor={colors.text}
             icon={<MaterialCommunityIcons name="brain" size={25} color={colors.text} />}
@@ -216,6 +217,7 @@ export default function Main() {
             subtitle="Balanced cycles of focus and rest."
             color={colors.beige}
             height={120}
+            paddingVertical={13}
             onPress={() => pushOnce('/pomodoro')}
             textColor={colors.text}
             icon={<AntDesign name="hourglass" size={20} color={colors.text} />}
@@ -227,6 +229,7 @@ export default function Main() {
             subtitle="The science of long-term retention.."
             color={colors.blue}
             height={120}
+            paddingVertical={13}
             onPress={() => pushOnce('/spacedRepetition')}
             textColor={colors.text}
             icon={<MaterialIcons name="repeat" size={20} color={colors.text} />}
@@ -238,6 +241,7 @@ export default function Main() {
             subtitle="Pure concentration for demanding tasks."
             color={isDark ? '#4A5568' : organicTheme.charcoal}
             height={120}
+            paddingVertical={13}
             textColor={isDark ? colors.text : organicTheme.bone}
             icon={<MaterialIcons name="waves" size={20} color={isDark ? colors.text : organicTheme.bone} />}
           />

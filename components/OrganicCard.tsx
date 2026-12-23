@@ -20,6 +20,7 @@ interface OrganicCardProps {
   color: string;
   textColor?: string;
   onPress?: () => void;
+  /** The least it takes. It grows with the text size of the phone. */
   height?: number;
   width?: string | number;
   paddingVertical?: number;
@@ -63,7 +64,7 @@ export const OrganicCard = ({
     <View
       style={{
         width: (width ?? '100%') as DimensionValue,
-        height: height ? height + DEPTH : undefined,
+        paddingBottom: height ? DEPTH : undefined,
         borderRadius: resolvedRadius,
       }}
     >
@@ -84,7 +85,7 @@ export const OrganicCard = ({
           styles.cardContainer,
           {
             backgroundColor: color,
-            height: height,
+            minHeight: height,
             width: '100%',
             borderRadius: resolvedRadius,
             ...(paddingVertical !== undefined && { paddingVertical }),
@@ -141,7 +142,7 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   cardContent: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
   },
   cardHeader: {
