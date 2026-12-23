@@ -1,6 +1,6 @@
 import {initializeApp } from 'firebase/app';
 import * as FirebaseAuth from 'firebase/auth';
-import {getFirestore} from 'firebase/firestore';
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
@@ -10,7 +10,7 @@ import {
   getToken as getNativeAppCheckToken,
 } from '@react-native-firebase/app-check';
 
-const { initializeAuth } = FirebaseAuth;
+const { connectAuthEmulator, initializeAuth } = FirebaseAuth;
 const getReactNativePersistence = (
   FirebaseAuth as unknown as {
     getReactNativePersistence?: (storage: typeof AsyncStorage) => any;
@@ -22,7 +22,7 @@ const getReactNativePersistence = (
  *
  * These values are safe for client use and identify this app's Firebase project.
  */
-const firebaseConfig = {
+const liveConfig = {
     apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
     authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
     projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
@@ -31,8 +31,22 @@ const firebaseConfig = {
     appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID
 };
 
-const configuredStorageBucket = (process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || '').replace(/^gs:\/\//, '').trim();
-const projectId = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || '';
+/**
+ * Local test builds talk to the Firebase emulators on this host instead of the
+ * live project. `scripts/test-apk.mjs` sets it, and the review gate refuses it
+ * in any env file, so a store build can never contain it. The "demo-" project
+ * id makes Firebase refuse to reach real services even by mistake.
+ */
+const emulatorHost = process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST;
+const firebaseConfig = emulatorHost
+  ? { ...liveConfig, apiKey: 'demo-key', projectId: 'demo-focus-space', storageBucket: undefined }
+  : liveConfig;
+
+/** Needed to find the user that Firebase saves on the phone between launches. */
+export const authApiKey = firebaseConfig.apiKey ?? '';
+
+const configuredStorageBucket = (firebaseConfig.storageBucket || '').replace(/^gs:\/\//, '').trim();
+const projectId = firebaseConfig.projectId || '';
 const primaryStorageBucket = configuredStorageBucket || (projectId ? `${projectId}.appspot.com` : '');
 const primaryStorageBucketUrl = primaryStorageBucket ? `gs://${primaryStorageBucket}` : '';
 
@@ -85,10 +99,14 @@ const initAppCheck = async () => {
     const nativeAppCheck = await initializeNativeAppCheck(undefined, {
       provider: {
         providerOptions: {
-          android: {
-            provider: __DEV__ ? 'debug' : 'playIntegrity',
-            debugToken: process.env.EXPO_PUBLIC_APP_CHECK_DEBUG_TOKEN_ANDROID,
-          },
+          // Written so that a release build drops the first half entirely. The
+          // review gate checks that the token is not in the bundle.
+          android: __DEV__
+            ? {
+                provider: 'debug',
+                debugToken: process.env.EXPO_PUBLIC_APP_CHECK_DEBUG_TOKEN_ANDROID,
+              }
+            : { provider: 'playIntegrity' },
           isTokenAutoRefreshEnabled: true,
         },
       },
@@ -131,6 +149,11 @@ export const auth = initializeAuth(app, {
  * Firestore database instance for client-side reads/writes.
  */
 export const db = getFirestore(app);
+
+if (emulatorHost) {
+  connectAuthEmulator(auth, `http://${emulatorHost}:9099`, { disableWarnings: true });
+  connectFirestoreEmulator(db, emulatorHost, 8080);
+}
 
 /**
  * Firebase Storage instance for media uploads (e.g., profile images).
