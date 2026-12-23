@@ -15,6 +15,8 @@ export const aiOptions: CallableOptions = {
   ...callableOptions,
   secrets: [geminiKey],
   memory: '512MiB',
+  // A recording can be 8 MB, and each is held a few times over.
+  concurrency: 10,
   // Two tries.
   timeoutSeconds: 120,
 };
