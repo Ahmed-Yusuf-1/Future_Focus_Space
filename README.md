@@ -100,7 +100,7 @@ node scripts/launch-check.mjs --phone
 
 The first builds the app as people get it and puts it on the phone on USB. The
 second opens it ten times and reports how long that takes and whether a blank or
-wrong screen showed. It needs `ffmpeg`.
+wrong screen showed. It needs `ffmpeg`, and the phone has to stay unlocked.
 
 Without `--phone --live`, the build is for the Android emulator and talks to the
 Firebase emulators instead of the real project, so accounts can be made up:

@@ -140,26 +140,30 @@ email verification, onboarding, and arriving on Home for the first time.
 
 ### Result, 2026-12-23
 
-Cold start of a release build on the Android emulator, ten recorded launches
-each. "Good" means no blank or wrong frame, and it ended on the right screen.
+Cold start of a release build on the Android emulator, less than an hour after
+starting it, ten recorded launches each, medians. "Good" means no blank or wrong frame, the right
+screen at the end, and under 2 seconds.
 
 | Situation | Before | After |
 | --- | --- | --- |
-| Signed out | 978 ms, 0 of 10 good | 963 ms, 10 of 10 good |
-| Signed in | 1568 ms, 0 of 10 good | 817 ms, 10 of 10 good |
-| Signed in, no connection | 970 ms, 0 of 3 good | 693 ms, 10 of 10 good |
-| Trying the timer | did not exist | 1145 ms, 10 of 10 good |
+| Signed out | 839 ms, 0 of 10 good | 639 ms, 10 of 10 good |
+| Signed in | 1240 ms, 1 of 10 good | 548 ms, 10 of 10 good |
+| Signed in, no connection | 0 of 3 good | 571 ms, 10 of 10 good |
+| Trying the timer | did not exist | 800 ms, 10 of 10 good |
 
-The slowest single launch took 1356 ms. The numbers are medians and only
-comparable roughly: the emulator gets slower the longer it runs. Just after
-starting it, the same build took 575 ms signed out and 483 ms signed in.
+The slowest of these forty took 883 ms. Together with the repeats, 295 launches
+were recorded after the last change to how the app starts. None showed a blank
+or wrong screen, and two took longer than 2 seconds:
 
-In about 180 recordings, three were odd and none of them came back. In one the
-emulator itself stood still for eight seconds. In one the phone's own home
-screen was still moving when the video began. The third is unexplained: nine
-frames during the first launch of a series, not seen again in 15 repeats of the
-same steps. The checker now keeps every bad recording, so that it can be looked
-at.
+- 2187 ms, while the computer was busy with fifty videos at the same time.
+- 477 ms by Android's count, but the picture only settled after 2133 ms. Not
+  explained. It did not come back in more than 200 launches. The emulator does
+  stand still as a whole now and then, for up to eight seconds.
+
+Two earlier recordings with "wrong" frames had been unexplained. A third one was
+kept: Android's own opening animation had stopped halfway, and the checker took
+that picture for the splash. It knows the difference now, still flags the old
+version, and keeps the video and the system log of every bad launch.
 
 ## Session record
 
@@ -207,4 +211,8 @@ Done by the assistant at the owner's request.
 - **Found while reviewing, and fixed:** signing out after deleting an account
   created its profile again. Reminders came back although notifications were
   off. Test builds knew the real storage bucket.
+- **Second reading of the finished branch, and fixed:** "Back to the timer"
+  opened a second timer on top of the running one, so minutes could count twice.
+  Restoring reminders could undo an event that was added at that moment. The
+  question about notifications paused a friend's timer.
 - **Research:** `docs/research/launch-and-sign-in.md`.
