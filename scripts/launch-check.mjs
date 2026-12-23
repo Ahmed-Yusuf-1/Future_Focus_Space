@@ -9,6 +9,7 @@
 //   node scripts/launch-check.mjs --no-video      only the times
 //   node scripts/launch-check.mjs --keep <folder> keep the recordings, also
 //                                                 the good ones
+//   node scripts/launch-check.mjs --check <file>  judge one kept recording again
 //
 // Needs an Android device in `adb devices`, and ffmpeg for the recordings.
 //
@@ -20,7 +21,13 @@
 // hour or two of use it draws several times slower, in every app, and
 // restarting only the phone inside it does not help.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -50,6 +57,7 @@ const adb = (...args) =>
   execFileSync(adbPath, [...device, ...args], {
     encoding: 'utf8',
     stdio: 'pipe',
+    maxBuffer: 1 << 26,
   });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -59,6 +67,8 @@ const SIZE = W * H;
 /** How long the phone takes to grow an icon into a window: 0.4 s. */
 const OPENING = 12;
 const FILM_SECONDS = 5;
+/** Longer than this is a bad launch, by the log or by what is on screen. */
+const LIMIT_MS = 2000;
 
 /** Small grey frames with their times, one per 1/30 s. */
 function readFrames(file) {
@@ -120,6 +130,24 @@ function detail(frame) {
   return edges;
 }
 
+/**
+ * Whether there is nothing outside the middle, as on a splash. Android's own
+ * opening animation can stand still for a moment as well, but then the icons of
+ * the phone's home screen are still in view.
+ */
+function isSplash(frame) {
+  let edges = 0;
+  for (let y = Math.round(H * 0.06); y < H * 0.96; y++) {
+    const isMiddle = y > H * 0.34 && y < H * 0.66;
+    for (let x = 1; x < W; x++) {
+      if (isMiddle && x > W * 0.2 && x < W * 0.8) continue;
+      const at = y * W + x;
+      if (Math.abs(frame[at] - frame[at - 1]) > 14) edges++;
+    }
+  }
+  return edges <= 4 && detail(frame) > 4;
+}
+
 function judge(frames) {
   const last = frames.at(-1);
   const start = frames[0];
@@ -138,7 +166,7 @@ function judge(frames) {
     if (
       end - i > longest &&
       difference(frames[i], last) > 3 &&
-      detail(frames[i]) > 4
+      isSplash(frames[i])
     ) {
       longest = end - i;
       splash = i;
@@ -163,7 +191,29 @@ function judge(frames) {
   if (reference && difference(last, reference) > 10) {
     return { settledMs, wrong, problem: 'ended on ANOTHER SCREEN' };
   }
+  if (settledMs > LIMIT_MS)
+    return {
+      settledMs,
+      wrong,
+      problem: `TOO SLOW, still after ${settledMs} ms on video`,
+    };
   return { settledMs, wrong };
+}
+
+const describe = ({ problem, settledMs, wrong = [] }) => {
+  const seen = wrong.map(
+    ({ frame, kind }) => `${kind} at ${(frame / 30).toFixed(2)}s`,
+  );
+  return (
+    problem ??
+    `still after ${settledMs} ms on video${seen.length ? `, WRONG: ${seen.join(', ')}` : ', no wrong frames'}`
+  );
+};
+
+const check = option('--check');
+if (check) {
+  console.log(describe(judge(readFrames(check))));
+  process.exit(0);
 }
 
 const folder = keep ?? mkdtempSync(join(tmpdir(), 'launch-'));
@@ -226,27 +276,27 @@ for (let run = 1; run <= runs; run++) {
   times.push(ms);
 
   const notes = [];
-  let isGood = Number.isFinite(ms);
+  let isGood = ms <= LIMIT_MS;
   if (film) {
     const file = join(folder, `launch-${String(run).padStart(2, '0')}.mp4`);
     adb('pull', '/sdcard/launch.mp4', file);
-    const { problem, settledMs, wrong = [] } = judge(readFrames(file));
-    isGood &&= !problem && !wrong.length;
+    const verdict = judge(readFrames(file));
+    isGood &&= !verdict.problem && !verdict.wrong.length;
     if (isGood && !keep) rmSync(file);
-    const seen = wrong.map(
-      ({ frame, kind }) => `${kind} at ${(frame / 30).toFixed(2)}s`,
-    );
-    notes.push(
-      problem ??
-        `still after ${settledMs} ms on video${seen.length ? `, WRONG: ${seen.join(', ')}` : ', no wrong frames'}`,
-    );
+    if (!isGood)
+      writeFileSync(
+        file.replace('.mp4', '.log'),
+        adb('logcat', '-d', '-v', 'threadtime'),
+      );
+    notes.push(describe(verdict));
   }
   if (!isGood) bad++;
   console.log(`${String(run).padStart(2)}  ${ms} ms  ${notes.join(', ')}`);
 }
 
 if (film) adb('shell', 'rm', '-f', '/sdcard/launch.mp4');
-if (bad && film) console.log(`\nThe recordings are in ${folder}`);
+if (bad && film)
+  console.log(`\nThe recordings and system logs are in ${folder}`);
 else if (!keep) rmSync(folder, { recursive: true, force: true });
 
 const sorted = times.filter(Number.isFinite).sort((a, b) => a - b);
