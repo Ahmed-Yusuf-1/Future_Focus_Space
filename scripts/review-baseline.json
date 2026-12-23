@@ -4,5 +4,5 @@
   "console.log calls": 4,
   "inline storage keys": 16,
   "tappables without an accessibility role": 50,
-  "lines over 1000 in one file": 2592
+  "lines over 1000 in one file": 2572
 }

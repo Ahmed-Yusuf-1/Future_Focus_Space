@@ -70,6 +70,8 @@ export default function SignIn() {
 
   const tryTimer = () =>
     goOnce(async () => {
+      // Back to the timer that is running, not to a second one on top of it.
+      if (stage === 'guest') return router.dismissTo('/pomodoro');
       await startGuest();
       router.push('/pomodoro');
     });
