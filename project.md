@@ -4,21 +4,7 @@
 > AI — can get up to speed on what Focus Space is, how it's built, and where everything lives.
 > For the production-readiness roadmap and how to work on it, see **`plan.md`**.
 >
-> _Last verified against the codebase: 2026-06-24._
-
-> **Targeted review 2026-09-04:** architecture and selected source/config files were reread;
-> no install, type check, test, build, or device run was performed (both `node_modules`
-> directories are absent). Feature descriptions describe source behavior, not verified release
-> readiness. See the revised `plan.md` for the execution order and session log.
-
-> **Checkpoint 2026-09-22:** assistant-led migration to Expo SDK 57.0.24,
-> React Native 0.86.3 and React/test-renderer 19.2.3. App lint, app/backend
-> typechecks and 7 tests pass; Android/iOS bundles export. Native projects generate
-> with synthetic Firebase config, and reviewed Android template updates are applied.
-> No native compile or device run yet: EAS is logged out and real Firebase/client
-> config is absent locally. Doctor's remaining icon finding and exact next action
-> are tracked in **Resume here** in `plan.md`. Formatting setup is complete.
-> `AGENTS.md` defines milestone checkpoints and how a new session resumes.
+> _Last read against the code: 2026-12-22._ Exact versions are in `package.json`.
 
 ---
 
@@ -47,7 +33,7 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
 | **Active Recall** | `/activeRecall` | User enters a topic → Gemini returns a **summary + quiz**; questions are asked **one at a time** (open-ended). User can **speak answers** (recorded audio) which are graded by AI. Tracks per-topic **weaknesses** to focus future quizzes. | `app/activeRecall.tsx` |
 | **Pomodoro Flow** | `/pomodoro` | Customizable focus/break timer with completion notifications, an AI-generated **to-do plan**, and **real-time collaborative sessions** (study with a friend via invites). | `app/pomodoro.tsx`, `components/usePomodoro.ts` |
 | **Spaced Repetition** | `/spacedRepetition` | Flashcard decks ("blocks") scheduled by the **FSRS** algorithm (`ts-fsrs`). Review with 4 ratings (Again/Hard/Good/Easy); shows predicted next intervals; flip animation. Cards are **created manually** today. | `app/spacedRepetition.tsx`, `app/spacedRepetitionBlock.tsx`, `components/fsrsService.ts`, `components/spacedRepetitionStorage.ts`, `components/useDueCards.ts` |
-| **Deep Work** | `/deepWork` | **Placeholder only** ("Hello Deep Work"); shown as "Coming Soon" on the home screen. The intended concept (distraction-free deep focus) is specified in `plan.md`. | `app/deepWork.tsx` |
+| **Deep Work** | `/deepWork` | **Placeholder only** ("Hello Deep Work"); shown as "Coming Soon" on the home screen. The intended concept (distraction-free deep focus) is described in `docs/archive/plan-2026-09.md`. | `app/deepWork.tsx` |
 
 ### Supporting features
 - **Smart Calendar** (`/(tabs)/calender`) — study blocks / deadlines with reminders and a usage heatmap.
@@ -67,25 +53,25 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
 
 ## 3. Tech stack
 
-| Area | Choice | Version (from `package.json`) |
-|---|---|---|
-| Framework | **Expo** (managed) | `~57.0.24` |
-| Runtime | **React Native** | `0.86.3` (New Architecture required) |
-| UI library | **React** | `19.2.3` |
-| Language | **TypeScript** (`strict: true`) | `~6.0.3` |
-| Navigation | **expo-router** (file-based) | `~57.0.22` |
-| Backend | **Firebase** — Auth, Firestore, Cloud Functions, Storage, App Check | `firebase ^12.9.0`, `@react-native-firebase/app(-check) ^23.8.8` |
-| Auth (social) | **Google Sign-In** | `@react-native-google-signin/google-signin ^16.1.2` |
-| AI | **Google Gemini** via `@google/generative-ai` (**server-side only**) | `^0.24.1` |
-| Spaced repetition | **ts-fsrs** (FSRS scheduler) | `^5.3.2` |
-| Animation | **Reanimated 4** + **worklets**, **Lottie** | `reanimated 4.5.1`, `worklets 0.10.1`, `lottie-react-native ~7.3.8` |
-| Charts | **react-native-gifted-charts** | `^1.4.70` |
-| Local storage | **AsyncStorage** | `2.2.0` |
-| Audio | **expo-audio** (recording for Active Recall) | `~57.0.5` |
-| Notifications | **expo-notifications** | `~57.0.20` |
-| Vector graphics/icons | **react-native-svg**, `@expo/vector-icons` | `15.15.4`, `^15.0.2` |
-| Fonts | Google fonts (Inter, Lato, Playfair Display) + custom `.ttf`/`.otf` in `assets/fonts` | — |
-| Testing | **jest-expo** (7 tests in 2 suites; native services mocked) | `~57.0.5` |
+| Area | Choice |
+|---|---|
+| Framework | **Expo** (managed) |
+| Runtime | **React Native** |
+| UI library | **React** |
+| Language | **TypeScript** (`strict: true`) |
+| Navigation | **expo-router** (file-based) |
+| Backend | **Firebase** — Auth, Firestore, Cloud Functions, Storage, App Check |
+| Auth (social) | **Google Sign-In** |
+| AI | **Google Gemini** via `@google/generative-ai` (**server-side only**) |
+| Spaced repetition | **ts-fsrs** (FSRS scheduler) |
+| Animation | **Reanimated 4** + **worklets**, **Lottie** |
+| Charts | **react-native-gifted-charts** |
+| Local storage | **AsyncStorage** |
+| Audio | **expo-audio** (recording for Active Recall) |
+| Notifications | **expo-notifications** |
+| Vector graphics/icons | **react-native-svg**, `@expo/vector-icons` |
+| Fonts | Google fonts (Inter, Lato, Playfair Display) + custom `.ttf`/`.otf` in `assets/fonts` |
+| Testing | **jest-expo** (7 tests in 2 suites; native services mocked) |
 
 ---
 
@@ -146,14 +132,14 @@ Future_Focus_Space/
 ├─ firebase/              # firebaseConfig.ts (client init: auth, db, storage, App Check)
 ├─ functions/             # Cloud Functions (TypeScript) — Gemini proxy, invites, account deletion
 ├─ assets/                # fonts, images, sounds, Lottie animations
-├─ android/               # Tracked SDK 57 native Android project; EAS regenerates via CNG
+├─ android/               # Generated from app.json, tracked for local builds
 ├─ firestore.rules        # Firestore security rules
 ├─ app.json / app.config.js / eas.json    # Expo + EAS Build config
 └─ .env                   # Local client env vars (gitignored); copy .env.example
 ```
 
 > **Important caveat:** `components/` currently mixes four different concerns (UI, hooks, services,
-> utils). Untangling this into `services/`, `hooks/`, and `types/` is **Phase 1 of `plan.md`**.
+> utils). Untangling this into `services/`, `hooks/`, and `types/` is part of the targets in `plan.md`.
 
 ---
 
@@ -194,7 +180,7 @@ The app uses **two stores**: **AsyncStorage** (device-local, fast, offline) and 
 
 ### 7.1 AsyncStorage keys
 > ⚠️ Note the **"User-scoped?"** column. Keys that are **not** user-scoped will **collide if two
-> accounts use the same device**. Fixing this is a task in `plan.md` (Phase 1 / Phase 5).
+> accounts use the same device**. Fixing this is a task in `plan.md` (Target 3).
 
 | Key | Purpose | File | User-scoped? |
 |---|---|---|---|
@@ -223,7 +209,7 @@ The app uses **two stores**: **AsyncStorage** (device-local, fast, offline) and 
 `firestore.rules` is uid-aware (with an email fallback for older invite docs) and reserves
 `users/` and `invitations/` from its catch-all. **Known gap:** catch-all updates check only the
 proposed `userId`, not existing ownership; server-only paths also need explicit protection.
-Phase S covers emulator verification and correction. Deployed rules were not inspected.
+This is Target 2 in `plan.md`. Deployed rules were not inspected.
 
 ### 7.3 FSRS card schema (`components/spacedRepetitionStorage.ts`)
 A **block** = `{ id, name, cards[] }`. A **card** carries FSRS state:
@@ -262,11 +248,11 @@ defensively normalizes/migrates shapes on read.
   debug/Play Integrity; iOS provider setup needs verification. Production builds must exclude
   debug tokens and use verified production providers/enforcement.
 - **Firestore rules:** invitation identity fields locked after creation; study-data ownership
-  checks need the Phase S correction described in §7.2.
+  checks need the correction in Target 2 of `plan.md` (see §7.2).
 - **Account deletion:** `deleteMyAccountAndData` exists; completeness, partial-failure recovery,
   local cleanup, and privacy obligations still require verification.
 - **Storage rules:** `firebase.json` references `storage.rules`, absent in this checkout.
-  Live access policy is unknown; restore and test the versioned policy in Phase S.
+  Live access policy is unknown; restore and test the versioned policy in Target 2.
 - **Secrets configuration:** ignore patterns cover `.env`, `google-services.json`, and `*.jks`.
   `EXPO_PUBLIC_*` values ship to clients; that prefix does not make a secret safe to expose.
   The AI function reads `GEMINI_API_KEY` server-side. This review did not audit Git history
@@ -279,14 +265,14 @@ defensively normalizes/migrates shapes on read.
 **Handled today:** SafeArea on most screens, themed StatusBar, KeyboardAvoidingView on auth
 screens, Android notification **channels**, platform branches for the date picker.
 
-**Pending (tracked in `plan.md` Phase 3):**
+**Pending (tracked in `docs/audit-2026-12.md`):**
 - Removed obsolete newArchEnabled/edgeToEdgeEnabled app-config flags during the SDK upgrade.
-  Verify native config, insets, and system-bar contrast on devices; see Step 3.2 and its Expo sources.
+  Verify native config, insets, and system-bar contrast on devices.
 - `KeyboardAvoidingView` uses `behavior="padding"` for **both** platforms on auth screens
   and Android native keyboard mode is `"pan"`; choose behavior from layout/device testing.
 - Root `SafeAreaView` uses `edges={['bottom']}` only.
 - Several modals already implement `onRequestClose`; audit coverage and router back behavior.
-  Native open modals suppress `BackHandler` events (see Step 3.3's React Native reference).
+  Native open modals suppress `BackHandler` events.
 - Background timer accuracy differs by OS (iOS suspends JS timers; the app compensates with
   AppState math + scheduled notifications).
 
@@ -294,30 +280,21 @@ screens, Android notification **channels**, platform branches for the date picke
 
 ## 11. Build, environment & deployment
 
-- **Runtime/install:** Node 24.21.0 (`.node-version`); `npm ci` in the root and
-  `functions/`. Use `mise exec node@24 --` on this host. React/test-renderer stay
-  exactly aligned. Start Metro with `npx expo start --dev-client` after installing
-  an SDK 57 development build. Full setup/check commands: `README.md`.
-- **EAS Build:** development/preview/production profiles select matching EAS
-  environments and Node 24.21.0. Production still auto-increments its remote version.
-- **Client config:** `.env.example` lists the actual source variables. Configure the
-  same client values for local Metro and the selected EAS environment. `EXPO_PUBLIC_*`
-  values enter the bundle; no server secrets. Android debug App Check token is for
-  development only. Gemini secrets stay in `functions/.env` / server configuration.
-- **Native config:** `com.ahmed.focusSpace` on both platforms. Firebase App/App Check,
-  Google Sign-In, audio, notifications, fonts, assets and splash are configured through
-  plugins. iOS uses static frameworks with RNFBApp/RNFBAppCheck linked as libraries;
-  minimum iOS 16.4. Xcode 27 needs the separate SDK 57 scene-lifecycle opt-in.
-- **Firebase files:** local gitignored `google-services.json` and
-  `GoogleService-Info.plist`, or override paths with `GOOGLE_SERVICES_JSON` /
-  `GOOGLE_SERVICES_PLIST`. EAS expects file-type variables with those names; the
-  local files are excluded from upload. Signing fingerprints must match Firebase.
-- **Native generation:** `android/` is tracked and migrated; `ios/` is absent.
-  `.easignore` excludes both so EAS generates them from config. SDK 57 prebuild
-  clears native directories by default; preserve manual work first and encode
-  customizations in plugins. No native Firebase fixture was copied into the app.
-- **Deployment:** no deploy occurred. Security rules, backend enforcement, signing,
-  and native/device validation remain separate checks in `plan.md`.
+Setup and commands are in `README.md`. Facts worth knowing:
+
+- **Identity:** `com.ahmed.focusSpace` on both platforms.
+- **Client config:** `EXPO_PUBLIC_*` values end up inside the app, so no server
+  secrets there. The Gemini key belongs to `functions/.env` only.
+- **Native config** comes from `app.json` and `plugins/`. `android/` is generated
+  and tracked for local builds, `ios/` does not exist, and EAS ignores both.
+- **Windows:** `plugins/withShortNativeBuildPath.js` keeps C++ object paths under
+  260 characters. Without it the build fails in Gesture Handler.
+- **iOS:** minimum 16.4, static frameworks for RNFirebase. Never built so far.
+- **Deploys** are separate for the app, the functions and the Firestore rules.
+  Older app versions keep calling the deployed functions.
+- **Checks:** `scripts/review.mjs`, run by `.githooks/` and
+  `.github/workflows/ci.yml`. `scripts/review-baseline.json` holds known debt,
+  which may shrink but not grow.
 
 ---
 
@@ -339,12 +316,6 @@ screens, Android notification **channels**, platform branches for the date picke
 
 ## 13. Current state & known gaps
 
-Useful foundations present in source: centralized Firebase init, server-side AI proxy with rate
-limiting, FSRS integration, and a theming system. Runtime behavior still needs baseline checks.
-
-Known gaps (full roadmap in **`plan.md`**): `components/` mixes concerns; three god-components;
-no `AuthContext`; no error boundary; scattered/global storage keys; minimal tests and accessibility;
-lint scope is limited to app/components with eight documented local compiler-rule exceptions; Firestore ownership gap; missing
-Storage rules; cross-platform behavior unverified; Deep Work unimplemented; AI prompts hardcoded.
-
-➡️ **Next:** read **`plan.md`** for the prioritized, step-by-step improvement roadmap.
+Good foundations: one Firebase setup, a server-side AI proxy, FSRS scheduling and
+theme tokens. Known problems are in `docs/audit-2026-12.md`, and the order for
+fixing them is in `plan.md`.
