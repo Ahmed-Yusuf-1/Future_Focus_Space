@@ -1,8 +1,8 @@
 {
-  "empty catch blocks": 5,
-  "uses of any": 30,
-  "console.log calls": 4,
-  "inline storage keys": 16,
+  "empty catch blocks": 4,
+  "uses of any": 23,
+  "console.log calls": 3,
+  "inline storage keys": 14,
   "tappables without an accessibility role": 50,
-  "lines over 1000 in one file": 2572
+  "lines over 1000 in one file": 2203
 }
