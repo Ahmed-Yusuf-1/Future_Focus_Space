@@ -4,6 +4,7 @@
  */
 
 const FORBIDDEN_FILES = [
+  /(^|\/)[^/]*\.?secret\.local$/i,
   /^docs\/private\//i,
   /(^|\/)\.env($|\.(?!example$))/i,
   /(^|\/)google-services\.json$/i,

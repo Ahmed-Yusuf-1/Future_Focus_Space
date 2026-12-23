@@ -106,7 +106,7 @@ Without `--phone --live`, the build is for the Android emulator and talks to the
 Firebase emulators instead of the real project, so accounts can be made up:
 
 ```bash
-firebase emulators:start --only auth,firestore --project demo-focus-space
+npm run server
 ```
 
 ## 🔐 Environment Variables
