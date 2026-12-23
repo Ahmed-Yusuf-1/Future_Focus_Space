@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { getAuth } from 'firebase-admin/auth';
 import { Timestamp, getFirestore } from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
 import {
@@ -77,14 +78,23 @@ export function callerOf(request: CallableRequest): Caller {
  * Like callerOf, but only with a confirmed address. Otherwise anyone could act
  * in the name of an address that is not theirs, and make accounts without end.
  */
-export function confirmedCallerOf(request: CallableRequest): Caller {
+export async function confirmedCallerOf(
+  request: CallableRequest,
+): Promise<Caller> {
   const caller = callerOf(request);
-  if (!caller.email || request.auth?.token.email_verified !== true)
+  if (caller.email && request.auth?.token.email_verified === true)
+    return caller;
+  // App versions up to 1.0.4 keep a sign-in from before the address was
+  // confirmed for up to an hour. The account itself knows better.
+  const account = await getAuth()
+    .getUser(caller.uid)
+    .catch(() => null);
+  if (!account?.email || !account.emailVerified || account.disabled)
     throw new HttpsError(
       'failed-precondition',
       'Confirm your email address first.',
     );
-  return caller;
+  return { uid: caller.uid, email: account.email.toLowerCase() };
 }
 
 /** An account that is gone keeps a valid sign-in for up to an hour. */

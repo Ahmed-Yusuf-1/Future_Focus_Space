@@ -73,6 +73,12 @@ describe('who may call', () => {
     assert.equal((await askedGemini()).length, 0);
   });
 
+  test('someone who confirmed a moment ago, in an old app version', async () => {
+    const una = await person('una', { isConfirmed: false });
+    await auth.updateUser(una.uid, { emailVerified: true });
+    assert.ok((await call('createQuiz', una, QUIZ)).result);
+  });
+
   test('nobody whose account was deleted a moment ago', async () => {
     const ada = await person('ada');
     assert.deepEqual((await call('deleteMyAccountAndData', ada, {})).result, {

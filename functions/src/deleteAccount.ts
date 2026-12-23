@@ -108,7 +108,7 @@ export const deleteMyAccountAndData = onCall(
       logger.error('Deleting an account failed', {
         uid,
         code: (error as { code?: unknown }).code,
-        message: (error as Error).message,
+        reason: (error as Error).message,
       });
       throw new HttpsError('internal', 'The account was not deleted.');
     }

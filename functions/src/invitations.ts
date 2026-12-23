@@ -45,7 +45,7 @@ export function nameForOthers(value: unknown): string {
  * the sender did not type, for the same reason.
  */
 export const createPomodoroInvite = onCall(callableOptions, async (request) => {
-  const caller = confirmedCallerOf(request);
+  const caller = await confirmedCallerOf(request);
   const receiverEmail = String(request.data?.receiverEmail ?? '')
     .trim()
     .toLowerCase();

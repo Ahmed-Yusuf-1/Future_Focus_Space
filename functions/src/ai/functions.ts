@@ -28,7 +28,7 @@ const countAiCall = (caller: Caller): Promise<void> =>
 
 /** Topic in, summary and questions out. */
 export const createQuiz = onCall(aiOptions, async (request) => {
-  const caller = confirmedCallerOf(request);
+  const caller = await confirmedCallerOf(request);
   const wanted = readQuizRequest(request.data);
   await countAiCall(caller);
   return makeQuiz(wanted);
@@ -36,7 +36,7 @@ export const createQuiz = onCall(aiOptions, async (request) => {
 
 /** Quiz answers and a spoken explanation in, scores and weak spots out. */
 export const gradeExplanation = onCall(aiOptions, async (request) => {
-  const caller = confirmedCallerOf(request);
+  const caller = await confirmedCallerOf(request);
   const given = readRecallRequest(request.data);
   await countAiCall(caller);
   return gradeRecall(given);
@@ -44,7 +44,7 @@ export const gradeExplanation = onCall(aiOptions, async (request) => {
 
 /** Notes in, steps for the next focus sessions out. */
 export const planFocusSessions = onCall(aiOptions, async (request) => {
-  const caller = confirmedCallerOf(request);
+  const caller = await confirmedCallerOf(request);
   const wanted = readPlanRequest(request.data);
   await countAiCall(caller);
   return makePlan(wanted);
@@ -70,7 +70,7 @@ const names = (value: string): string[] =>
   value.split(',').map((name) => name.trim());
 
 export const generateContentProxy = onCall(aiOptions, async (request) => {
-  const caller = confirmedCallerOf(request);
+  const caller = await confirmedCallerOf(request);
   const { prompt, systemInstruction } = request.data ?? {};
 
   const topic = after(prompt, 'User Topic: ');
@@ -93,14 +93,16 @@ export const generateContentProxy = onCall(aiOptions, async (request) => {
     const wanted = readPlanRequest({ notes });
     await countAiCall(caller);
     const { steps } = await makePlan(wanted);
-    return { text: JSON.stringify({ plan: steps.join('\n') }) };
+    // Without the dash, these versions take "25 min: read" for step 25.
+    const plan = steps.map((step) => `- ${step}`).join('\n');
+    return { text: JSON.stringify({ plan }) };
   }
 
   throw new HttpsError('invalid-argument', 'Update the app to use this.');
 });
 
 export const evaluateScoreProxy = onCall(aiOptions, async (request) => {
-  const caller = confirmedCallerOf(request);
+  const caller = await confirmedCallerOf(request);
   const { prompt, audio, systemInstruction } = request.data ?? {};
   let answers: { question?: unknown; user_answer?: unknown }[] = [];
   try {
