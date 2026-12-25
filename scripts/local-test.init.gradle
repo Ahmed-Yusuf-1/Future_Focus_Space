@@ -1,0 +1,28 @@
+// Used only by scripts/test-apk.mjs.
+def output = System.getenv('FOCUS_SPACE_BUILD_DIR')
+def emulatorHost = System.getenv('EXPO_PUBLIC_FIREBASE_EMULATOR_HOST')
+def usesEmulators = emulatorHost != null
+
+allprojects {
+    // These settings end up inside the JavaScript. Gradle does not know that,
+    // and would reuse the JavaScript of a build that had other ones.
+    tasks.configureEach { task ->
+        if (task.name == 'createBundleReleaseJsAndAssets') {
+            task.inputs.property('emulatorHost', emulatorHost ?: '')
+            task.inputs.files(rootProject.file('../.env')).optional()
+        }
+    }
+    plugins.withId('com.android.application') {
+        // Windows can protect Documents from programs it does not know, and the
+        // Hermes compiler is one of them. The app is built outside it instead.
+        if (output) {
+            layout.buildDirectory = file(output)
+        }
+        // A release build refuses plain http, which is right, but the Firebase
+        // emulators speak nothing else. This borrows the debug manifest, whose
+        // one job is to allow it.
+        if (usesEmulators) {
+            android.sourceSets.release.manifest.srcFile file('src/debug/AndroidManifest.xml')
+        }
+    }
+}

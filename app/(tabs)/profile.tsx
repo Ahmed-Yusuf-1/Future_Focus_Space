@@ -20,8 +20,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // Custom reusable card component and theme colors from main screen
 import { OrganicCard, organicTheme } from '../../components/OrganicCard';
-// Firebase authentication to get current user data
-import { auth } from '../../firebase/firebaseConfig';
+import { useSessionUser } from '../../components/session/session';
 // Icon libraries for various UI elements
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AntDesign from '@expo/vector-icons/AntDesign';
@@ -50,8 +49,8 @@ export default function Profile() {
     const isFocused = useIsFocused();
     const [profileOpenedAt, setProfileOpenedAt] = useState(() => Date.now());
     
-    // Retrieve the currently authenticated user from Firebase
-    const user = auth.currentUser;
+    // Known from the first frame, also without a connection
+    const user = useSessionUser();
     
     // Extract user details with fallback values if not available
     const displayName = user?.displayName || 'User';  // User's display name
@@ -62,14 +61,14 @@ export default function Profile() {
     const hasPhoto = !!user?.photoURL;
     
     // Format the account creation date for display (e.g., "Jan 2024")
-    const creationDate = user?.metadata?.creationTime 
-        ? new Date(user.metadata.creationTime).toLocaleDateString('en-US', { 
+    const creationDate = user?.createdAt
+        ? new Date(user.createdAt).toLocaleDateString('en-US', { 
             month: 'short', 
             year: 'numeric' 
           })
         : 'N/A';
 
-        const accountCreatedAt = user?.metadata?.creationTime ? new Date(user.metadata.creationTime) : null;
+        const accountCreatedAt = user?.createdAt ? new Date(user.createdAt) : null;
         const daysSinceJoin = accountCreatedAt
                 ? Math.max(1, Math.floor((profileOpenedAt - accountCreatedAt.getTime()) / (1000 * 60 * 60 * 24)))
                 : 0;

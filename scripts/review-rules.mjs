@@ -41,6 +41,22 @@ export function parseEnvText(text) {
     .map(([, name, raw]) => ({ name, value: raw.trim().replace(/^(["'])(.*)\1$/, '$2').trim() }));
 }
 
+/**
+ * Settings that point the app at a test server. Only scripts/test-apk.mjs may
+ * set them, for one build; in a file they would end up in a store build.
+ */
+const TEST_ONLY_SETTINGS = ['EXPO_PUBLIC_FIREBASE_EMULATOR_HOST'];
+
+export function findTestOnlySettings(text, label) {
+  return text
+    .split(/\r?\n/)
+    .flatMap((line, index) =>
+      TEST_ONLY_SETTINGS.filter((name) => !/^\s*#/.test(line) && line.includes(name)).map(
+        (name) => `${label}:${index + 1} sets ${name}, which only a local test build may use`,
+      ),
+    );
+}
+
 /** Names what a line leaks without ever repeating the value. */
 function secretsInLine(line, exactValues) {
   const kinds = SECRET_PATTERNS.filter(([, pattern]) => pattern.test(line)).map(([kind]) => `looks like a ${kind}`);

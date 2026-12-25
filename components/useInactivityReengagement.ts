@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { User } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/firebase/firebaseConfig';
 import { INACTIVITY_REENGAGEMENT_SECONDS } from '@/constants/Engagement';
+import type { SessionUser } from './session/sessionUser';
 import { getNotificationsEnabled, getSoundEffectsEnabled, scheduleNotificationIfEnabled } from './notificationSettings';
 
 // Notification metadata and platform channel identifiers for re-engagement reminders.
@@ -35,7 +35,7 @@ function getRandomMessage() {
 }
 
 // Tracks app state and schedules a reminder when the user is inactive.
-export function useInactivityReengagement(user: User | null, activityKey: string) {
+export function useInactivityReengagement(user: SessionUser | null, activityKey: string) {
   const appStateRef = useRef(AppState.currentState);
   const lastActiveWriteRef = useRef<number>(0);
 
@@ -60,13 +60,14 @@ export function useInactivityReengagement(user: User | null, activityKey: string
     }
 
     lastActiveWriteRef.current = now;
-    await setDoc(
+    // Not waited for: without a connection it only finishes when one returns.
+    void setDoc(
       doc(db, 'users', user.uid),
       {
         lastActive: now,
       },
       { merge: true },
-    );
+    ).catch(() => {});
   }, [user]);
 
   // Schedules a one-time reminder after the configured inactivity window.

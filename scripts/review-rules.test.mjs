@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  RATCHET, checkAddedLine, findSecrets, findSecretsInLog, isForbiddenFile, parseAddedLines, parseEnvText,
+  RATCHET, checkAddedLine, findSecrets, findSecretsInLog, findTestOnlySettings, isForbiddenFile, parseAddedLines, parseEnvText,
 } from './review-rules.mjs';
 
 // Built at run time so this file never contains something that looks real.
@@ -30,6 +30,13 @@ test('known key shapes are reported by line, without the value', () => {
 test('an exact copy of a local value is caught whatever it looks like', () => {
   const problems = findSecrets(`// ${localValue.value}`, 'app/a.ts', [localValue]);
   assert.deepEqual(problems, ['app/a.ts:1 contains the local value of GEMINI_API_KEY']);
+});
+
+test('a test server is refused in the files a store build reads', () => {
+  const name = 'EXPO_PUBLIC_FIREBASE_EMULATOR_HOST';
+  assert.equal(findTestOnlySettings(`A=1\n${name}=10.0.2.2`, '.env').length, 1);
+  assert.equal(findTestOnlySettings(`"${name}": "localhost"`, 'eas.json').length, 1);
+  assert.deepEqual(findTestOnlySettings(`# ${name}=10.0.2.2\nA=1`, '.env'), []);
 });
 
 test('ordinary code is not reported', () => {

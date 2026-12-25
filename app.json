@@ -19,7 +19,9 @@
       "package": "com.ahmed.focusSpace",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/icon.png"
+        "foregroundImage": "./assets/images/icon-foreground.png",
+        "monochromeImage": "./assets/images/icon-monochrome.png",
+        "backgroundColor": "#2D3E50"
       },
       "softwareKeyboardLayoutMode": "pan",
       "permissions": [
@@ -36,11 +38,23 @@
     "plugins": [
       "expo-router",
       "expo-web-browser",
-      "expo-font",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "node_modules/@expo-google-fonts/lato/400Regular/Lato_400Regular.ttf",
+            "node_modules/@expo-google-fonts/playfair-display/400Regular/PlayfairDisplay_400Regular.ttf",
+            "node_modules/@expo-google-fonts/playfair-display/400Regular_Italic/PlayfairDisplay_400Regular_Italic.ttf",
+            "./assets/fonts/bungee.shade-regular.otf"
+          ]
+        }
+      ],
       "@react-native-google-signin/google-signin",
       [
         "expo-notifications",
         {
+          "icon": "./assets/images/icon-notification.png",
+          "color": "#34495E",
           "sounds": [
             "./assets/sounds/long_break_time.wav"
           ]
@@ -56,6 +70,7 @@
       "@react-native-firebase/app",
       "@react-native-firebase/app-check",
       "./plugins/withShortNativeBuildPath",
+      "./plugins/withStateKeptOnTextSize",
       [
         "expo-build-properties",
         {
@@ -75,9 +90,13 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#F2F0E9",
-          "image": "./assets/images/icon.png",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 150,
           "resizeMode": "contain",
-          "imageWidth": 200
+          "dark": {
+            "backgroundColor": "#1A1D21",
+            "image": "./assets/images/splash-icon-dark.png"
+          }
         }
       ]
     ],

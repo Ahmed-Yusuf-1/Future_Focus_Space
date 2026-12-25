@@ -6,13 +6,14 @@
  * - `toggleTheme()` to switch between light ↔ dark
  * - `colors` object with every semantic color used across the app
  *
- * Persists user preference to AsyncStorage so it survives restarts.
+ * It follows the phone until the person picks the other one in Settings. That
+ * choice is saved, and picking the phone's own theme again clears it.
  */
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-const STORAGE_KEY = '@focus_space_dark_mode';
+import { THEME_KEY } from './session/savedLaunch';
 
 // ─── Light palette (original organic theme) ─────────────────────
 const lightColors = {
@@ -41,7 +42,8 @@ const lightColors = {
   iconContainerBg: 'rgba(255, 255, 255, 0.5)',
   inputBg: 'rgba(255, 255, 255, 0.7)',
   inputBorder: 'rgba(44, 62, 80, 0.12)',
-  placeholder: 'rgba(44, 62, 80, 0.4)',
+  fieldBorder: 'rgba(44, 62, 80, 0.5)',
+  placeholder: 'rgba(44, 62, 80, 0.62)',
   tagBorder: 'rgba(44, 62, 80, 0.1)',
 
   // Switch / toggle (light mode)
@@ -53,7 +55,7 @@ const lightColors = {
   errorText: '#922B21',
   successBg: 'rgba(39, 174, 96, 0.08)',
   successBorder: 'rgba(39, 174, 96, 0.2)',
-  successText: '#1E8449',
+  successText: '#186A3B',
 
   // Misc
   modalOverlay: 'rgba(0,0,0,0.4)',
@@ -96,7 +98,8 @@ const darkColors: ThemeColors = {
   iconContainerBg: 'rgba(255, 255, 255, 0.08)',
   inputBg: 'rgba(42, 46, 52, 0.8)',
   inputBorder: 'rgba(232, 226, 217, 0.12)',
-  placeholder: 'rgba(232, 226, 217, 0.35)',
+  fieldBorder: 'rgba(232, 226, 217, 0.45)',
+  placeholder: 'rgba(232, 226, 217, 0.58)',
   tagBorder: 'rgba(232, 226, 217, 0.12)',
 
   // Switch
@@ -105,10 +108,10 @@ const darkColors: ThemeColors = {
   // Error / success
   errorBg: 'rgba(231, 76, 60, 0.12)',
   errorBorder: 'rgba(231, 76, 60, 0.25)',
-  errorText: '#E74C3C',
+  errorText: '#F5A59B',
   successBg: 'rgba(46, 204, 113, 0.12)',
   successBorder: 'rgba(46, 204, 113, 0.25)',
-  successText: '#2ECC71',
+  successText: '#7FD8A4',
 
   // Misc
   modalOverlay: 'rgba(0,0,0,0.6)',
@@ -142,40 +145,35 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 export const useTheme = () => useContext(ThemeContext);
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [isDark, setIsDark] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-
-  // Hydrate from AsyncStorage on mount
-  useEffect(() => {
-    (async () => {
-      try {
-        const stored = await AsyncStorage.getItem(STORAGE_KEY);
-        if (stored === 'true') setIsDark(true);
-      } catch {
-        // Ignore read errors
-      } finally {
-        setLoaded(true);
-      }
-    })();
-  }, []);
-
-  const toggleTheme = () => {
-    setIsDark((prev) => {
-      const next = !prev;
-      AsyncStorage.setItem(STORAGE_KEY, String(next)).catch(() => {});
-      return next;
-    });
-  };
-
-  const colors = isDark ? darkColors : lightColors;
-
-  // Don't render until we know the user's preference to avoid flash
-  if (!loaded) return null;
-
-  return (
-    <ThemeContext.Provider value={{ isDark, toggleTheme, colors }}>
-      {children}
-    </ThemeContext.Provider>
+export function ThemeProvider({
+  saved,
+  children,
+}: {
+  /** The stored choice: "true" for dark, "false" for light, null for none. */
+  saved: string | null;
+  children: React.ReactNode;
+}) {
+  const phoneIsDark = useColorScheme() === 'dark';
+  const [choice, setChoice] = useState<boolean | null>(
+    saved === 'true' ? true : saved === 'false' ? false : null,
   );
+  const isDark = choice ?? phoneIsDark;
+
+  const toggleTheme = useCallback(() => {
+    const next = !isDark;
+    if (next === phoneIsDark) {
+      setChoice(null);
+      AsyncStorage.removeItem(THEME_KEY).catch(() => {});
+    } else {
+      setChoice(next);
+      AsyncStorage.setItem(THEME_KEY, String(next)).catch(() => {});
+    }
+  }, [isDark, phoneIsDark]);
+
+  const value = useMemo(
+    () => ({ isDark, toggleTheme, colors: isDark ? darkColors : lightColors }),
+    [isDark, toggleTheme],
+  );
+
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

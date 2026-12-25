@@ -4,7 +4,7 @@
 > AI — can get up to speed on what Focus Space is, how it's built, and where everything lives.
 > For the production-readiness roadmap and how to work on it, see **`plan.md`**.
 >
-> _Last read against the code: 2026-12-22._ Exact versions are in `package.json`.
+> _Last read against the code: 2026-12-23._ Exact versions are in `package.json`.
 
 ---
 
@@ -45,8 +45,9 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
   the `invitations` Firestore collection + a Cloud Function that sends a push notification.
 - **Notifications** — Pomodoro completion alerts, invite alerts, and **inactivity re-engagement**
   reminders (`components/useInactivityReengagement.ts`, configurable window).
-- **Onboarding** (`/onboarding`) — first-run walkthrough, gated per user.
-- **Auth screens** — `/signin`, `/signup`, `/forgot-password` (email/password + Google Sign-In).
+- **Onboarding** (`/onboarding`) — one question for new accounts; the answer opens that technique.
+- **Auth screens** — `/signin`, `/signup`, `/forgot-password`, `/verify-email` (email/password + Google Sign-In).
+- **Without an account** — the timer can be tried. What was done moves into the account made later.
 - **Info screens** — `/about`, `/helpSupport`, `/privacySecurity`.
 
 ---
@@ -70,8 +71,8 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
 | Audio | **expo-audio** (recording for Active Recall) |
 | Notifications | **expo-notifications** |
 | Vector graphics/icons | **react-native-svg**, `@expo/vector-icons` |
-| Fonts | Google fonts (Inter, Lato, Playfair Display) + custom `.ttf`/`.otf` in `assets/fonts` |
-| Testing | **jest-expo** (7 tests in 2 suites; native services mocked) |
+| Fonts | Lato, Playfair Display and Bungee Shade, listed in `components/fonts.ts` and built into the Android app by `app.json` |
+| Testing | **jest-expo** for logic (native services mocked); release builds against the Firebase emulators for flows |
 
 ---
 
@@ -108,8 +109,10 @@ the single most important architectural strength to preserve.
 ```
 Future_Focus_Space/
 ├─ app/                    # expo-router screens (each file = a route)
-│  ├─ _layout.tsx          # Root layout: providers, auth/onboarding gating, deep links (471 lines)
-│  ├─ index.tsx            # Entry redirect
+│  ├─ _layout.tsx          # Root layout: providers, which screens are open, launch
+│  ├─ index.tsx            # Start: goes on to the right first screen under the splash
+│  ├─ +native-intent.tsx   # Every link that opens the app passes here first
+│  ├─ +not-found.tsx       # Unknown links go to the start
 │  ├─ (tabs)/              # Tab group (tab bar hidden; nav via HamburgerMenu)
 │  │  ├─ _layout.tsx       # main / calender / profile / settings
 │  │  ├─ main.tsx          # Home hub: technique cards
@@ -120,15 +123,20 @@ Future_Focus_Space/
 │  ├─ pomodoro.tsx         # Pomodoro + collaboration (2497 lines — large)
 │  ├─ spacedRepetition.tsx / spacedRepetitionBlock.tsx
 │  ├─ deepWork.tsx         # Placeholder
-│  ├─ signin/signup/forgot-password/onboarding.tsx
+│  ├─ signin/signup/forgot-password/verify-email/onboarding.tsx
 │  └─ about/helpSupport/privacySecurity/editProfile/autoStartTimers.tsx
 ├─ components/             # ⚠️ Catch-all: real components + hooks + services + utils mixed
-│  ├─ (components) OrganicCard, HamburgerMenu, FocusSpaceLogo, ReviewHorizonHistogram, Themed, ...
+│  ├─ session/     who is using the app, where they belong, whose data is in place
+│  ├─ launch/      splash, held links, back button, error screen
+│  ├─ auth/        signing in, creating accounts, confirming email, messages
+│  ├─ ui/          Button, TextField, Notice, FormPage
+│  ├─ brand/       Logo and its moving rings
+│  ├─ (components) OrganicCard, HamburgerMenu, ReviewHorizonHistogram, ...
 │  ├─ (hooks)      usePomodoro, usePushNotifications, useDueCards, useNavigationGuard,
 │  │               useInactivityReengagement, ThemeContext (provider+hook)
 │  ├─ (services)   fsrsService, spacedRepetitionStorage, analytics, getInvitationDetails
 │  └─ (utils/cfg)  regex, dailyUsageHeatmap, launchStreak, *Settings (pomodoro/notification/autoStart)
-├─ constants/             # Colors, Engagement (inactivity config)
+├─ constants/             # Engagement (inactivity config)
 ├─ firebase/              # firebaseConfig.ts (client init: auth, db, storage, App Check)
 ├─ functions/             # Cloud Functions (TypeScript) — Gemini proxy, invites, account deletion
 ├─ assets/                # fonts, images, sounds, Lottie animations
@@ -138,7 +146,7 @@ Future_Focus_Space/
 └─ .env                   # Local client env vars (gitignored); copy .env.example
 ```
 
-> **Important caveat:** `components/` currently mixes four different concerns (UI, hooks, services,
+> **Important caveat:** the top level of `components/` still mixes four different concerns (UI, hooks, services,
 > utils). Untangling this into `services/`, `hooks/`, and `types/` is part of the targets in `plan.md`.
 
 ---
@@ -151,7 +159,7 @@ global **`HamburgerMenu`** rendered in the root layout, and via the technique ca
 
 | Route | Screen | Notes |
 |---|---|---|
-| `/` | `app/index.tsx` | Entry / redirect |
+| `/` | `app/index.tsx` | Start; also handles the notification that opened the app |
 | `/(tabs)/main` | Home hub | Technique cards (`OrganicCard`) |
 | `/(tabs)/calender` | Calendar | Study blocks, reminders |
 | `/(tabs)/profile` | Profile | Stats, streak, photo |
@@ -160,16 +168,24 @@ global **`HamburgerMenu`** rendered in the root layout, and via the technique ca
 | `/pomodoro` | Pomodoro | Timer + collaboration |
 | `/spacedRepetition` → `/spacedRepetitionBlock` | Decks → review | FSRS |
 | `/deepWork` | Deep Work | Placeholder |
-| `/signin`, `/signup`, `/forgot-password`, `/onboarding` | Auth flow | Gated in `_layout.tsx` |
+| `/signin`, `/signup`, `/forgot-password`, `/verify-email`, `/onboarding` | Auth flow | Guarded in `_layout.tsx` |
 | `/editProfile`, `/about`, `/helpSupport`, `/privacySecurity`, `/autoStartTimers` | Secondary | — |
 
 **Technique routing helper:** `components/studyTechniqueRoutes.ts` maps a technique name string →
 route, used so cards/links stay in sync.
 
-**Auth & onboarding gating** lives in `app/_layout.tsx`: it subscribes to Firebase
-`onAuthStateChanged`, checks email verification, and reads per-user AsyncStorage flags
-(`onboardingSeen:{uid}`, `forceOnboarding:{uid}`) to decide whether to route a user to the app,
-onboarding, or sign-in. It also handles email-verification **deep links**.
+**Who may see what** is decided in `components/session/`:
+
+- `savedLaunch.ts` reads everything the first screen needs from the phone, including the user that
+  Firebase saved last time. Nothing waits for the network.
+- `session.ts` holds the session, starts from that, and lets Firebase correct it. Screens read it
+  with `useSession()` or `useSessionUser()`. Use `auth.currentUser` only to change the account: it is
+  empty for the first moment, and without a connection for longer.
+- `stage.ts` turns a session into one of five stages (`signedOut`, `guest`, `verifyEmail`,
+  `onboarding`, `ready`), and says which screens are open and where each stage starts.
+  `app/_layout.tsx` guards the routes with it (`Stack.Protected`), so no screen redirects by itself.
+- `openedLink.ts` keeps a link or notification until its person has signed in.
+- `accountData.ts` moves study data aside when somebody else signs in.
 
 ---
 
@@ -179,13 +195,16 @@ The app uses **two stores**: **AsyncStorage** (device-local, fast, offline) and 
 (cloud, cross-device, collaboration).
 
 ### 7.1 AsyncStorage keys
-> ⚠️ Note the **"User-scoped?"** column. Keys that are **not** user-scoped will **collide if two
-> accounts use the same device**. Fixing this is a task in `plan.md` (Target 3).
+> ⚠️ Note the **"User-scoped?"** column. Study data under a key that is not user-scoped must be listed
+> in `ACCOUNT_KEYS` in `components/session/accountData.ts`, or the next person on this phone sees it.
+> Target 3 replaces that with separate storage.
 
 | Key | Purpose | File | User-scoped? |
 |---|---|---|---|
-| `onboardingSeen:{uid}` | Onboarding completed | `_layout.tsx`, `onboarding.tsx` | ✅ |
-| `forceOnboarding:{uid}` | Force onboarding for new Google users | `signin.tsx`, `signup.tsx` | ✅ |
+| `onboardingSeen:{uid}` / `forceOnboarding:{uid}` | Onboarding finished / still due | `session/savedLaunch.ts` | ✅ |
+| `guestMode` / `signUpDraft` | Trying the timer / half-filled sign-up, never the password | `session/savedLaunch.ts` | ❌ |
+| `accountData.owner` | Whose data is under the shared keys now | `session/accountData.ts` | ❌ |
+| `accountData.saved:{uid}:{key}` | Study data of someone who is signed out | `session/accountData.ts` | ✅ |
 | `launchStreak:{uid}` / `lastLaunchDate:{uid}` | Daily launch streak | `launchStreak.ts` | ✅ |
 | `appUsageSecondsByDay:{uid}` | Usage heatmap | `dailyUsageHeatmap.ts` | ✅ |
 | `@focus_space_dark_mode` | Theme preference | `ThemeContext.tsx` | ❌ |
@@ -194,7 +213,7 @@ The app uses **two stores**: **AsyncStorage** (device-local, fast, offline) and 
 | `autoStartSessionEnabled` / `autoStartBreakEnabled` | Auto-start | `autoStartSettings.ts` | ❌ |
 | `pomodoroTimerState` / `pomodoroTotalMinutes` | Active timer + total | `usePomodoro.ts` | ❌ |
 | `@focus_space_spaced_repetition_blocks_v1` | FSRS decks (all in one key) | `spacedRepetitionStorage.ts` | ❌ |
-| `calendar.events.v1` | Calendar events | `calender.tsx` | ❌ |
+| `calendar.events.v1` | Calendar events | `calendarReminders.ts`, `calender.tsx` | ❌ |
 | `activeSessionId` / `userRole` / `pauseTimeStamp` | Collaboration session state | `pomodoro.tsx` | ❌ |
 | `activeRecallStudyMaterialsCacheV1` / `activeRecallWeaknesssesCacheV1` | AI cache | `activeRecall.tsx` | ❌ |
 
@@ -241,12 +260,12 @@ defensively normalizes/migrates shapes on read.
 ## 9. Auth & security
 
 - **Methods:** Firebase email/password **and** Google Sign-In (native + web client IDs).
-- **Email verification** is enforced for password accounts (handled in `_layout.tsx`); new Google
-  users are pushed through onboarding via the `forceOnboarding:{uid}` flag.
+- **Email verification** is required for password accounts (the `verifyEmail` stage). The email opens
+  a web page, so it works on any device, and the app notices by itself. Google accounts skip it.
 - **App Check:** reCAPTCHA v3 on web; native tokens bridged into the Firebase JS SDK via a
   `CustomProvider` (`firebase/firebaseConfig.ts`). The inspected options configure Android
-  debug/Play Integrity; iOS provider setup needs verification. Production builds must exclude
-  debug tokens and use verified production providers/enforcement.
+  debug/Play Integrity; iOS provider setup needs verification. The debug token is only read in development; the review gate checks that it is not in a
+  release bundle.
 - **Firestore rules:** invitation identity fields locked after creation; study-data ownership
   checks need the correction in Target 2 of `plan.md` (see §7.2).
 - **Account deletion:** `deleteMyAccountAndData` exists; completeness, partial-failure recovery,
@@ -262,14 +281,12 @@ defensively normalizes/migrates shapes on read.
 
 ## 10. Cross-platform notes (iOS + Android)
 
-**Handled today:** SafeArea on most screens, themed StatusBar, KeyboardAvoidingView on auth
-screens, Android notification **channels**, platform branches for the date picker.
+**Handled today:** SafeArea on most screens, themed StatusBar, keyboard handling in
+`components/ui/FormPage.tsx`, Android notification **channels**, platform branches for the date picker.
 
 **Pending (tracked in `docs/audit-2026-12.md`):**
 - Removed obsolete newArchEnabled/edgeToEdgeEnabled app-config flags during the SDK upgrade.
   Verify native config, insets, and system-bar contrast on devices.
-- `KeyboardAvoidingView` uses `behavior="padding"` for **both** platforms on auth screens
-  and Android native keyboard mode is `"pan"`; choose behavior from layout/device testing.
 - Root `SafeAreaView` uses `edges={['bottom']}` only.
 - Several modals already implement `onRequestClose`; audit coverage and router back behavior.
   Native open modals suppress `BackHandler` events.
@@ -288,7 +305,12 @@ Setup and commands are in `README.md`. Facts worth knowing:
 - **Native config** comes from `app.json` and `plugins/`. `android/` is generated
   and tracked for local builds, `ios/` does not exist, and EAS ignores both.
 - **Windows:** `plugins/withShortNativeBuildPath.js` keeps C++ object paths under
-  260 characters. Without it the build fails in Gesture Handler.
+  260 characters. Without it the build fails in Gesture Handler. Windows may also stop the Hermes
+  compiler from writing inside Documents, so `scripts/test-apk.mjs` builds next to the Gradle cache.
+- **Text size:** `plugins/withStateKeptOnTextSize.js` stops Android from restarting the app, and
+  losing what was typed, when the text size, display size or language changes.
+- **Local testing:** `scripts/test-apk.mjs` makes a release build that talks to the Firebase
+  emulators under the made-up project `demo-focus-space`. `scripts/launch-check.mjs` records launches.
 - **iOS:** minimum 16.4, static frameworks for RNFirebase. Never built so far.
 - **Deploys** are separate for the app, the functions and the Firestore rules.
   Older app versions keep calling the deployed functions.

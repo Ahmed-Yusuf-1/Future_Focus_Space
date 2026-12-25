@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  RATCHET, checkAddedLine, findSecrets, findSecretsInLog, isForbiddenFile, isSource, isTest, parseAddedLines, parseEnvText,
+  RATCHET, checkAddedLine, findSecrets, findSecretsInLog, findTestOnlySettings, isForbiddenFile, isSource, isTest, parseAddedLines, parseEnvText,
 } from './review-rules.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -84,6 +84,12 @@ function secretStage() {
     for (const { name, value } of parseEnvFile(example)) {
       if (value) problems.push(`${example} has a value for ${name}; example files must stay empty`);
     }
+  }
+
+  // Ignored env files too: they are what a local store build is made from.
+  const buildSettings = readdirSync(ROOT).filter((name) => /^(\.env.*|eas\.json)$/.test(name));
+  for (const name of buildSettings) {
+    problems.push(...findTestOnlySettings(readFileSync(path.join(ROOT, name), 'utf8'), name));
   }
 
   return { errors: [...new Set(problems)], note: `${files.length} files, ${exactValues.length} local values checked` };
@@ -195,7 +201,7 @@ const unitTests = tool(bin('node_modules/jest/bin/jest.js'), ['--ci']);
 const selfTest = tool(bin('scripts/review-rules.test.mjs'), []);
 const expoVersions = tool(bin('node_modules/expo/bin/cli'), ['install', '--check']);
 
-/** Exports the real Android bundle, then looks for server secrets inside it. */
+/** Exports the real Android bundle, then looks for values inside it that only we should have. */
 async function bundleStage() {
   const outDir = mkdtempSync(path.join(tmpdir(), 'focus-review-'));
   try {
@@ -204,9 +210,10 @@ async function bundleStage() {
     ]);
     if (code !== 0) return { errors: [tail(output)] };
 
-    const serverSecrets = parseEnvFile('functions/.env').filter(
-      ({ name, value }) => !name.startsWith('EXPO_PUBLIC_') && value.length >= 16,
-    );
+    const secrets = [
+      ...parseEnvFile('functions/.env').filter(({ name }) => !name.startsWith('EXPO_PUBLIC_')),
+      ...parseEnvFile('.env').filter(({ name }) => name.includes('DEBUG_TOKEN')),
+    ].filter(({ value }) => value.length >= 16);
     const errors = [];
     let bytes = 0;
     for (const entry of readdirSync(outDir, { recursive: true, withFileTypes: true })) {
@@ -215,11 +222,11 @@ async function bundleStage() {
       bytes += statSync(file).size;
       if (!/\.(js|hbc|json)$/.test(entry.name)) continue;
       const text = readFileSync(file, 'latin1');
-      for (const { name, value } of serverSecrets) {
+      for (const { name, value } of secrets) {
         if (text.includes(value)) errors.push(`${name} is inside the app bundle (${entry.name})`);
       }
     }
-    return { errors, note: `${(bytes / 1024 / 1024).toFixed(1)} MB exported, no server secret inside` };
+    return { errors, note: `${(bytes / 1024 / 1024).toFixed(1)} MB exported, none of ${secrets.length} secrets inside` };
   } finally {
     rmSync(outDir, { recursive: true, force: true });
   }

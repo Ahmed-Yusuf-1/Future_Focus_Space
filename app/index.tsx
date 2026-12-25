@@ -1,21 +1,16 @@
+import { useState } from 'react';
+import { Redirect, type Href } from 'expo-router';
+import { getSignUpDraft, useSession } from '@/components/session/session';
+import { homeFor, pathTo } from '@/components/session/stage';
+import { takeLaunchNotification } from '@/components/usePushNotifications';
+
 /**
- * Index Page Component
- * 
- * This is the app's entry point/landing page.
- * It immediately redirects to the signin page as a fallback.
- * 
- * Note: In practice, the root _layout.tsx handles authentication-based
- * routing, so this redirect serves as a default fallback behavior.
- * The actual navigation logic in _layout.tsx may redirect users to:
- * - /signin if not authenticated
- * - /(tabs)/main if authenticated
+ * The app opens here and goes straight on, while the splash is still up: to
+ * what a tapped notification is about, or to the home of this moment.
  */
-
-// Redirect component for declarative navigation
-import { Redirect } from 'expo-router';
-
 export default function Index() {
-    // Default redirect to signin page
-    // The root layout's auth logic will override this if user is authenticated
-    return <Redirect href="/signin" />;
+  const { stage } = useSession();
+  const [notified] = useState(takeLaunchNotification);
+  const home = homeFor(stage, { hasSignUpDraft: getSignUpDraft() !== null });
+  return <Redirect href={(notified ?? pathTo(home)) as Href} />;
 }

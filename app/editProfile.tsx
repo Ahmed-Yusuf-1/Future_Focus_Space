@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -21,6 +21,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
+import { refreshUser, useSessionUser } from '@/components/session/session';
 import { useTheme } from '../components/ThemeContext';
 import {
   EmailAuthProvider,
@@ -49,7 +50,7 @@ export default function EditProfile() {
     Lato_400Regular,
   });
 
-  const user = auth.currentUser;
+  const user = useSessionUser();
 
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
@@ -62,10 +63,7 @@ export default function EditProfile() {
   const [success, setSuccess] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const hasPasswordProvider = useMemo(
-    () => (user?.providerData ?? []).some((provider) => provider.providerId === 'password'),
-    [user?.providerData]
-  );
+  const hasPasswordProvider = user?.providers.includes('password') ?? false;
 
   const previewImageUri = selectedImageUri || photoURL || user?.photoURL || '';
 
@@ -255,6 +253,7 @@ export default function EditProfile() {
       );
 
       await activeUser.reload();
+      refreshUser();
 
       setSuccess('Your profile has been updated successfully.');
       setPhotoURL(resolvedPhotoURL);

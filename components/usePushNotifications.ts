@@ -1,17 +1,19 @@
-import { useEffect, useRef } from 'react'; // 1. Import useRef
+import { useEffect } from 'react';
+import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
-import Constants from 'expo-constants';
-import { Platform } from 'react-native';
+import { router, usePathname, type Href } from 'expo-router';
 import { doc, setDoc } from 'firebase/firestore';
-import { auth, db } from '../firebase/firebaseConfig';
-import { router, usePathname } from 'expo-router';
-import { User } from 'firebase/auth';
+import { db } from '@/firebase/firebaseConfig';
 import {
   getNotificationsEnabled,
-  subscribeNotificationsEnabled,
   getSoundEffectsEnabled,
+  subscribeNotificationsEnabled,
 } from './notificationSettings';
+import { whereToOpen } from './session/openedLink';
+import { getSession, type Session } from './session/session';
+import type { SessionUser } from './session/sessionUser';
 import { getTechniqueRoute } from './studyTechniqueRoutes';
 
 const INVITE_NOTIFICATION_CHANNEL_ID = 'focus-alerts-invites';
@@ -32,259 +34,200 @@ Notifications.setNotificationHandler({
   },
 });
 
-export function usePushNotifications(user: User | null) {
-  // Prevent duplicate handling when Expo emits repeated response events.
-  const lastHandledResponseId = useRef<string | null>(null);
-  const notificationsEnabledRef = useRef<boolean>(true);
-  const pathname = usePathname();
-
-  const getInviteIdFromNotificationData = (data: unknown): string | undefined => {
-    if (!data || typeof data !== 'object') {
-      return undefined;
-    }
-
-    const inviteId = (data as Record<string, unknown>).inviteId;
-    if (typeof inviteId === 'string' && inviteId.trim().length > 0) {
-      return inviteId;
-    }
-
-    return undefined;
-  };
-
-  const getRecipientUidFromNotificationData = (data: unknown): string | undefined => {
-    if (!data || typeof data !== 'object') {
-      return undefined;
-    }
-
-    const recipientUid = (data as Record<string, unknown>).recipientUid;
-    if (typeof recipientUid === 'string' && recipientUid.trim().length > 0) {
-      return recipientUid;
-    }
-
-    return undefined;
-  };
-
-  const getTechniqueFromNotificationData = (data: unknown): string | undefined => {
-    if (!data || typeof data !== 'object') {
-      return undefined;
-    }
-
-    const technique = (data as Record<string, unknown>).technique;
-    if (typeof technique === 'string' && technique.trim().length > 0) {
-      return technique;
-    }
-
-    return undefined;
-  };
-
-  const isCalendarEventNotification = (data: unknown): boolean => {
-    if (!data || typeof data !== 'object') {
-      return false;
-    }
-
-    return (data as Record<string, unknown>).source === 'calendar-event';
-  };
-
-  useEffect(() => {
-    let mounted = true;
-
-    getNotificationsEnabled().then(enabled => {
-      if (mounted) {
-        notificationsEnabledRef.current = enabled;
-      }
-    });
-
-    const unsubscribe = subscribeNotificationsEnabled(enabled => {
-      notificationsEnabledRef.current = enabled;
-    });
-
-    return () => {
-      mounted = false;
-      unsubscribe();
-    };
-  }, []);
-
-  useEffect(() => {
-    const receivedListener = Notifications.addNotificationReceivedListener(notification => {
-      if (!notificationsEnabledRef.current) return;
-
-      const data = notification.request.content.data;
-      const recipientUid = getRecipientUidFromNotificationData(data);
-      if (recipientUid && user?.uid && recipientUid !== user.uid) {
-        return;
-      }
-      const inviteId = getInviteIdFromNotificationData(data);
-
-      // Keep invite route param in sync when already on Pomodoro so the modal can open in-place.
-      if (inviteId && pathname === '/pomodoro') {
-        router.setParams({ invite: inviteId });
-      }
-    });
-
-    const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
-      if (!notificationsEnabledRef.current) return;
-
-      const notificationId = response.notification.request.identifier;
-
-      if (lastHandledResponseId.current === notificationId) {
-        return;
-      }
-
-      lastHandledResponseId.current = notificationId;
-
-      const data = response.notification.request.content.data;
-      const recipientUid = getRecipientUidFromNotificationData(data);
-      if (recipientUid && user?.uid && recipientUid !== user.uid) {
-        return;
-      }
-      const inviteId = getInviteIdFromNotificationData(data);
-
-      if (inviteId) {
-          // If already on Pomodoro, update params only; otherwise navigate in.
-          if (pathname === '/pomodoro') {
-            router.setParams({ invite: inviteId });
-            return;
-          }
-
-          router.push({
-            pathname: '/pomodoro',
-            params: { invite: inviteId }
-          });
-          return;
-      }
-
-      const technique = getTechniqueFromNotificationData(data);
-      const techniqueRoute = technique ? getTechniqueRoute(technique) : null;
-
-      if (techniqueRoute && pathname !== techniqueRoute) {
-        router.push(techniqueRoute as any);
-        return;
-      }
-
-      if (!techniqueRoute && isCalendarEventNotification(data)) {
-        router.push('/(tabs)/calender' as any);
-      }
-    });
-
-    return () => {
-      receivedListener.remove();
-      responseListener.remove();
-    };
-  }, [pathname, user?.uid]);
-
-  // Registration Effect (Kept separate as per previous fix)
-  useEffect(() => {
-    const syncPushRegistration = async () => {
-      if (!user) return;
-
-      const enabled = await getNotificationsEnabled();
-      notificationsEnabledRef.current = enabled;
-
-      if (!enabled) {
-        await setDoc(doc(db, 'users', user.uid), { pushToken: null }, { merge: true });
-        return;
-      }
-
-      registerForPushNotificationsAsync(user);
-    };
-
-    syncPushRegistration();
-  }, [user]);
-
-  useEffect(() => {
-    if (!user) return;
-
-    const unsubscribe = subscribeNotificationsEnabled(async enabled => {
-      notificationsEnabledRef.current = enabled;
-
-      if (!enabled) {
-        await setDoc(doc(db, 'users', user.uid), { pushToken: null }, { merge: true });
-        await Notifications.cancelAllScheduledNotificationsAsync();
-        return;
-      }
-
-      await registerForPushNotificationsAsync(user);
-    });
-
-    return unsubscribe;
-  }, [user]);
-
-
+function textIn(data: unknown, name: string): string | undefined {
+  const value = (data as Record<string, unknown> | null | undefined)?.[name];
+  return typeof value === 'string' && value.trim() ? value : undefined;
 }
 
-async function registerForPushNotificationsAsync(user: User | null) {
-  // Keep token registration isolated so both auth and settings listeners can reuse it.
+/** The screen a notification leads to, or null when it only opens the app. */
+export function routeForNotification(data: unknown): string | null {
+  const invite = textIn(data, 'inviteId');
+  if (invite) return `/pomodoro?invite=${encodeURIComponent(invite)}`;
 
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync(INVITE_NOTIFICATION_CHANNEL_ID, {
+  const technique = textIn(data, 'technique');
+  const techniqueRoute = technique ? getTechniqueRoute(technique) : null;
+  if (techniqueRoute) return techniqueRoute;
+
+  return textIn(data, 'source') === 'calendar-event'
+    ? '/(tabs)/calender'
+    : null;
+}
+
+let lastOpenedNotification: string | null = null;
+
+/** Where a tap leads now, or null when it only opens the app. Works once. */
+function takeTarget({
+  notification,
+}: Notifications.NotificationResponse): string | null {
+  const { identifier, content } = notification.request;
+  // The same tap can be reported more than once.
+  if (lastOpenedNotification === identifier) return null;
+  lastOpenedNotification = identifier;
+  Notifications.clearLastNotificationResponse();
+
+  const route = routeForNotification(content.data);
+  if (!route) return null;
+
+  const { user } = getSession();
+  const recipient = textIn(content.data, 'recipientUid');
+  if (recipient && user && recipient !== user.uid) return null;
+  return whereToOpen(route, recipient);
+}
+
+/** For the start of the app: where the tap that started it leads. */
+export function takeLaunchNotification(): string | null {
+  const response = Notifications.getLastNotificationResponse();
+  return response ? takeTarget(response) : null;
+}
+
+export function usePushNotifications(
+  { stage, user }: Session,
+  isLaunched: boolean,
+) {
+  const pathname = usePathname();
+  const uid = user?.uid;
+  const email = user?.email ?? null;
+
+  useEffect(() => {
+    // Until then the start screen decides, see takeLaunchNotification().
+    if (!isLaunched) return;
+
+    const open = (response: Notifications.NotificationResponse) => {
+      const target = takeTarget(response);
+      if (!target) return;
+      const invite = textIn(
+        response.notification.request.content.data,
+        'inviteId',
+      );
+      if (invite && pathname === '/pomodoro' && target.startsWith(pathname))
+        router.setParams({ invite });
+      else if (pathname !== target) router.push(target as Href);
+    };
+    const received = Notifications.addNotificationReceivedListener(
+      (notification) => {
+        const { data } = notification.request.content;
+        const recipient = textIn(data, 'recipientUid');
+        if (recipient && uid && recipient !== uid) return;
+        const invite = textIn(data, 'inviteId');
+        // The timer opens an invitation in place when it is already on screen.
+        if (invite && pathname === '/pomodoro') router.setParams({ invite });
+      },
+    );
+    const opened = Notifications.addNotificationResponseReceivedListener(open);
+    // A tap that came while nobody was listening.
+    const missed = Notifications.getLastNotificationResponse();
+    if (missed) open(missed);
+
+    return () => {
+      received.remove();
+      opened.remove();
+    };
+  }, [pathname, uid, isLaunched]);
+
+  useEffect(() => {
+    if (stage !== 'ready' || !uid) return;
+
+    const sync = async (enabled: boolean) => {
+      if (enabled) await registerThisPhone({ uid, email });
+      else
+        await setDoc(
+          doc(db, 'users', uid),
+          { pushToken: null },
+          { merge: true },
+        );
+    };
+    const report = (error: unknown) =>
+      console.warn('Push registration failed', error);
+
+    getNotificationsEnabled().then(sync).catch(report);
+    return subscribeNotificationsEnabled((enabled) => {
+      if (!enabled)
+        Notifications.cancelAllScheduledNotificationsAsync().catch(report);
+      sync(enabled).catch(report);
+    });
+    // A new account or address needs a new registration, a new name does not.
+  }, [stage, uid, email]);
+}
+
+/**
+ * Asks to show notifications, at a moment when the person sees why. Returns
+ * whether they are allowed. Asking again after a "no" does nothing.
+ */
+export async function askToNotify(): Promise<boolean> {
+  try {
+    if (!(await getNotificationsEnabled())) return false;
+    const current = await Notifications.getPermissionsAsync();
+    if (current.granted) return true;
+    if (!current.canAskAgain) return false;
+    // Android only shows the question once the app has a channel.
+    await createInviteChannel();
+    const { granted } = await Notifications.requestPermissionsAsync();
+    const { stage, user } = getSession();
+    if (granted && stage === 'ready' && user)
+      void registerThisPhone(user).catch(() => {});
+    return granted;
+  } catch {
+    return false;
+  }
+}
+
+async function createInviteChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync(
+    INVITE_NOTIFICATION_CHANNEL_ID,
+    {
       name: 'focus-alerts',
       importance: Notifications.AndroidImportance.MAX,
       sound: 'default',
       vibrationPattern: [0, 250, 250, 250],
       enableVibrate: true,
       lightColor: '#FF231F7C',
-    });
-  }
+    },
+  );
+}
 
-  if (Device.isDevice) {
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
+/** Lets invitations reach this phone, if notifications are already allowed. */
+async function registerThisPhone(
+  user: Pick<SessionUser, 'uid' | 'email'>,
+): Promise<void> {
+  if (!Device.isDevice) return;
+  const { granted } = await Notifications.getPermissionsAsync();
+  if (!granted) return;
+  await createInviteChannel();
 
-    if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
-    }
-
-    if (finalStatus !== 'granted') {
-
-      return;
-    }
-
-    const configuredProjectId = String(
-      Constants?.expoConfig?.extra?.eas?.projectId ??
+  const configured = String(
+    Constants?.expoConfig?.extra?.eas?.projectId ??
       Constants?.easConfig?.projectId ??
-      ''
-    ).trim();
+      '',
+  ).trim();
+  // The current project first, then older ones that some phones registered with.
+  const projectIds = [
+    ...new Set([configured, ...LEGACY_EAS_PROJECT_IDS]),
+  ].filter(Boolean);
 
-    const projectIdCandidates = [
-      configuredProjectId,
-      ...LEGACY_EAS_PROJECT_IDS,
-    ].filter((candidateProjectId, index, list) => (
-      Boolean(candidateProjectId) && list.indexOf(candidateProjectId) === index
-    ));
-
-    let pushTokenString = '';
-    let resolvedProjectId: string | null = null;
-
-    // Try current EAS project first, then known legacy IDs for backward compatibility.
-    for (const candidateProjectId of projectIdCandidates) {
-      try {
-        const candidateToken = await Notifications.getExpoPushTokenAsync({ projectId: candidateProjectId });
-        if (candidateToken?.data) {
-          pushTokenString = candidateToken.data;
-          resolvedProjectId = candidateProjectId;
-          break;
-        }
-      } catch (tokenError) {
-        console.warn('Push token fetch failed for projectId', candidateProjectId, tokenError);
-      }
-    }
-
-    if (!pushTokenString) {
-      return;
-    }
-
-
-
-    const currentUser = user || auth.currentUser;
-    if (currentUser) {
-      await setDoc(doc(db, 'users', currentUser.uid), {
-          email: currentUser.email?.trim().toLowerCase() || null,
-          emailLower: currentUser.email?.trim().toLowerCase() || null,
-          pushProjectId: resolvedProjectId,
-          pushToken: pushTokenString,
+  for (const projectId of projectIds) {
+    try {
+      const { data: pushToken } = await Notifications.getExpoPushTokenAsync({
+        projectId,
+      });
+      if (!pushToken) continue;
+      // They may have signed out while the token was being fetched.
+      if (getSession().user?.uid !== user.uid) return;
+      const email = user.email?.trim().toLowerCase() || null;
+      await setDoc(
+        doc(db, 'users', user.uid),
+        {
+          email,
+          emailLower: email,
+          pushProjectId: projectId,
+          pushToken,
           lastActive: Date.now(),
-      }, { merge: true });
+        },
+        { merge: true },
+      );
+      return;
+    } catch (error) {
+      console.warn('Push token fetch failed for projectId', projectId, error);
     }
   }
 }
