@@ -1,0 +1,3 @@
+#!/bin/sh
+# Fast gate: no secret or conflict marker leaves the machine.
+exec node scripts/review.mjs --quick

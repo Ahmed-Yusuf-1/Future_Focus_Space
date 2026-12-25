@@ -88,6 +88,11 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace 'com.ahmed.focusSpace'
+
+    // Added by plugins/withShortNativeBuildPath.js: Windows allows 260 characters per path.
+    if (System.getProperty('os.name').startsWith('Windows')) {
+        externalNativeBuild.cmake.buildStagingDirectory = new File(gradle.gradleUserHomeDir, 'cxx/focus-space')
+    }
     defaultConfig {
         applicationId 'com.ahmed.focusSpace'
         minSdkVersion rootProject.ext.minSdkVersion

@@ -49,3 +49,6 @@ functions/.env
 GoogleService-Info.plist
 ios/
 !.env.example
+
+# Notes on unfixed security problems. This repository is public.
+docs/private/
