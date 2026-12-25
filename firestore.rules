@@ -1,88 +1,167 @@
 rules_version = '2';
+
+// Every collection the app may use is named here. Everything else, such as the
+// server's own records, is closed because no rule opens it. Functions use the
+// Admin SDK, which these rules do not apply to.
+//
+// tests/server/rules.test.mjs runs them: npm run test:server
 service cloud.firestore {
   match /databases/{database}/documents {
-
     function isSignedIn() {
       return request.auth != null;
     }
 
-    function userEmail() {
-      return isSignedIn() && request.auth.token.email is string
-        ? request.auth.token.email
-        : '';
+    // Someone can sign up with any address. It is theirs once they confirmed it.
+    function hasEmail(address) {
+      return request.auth.token.email_verified == true
+        && address == request.auth.token.email.lower();
     }
 
-    function isInvitationParticipantByUid(data) {
-      return isSignedIn() && (
-        (data.senderUid is string && data.senderUid == request.auth.uid) ||
-        (data.receiverUid is string && data.receiverUid == request.auth.uid)
-      );
+    // A signed-in app stays valid for up to an hour after its account was
+    // deleted, for example on a second phone.
+    function accountExists() {
+      let deleted = /databases/$(database)/documents/_deleted_accounts/$(request.auth.uid);
+      return !exists(deleted) || get(deleted).data.expiresAt < request.time;
     }
 
-    // Backward-compatible fallback while older docs may still be email-only.
-    function isInvitationParticipantByEmail(data) {
-      let email = userEmail();
-      return email != '' && (
-        (data.senderEmail is string && data.senderEmail == email) ||
-        (data.receiverEmail is string && data.receiverEmail == email)
-      );
+    // The fields this write adds, changes or removes. Only these are checked, so
+    // what an old app version once saved never blocks a change. Worked out once
+    // for each write: Firestore stops after 1,000 steps.
+    function changes() {
+      return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys();
     }
 
-    function isInvitationParticipant(data) {
-      return isInvitationParticipantByUid(data) || isInvitationParticipantByEmail(data);
+    // Each of these is true when the field did not change, or is of this kind.
+    function text(changed, field, limit) {
+      return !(field in changed)
+        || (request.resource.data[field] is string
+          && request.resource.data[field].size() <= limit);
     }
 
-    // Prevent identity/ownership fields from being rewritten by clients.
-    function invitationIdentityFieldsUnchanged() {
-      return request.resource.data.senderEmail == resource.data.senderEmail &&
-        request.resource.data.receiverEmail == resource.data.receiverEmail &&
-        request.resource.data.senderUid == resource.data.senderUid &&
-        request.resource.data.receiverUid == resource.data.receiverUid &&
-        request.resource.data.createdAt == resource.data.createdAt;
+    function textOrNull(changed, field, limit) {
+      return !(field in changed)
+        || request.resource.data[field] == null
+        || (request.resource.data[field] is string
+          && request.resource.data[field].size() <= limit);
     }
 
-    function isReservedPath(path) {
-      return path.matches('users/.*') || path.matches('invitations/.*');
+    function numberOrNull(changed, field) {
+      return !(field in changed)
+        || request.resource.data[field] is number
+        || request.resource.data[field] == null;
     }
 
-    // User Profiles
-    match /users/{userId} {
-      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    function time(changed, field) {
+      return !(field in changed) || request.resource.data[field] is timestamp;
     }
 
-    // Invitations
-    match /invitations/{invitationId} {
-      // Sender must be authenticated and can only claim their own identity.
-      // Supports uid-aware docs while remaining compatible with existing email docs.
-      allow create: if isSignedIn() &&
-        request.resource.data.senderEmail is string &&
-        request.resource.data.senderEmail == userEmail() &&
-        (
-          !(request.resource.data.senderUid is string) ||
-          request.resource.data.senderUid == request.auth.uid
-        ) &&
-        (
-          !(request.resource.data.receiverUid is string) ||
-          request.resource.data.receiverUid != ''
-        );
+    // Read by its owner and by the server. Nothing in it is proof of anything:
+    // who owns an address is only ever read from the account itself.
+    match /users/{uid} {
+      function isOwner() {
+        return isSignedIn() && request.auth.uid == uid;
+      }
 
-      allow read, delete: if isInvitationParticipant(resource.data);
+      function isValid(changed) {
+        return changed.hasOnly([
+            'uid', 'email', 'emailLower', 'displayName', 'photoURL',
+            'pushToken', 'pushProjectId', 'createdAt', 'updatedAt', 'lastActive'
+          ])
+          && (!('uid' in changed) || request.resource.data.uid == uid)
+          && textOrNull(changed, 'email', 320)
+          && textOrNull(changed, 'emailLower', 320)
+          && textOrNull(changed, 'displayName', 100)
+          && textOrNull(changed, 'photoURL', 2048)
+          && textOrNull(changed, 'pushToken', 200)
+          && textOrNull(changed, 'pushProjectId', 100)
+          && time(changed, 'createdAt')
+          && time(changed, 'updatedAt')
+          && numberOrNull(changed, 'lastActive');
+      }
 
-      // Participants may update collaboration state, but cannot re-assign invite ownership.
-      allow update: if isInvitationParticipant(resource.data) && invitationIdentityFieldsUnchanged();
+      allow get: if isOwner();
+      allow create: if isOwner() && isValid(changes()) && accountExists();
+      allow update: if isOwner() && isValid(changes());
     }
 
-    // Global Catch-all (Study data, timers, etc.), explicitly excluding reserved collections.
-    match /{document=**} {
-      allow create, update: if isSignedIn() &&
-        !isReservedPath(document) &&
-        request.resource.data.userId is string &&
-        request.resource.data.userId == request.auth.uid;
+    // What someone found hard about a topic in Active Recall.
+    match /study_history/{entry} {
+      function isValid(changed) {
+        return text(changed, 'topic', 200)
+          && (!('weaknesses' in changed)
+            || (request.resource.data.weaknesses is list
+              && request.resource.data.weaknesses.size() <= 50))
+          && time(changed, 'timestamp');
+      }
 
-      allow read, delete: if isSignedIn() &&
-        !isReservedPath(document) &&
-        resource.data.userId is string &&
-        resource.data.userId == request.auth.uid;
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['userId', 'topic', 'weaknesses', 'timestamp'])
+        && isValid(changes())
+        && accountExists();
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && changes().hasOnly(['weaknesses', 'timestamp'])
+        && isValid(changes());
+    }
+
+    // A shared session. The server creates it, because it knows who is asking
+    // and how often. The two people in it then keep each other's timer in step.
+    match /invitations/{invitation} {
+      function isSender() {
+        return isSignedIn() && resource.data.senderUid == request.auth.uid;
+      }
+
+      // Until December 2026 invitations also named the account they were for.
+      function isReceiver() {
+        return isSignedIn()
+          && (hasEmail(resource.data.receiverEmail)
+            || resource.data.get('receiverUid', '') == request.auth.uid);
+      }
+
+      function isStillOpen() {
+        return !('expiresAt' in resource.data) || request.time < resource.data.expiresAt;
+      }
+
+      function isAllowedStep() {
+        let from = resource.data.status;
+        let to = request.resource.data.status;
+        return from == to
+          || (from == 'pending' && to in ['accepted', 'rejected'] && isReceiver() && isStillOpen())
+          || (from == 'pending' && to in ['left', 'finished'] && isSender())
+          || (from in ['accepted', 'started', 'paused']
+            && to in ['started', 'paused', 'left', 'finished']);
+      }
+
+      // Null, or the person who is writing it.
+      function isMeOrNull(changed, field) {
+        return !(field in changed)
+          || request.resource.data[field] == null
+          || request.resource.data[field].lower() == request.auth.token.email.lower();
+      }
+
+      function isValid(changed) {
+        return changed.hasOnly([
+            'status', 'receiverName', 'startTime', 'chosenLength',
+            'syncedTimeLeft', 'syncTimestamp', 'isPaused', 'pausedBy',
+            'pausedAt', 'resumedBy'
+          ])
+          && (!changed.hasAny(['startTime', 'chosenLength']) || isSender())
+          && (!('receiverName' in changed) || isReceiver())
+          && textOrNull(changed, 'receiverName', 50)
+          && numberOrNull(changed, 'startTime')
+          && numberOrNull(changed, 'chosenLength')
+          && numberOrNull(changed, 'syncedTimeLeft')
+          && numberOrNull(changed, 'syncTimestamp')
+          && numberOrNull(changed, 'pausedAt')
+          && (!('isPaused' in changed) || request.resource.data.isPaused is bool)
+          && isMeOrNull(changed, 'pausedBy')
+          && isMeOrNull(changed, 'resumedBy');
+      }
+
+      allow read: if isSender() || isReceiver();
+      allow update: if (isSender() || isReceiver()) && isAllowedStep() && isValid(changes());
     }
   }
 }

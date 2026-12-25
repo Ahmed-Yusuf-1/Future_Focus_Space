@@ -48,9 +48,13 @@ function parseEnvFile(relativePath) {
   return existsSync(file) ? parseEnvText(readFileSync(file, 'utf8')) : [];
 }
 
+/** The backend's own settings, and secrets that were put on this machine for the emulators. */
+const serverSecrets = () =>
+  ['functions/.env', 'functions/.secret.local'].flatMap(parseEnvFile).filter(({ name }) => !name.startsWith('EXPO_PUBLIC_'));
+
 /** Real values from this machine's ignored env files, so an exact copy is caught whatever its shape. */
 function localSecretValues() {
-  const server = parseEnvFile('functions/.env').filter(({ name }) => !name.startsWith('EXPO_PUBLIC_'));
+  const server = serverSecrets();
   const client = parseEnvFile('.env').filter(({ name }) => /KEY|TOKEN|SECRET|PASSWORD/.test(name));
   return [...server, ...client].filter(({ value }) => value.length >= 16);
 }
@@ -128,7 +132,7 @@ function changeStage() {
   if (logicChanged.length > 0 && !changed.some((file) => isTest(file) && !file.startsWith('scripts/'))) {
     warnings.push(`logic changed without a test: ${logicChanged.slice(0, 5).join(', ')}`);
   }
-  if (changed.includes('firestore.rules')) warnings.push('firestore.rules changed: run the emulator checks and note that rules need their own deploy');
+  if (changed.some((file) => /\.rules$|^firestore\.indexes/.test(file))) warnings.push('rules changed: run npm run test:server, and note that rules need their own deploy');
   if (changed.some((file) => file.startsWith('functions/src/'))) warnings.push('backend changed: it needs its own deploy, and old app versions still call it');
 
   const sourceLines = added.filter(({ file }) => isSource(file)).length;
@@ -199,6 +203,8 @@ const appTypes = tool(bin('node_modules/typescript/bin/tsc'), ['--noEmit']);
 const backendTypes = tool(bin('functions/node_modules/typescript/bin/tsc'), ['--noEmit', '-p', 'functions']);
 const unitTests = tool(bin('node_modules/jest/bin/jest.js'), ['--ci']);
 const selfTest = tool(bin('scripts/review-rules.test.mjs'), []);
+/** Rules and functions on the Firebase emulators. CI always runs these. */
+const serverTests = tool(bin('scripts/local-server.mjs'), ['--test']);
 const expoVersions = tool(bin('node_modules/expo/bin/cli'), ['install', '--check']);
 
 /** Exports the real Android bundle, then looks for values inside it that only we should have. */
@@ -211,7 +217,7 @@ async function bundleStage() {
     if (code !== 0) return { errors: [tail(output)] };
 
     const secrets = [
-      ...parseEnvFile('functions/.env').filter(({ name }) => !name.startsWith('EXPO_PUBLIC_')),
+      ...serverSecrets(),
       ...parseEnvFile('.env').filter(({ name }) => name.includes('DEBUG_TOKEN')),
     ].filter(({ value }) => value.length >= 16);
     const errors = [];
@@ -242,7 +248,7 @@ const STAGES = [
     levels: ['standard', 'full'],
     checks: { lint, 'app types': appTypes, 'backend types': backendTypes, 'unit tests': unitTests },
   },
-  { title: 'Release shape', levels: ['full'], checks: { 'Expo versions': expoVersions, 'Android bundle': bundleStage } },
+  { title: 'Release shape', levels: ['full'], checks: { 'Expo versions': expoVersions, 'Android bundle': bundleStage, 'rules and functions': serverTests } },
 ];
 
 let failed = false;

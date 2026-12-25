@@ -52,3 +52,6 @@ ios/
 
 # Notes on unfixed security problems. This repository is public.
 docs/private/
+
+# Written by the Firebase emulators
+*-debug.log

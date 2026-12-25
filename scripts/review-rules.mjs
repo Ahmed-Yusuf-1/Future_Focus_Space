@@ -4,6 +4,7 @@
  */
 
 const FORBIDDEN_FILES = [
+  /(^|\/)[^/]*\.?secret\.local$/i,
   /^docs\/private\//i,
   /(^|\/)\.env($|\.(?!example$))/i,
   /(^|\/)google-services\.json$/i,
@@ -45,7 +46,7 @@ export function parseEnvText(text) {
  * Settings that point the app at a test server. Only scripts/test-apk.mjs may
  * set them, for one build; in a file they would end up in a store build.
  */
-const TEST_ONLY_SETTINGS = ['EXPO_PUBLIC_FIREBASE_EMULATOR_HOST'];
+const TEST_ONLY_SETTINGS = ['EXPO_PUBLIC_FIREBASE_EMULATOR_HOST', 'EXPO_PUBLIC_APP_CHECK_DEBUG_BUILD'];
 
 export function findTestOnlySettings(text, label) {
   return text

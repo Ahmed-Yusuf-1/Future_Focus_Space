@@ -8,32 +8,36 @@ Earlier plans are in [docs/archive](docs/archive).
 
 **Updated:** 2026-12-23
 
-**Now:** Target 1 is built, tested on the emulator and reviewed. One thing is
-left that only a phone can answer: the launch time on the owner's phone. Next is
-**Target 2, Server and data lockdown**, when the owner sets the goal.
+**Now:** Targets 1 and 2 are built, tested on the emulator and reviewed. Nothing
+of Target 2 is live: the owner deploys it with [docs/deploy.md](docs/deploy.md).
+Next is **Target 3, Safe local data**, when the owner sets the goal.
 
 **Branches, to merge in this order**
 
 1. `chore/baseline-and-review-tooling`: Android builds again, review gate, plan.
 2. `chore/expo-sdk-58`: Expo 58, React Native 0.88, Firebase 13.
 3. `feat/launch-and-first-run`: Target 1.
+4. `feat/server-lockdown`: Target 2.
 
 **Waiting on the owner**
 
-- Measure on the phone. Connect it with USB debugging on, then run
+- Review and merge the pull requests, then follow `docs/deploy.md` from the top
+  soon after. AI features do not work until the new Gemini key is there. It is a
+  secret now and does not go into `functions/.env`.
+- Decide who the app is for, see the decisions of Target 2.
+- Read `PRIVACY_POLICY.md` and `DELETE_ACCOUNT.md`, and put them on the website.
+- Measure the launch on the phone. Connect it with USB debugging on, then run
   `node scripts/test-apk.mjs --phone --live --install` and
   `node scripts/launch-check.mjs --phone`. Under 2 seconds finishes Target 1.
 - The first section of `docs/private/security-findings.md`, which exists only on
   the owner's computer.
-- Put the new Gemini key in `functions/.env` and deploy the functions. The old
-  key is deleted, so AI features do not work until then.
 - Register the local debug signature in Firebase and download a new
   `google-services.json`. Until then "Continue with Google" fails in builds made
   on this computer and says so. Email sign-in is not affected.
-- Review and merge the pull requests.
 
 **Never checked so far:** a physical phone, iOS, a real Google sign-in, real
-emails, the deployed backend.
+emails, real notifications, answers from the real Gemini, App Check with a real
+proof, and the deployed backend.
 
 ## How a session runs
 
@@ -81,52 +85,13 @@ calm and correct, and every possible situation has a way forward.
 **Covers.** Icon and splash, startup, sign in, sign up, Google, password reset,
 email verification, onboarding, and arriving on Home for the first time.
 
-### Slices, each one reviewed and shippable
-
-1. **Measure.** Cold start of a release build, ten times each: signed out,
-   signed in, offline. Record the launch and look for wrong frames. Set up the
-   Firebase Auth emulator so every flow can be tried without real accounts.
-2. **Startup.** Load only what the first screen needs, and drop the fixed waits
-   and the timer that pretends sign-in has finished. The splash leaves when the
-   right screen is ready. One tested function decides where to go, used by
-   route guards instead of the redirect effect. Add an error screen with a way
-   to retry.
-3. **Splash and icon.** Light and dark splash that match the first screen, and a
-   proper Android adaptive icon.
-4. **Sign in, sign up, reset.** One shared form. Clear messages under the right
-   field without the page jumping. Password rules visible while typing.
-   Autofill and password managers, keyboard "next" and "done", 48 dp targets,
-   labels, dark mode, largest text size. One Google button with human errors.
-5. **Verification.** Notices by itself when the email is confirmed. Resend with
-   a countdown, change the address, or sign out. Google accounts skip it.
-6. **Onboarding.** Short, skippable, and ends by starting one real thing. Ask
-   for notifications when the first reminder or timer is set.
-
-### Every situation
-
-| Situation | Expected |
-| --- | --- |
-| First launch, signed out | Splash, then sign in. No other screen in between |
-| Returning, signed in | Straight to Home |
-| Signed in, offline or slow | Home from saved state, never the sign-in page |
-| Closed during sign-up, verification or onboarding | Continues at that step |
-| Mistyped email address | Can change it or start over |
-| Email confirmed on another device | Moves on by itself or on return |
-| Email already used, or used with Google | Says which way to sign in, where that can be known safely |
-| Google cancelled, no Play Services, no network | Back to the form with a calm message |
-| Account deleted or disabled elsewhere | Signed out with an explanation |
-| Opened from an invite or notification | Goes there, after signing in if needed |
-| Second account on the same phone | Nothing left from the first one |
-| Text size, theme or rotation changes | Same screen, nothing typed is lost |
-
 ### Done when
 
 - No fixed waits remain. A release build reaches a usable screen in under 2
   seconds on the owner's phone, with before and after numbers recorded.
 - Ten of ten recorded launches show no wrong or blank frame, for each of signed
   out, signed in and offline.
-- Every row in the table above was tried, and the routing function has a test
-  for each.
+- Every situation was tried, and the routing function has a test for each.
 - All targets are at least 48 dp and labelled, and it works in light and dark at
   the largest text size.
 - `npm run review:full` passes and the reading pass has nothing important left.
@@ -164,6 +129,49 @@ Two earlier recordings with "wrong" frames had been unexplained. A third one was
 kept: Android's own opening animation had stopped halfway, and the checker took
 that picture for the splash. It knows the difference now, still flags the old
 version, and keeps the video and the system log of every bad launch.
+
+## Target 2: Server and data lockdown
+
+**Goal.** Their data is theirs, and nobody can misuse the AI quota.
+
+**Covers.** Database and storage rules, the functions, App Check, account
+deletion, and a privacy policy that says what happens.
+
+### Done when
+
+- Every collection and file path is named in the rules, and every rule has a test
+  that runs on the emulators, also against people who are not allowed.
+- The instructions for the AI are on the server, with limits for each person and
+  for everybody. Answers are checked before the app gets them.
+- Deleting an account leaves nothing behind, on the server or on the phone.
+- The app people have today keeps working with the new server.
+- Every error in these flows says what happened and what to do.
+- `npm run review:full` passes and the reading pass has nothing important left.
+
+### Decisions
+
+- **Open, for the owner: who is the app for?** Google does not allow Gemini in
+  apps that are made for, or likely to be used by, people under 18. A study app
+  is close to that line. Three ways: say 18 and older and ask for the age, offer
+  the AI features only to adults, or use another AI provider with other rules.
+  This has to be clear before the next release in the Play Store.
+- **Paid Gemini.** The key belongs in the project with billing. Otherwise Google
+  may use what people say and write to improve its products.
+- An invitation gives the same answer for every address. A mistyped one is
+  therefore not noticed, so the app says when it shows up and for whom.
+- App Check starts in a mode that only watches, so that nobody is locked out by a
+  wrong setting. The steps are in `docs/deploy.md`.
+
+### Result, 2026-12-23
+
+| | Now |
+| --- | --- |
+| Tests of rules and functions | 61, in about a minute. CI has a job for them, which first runs with the pull request |
+| Unit tests | 127 |
+| AI requests | 10 a minute, 60 a day for each person, 1,500 a day for all |
+| Forty deletions, some at the same moment | all complete, the slowest 2.5 s |
+| The code of version 1.0.4 with the new server | quiz, plan, both kinds of invitation and a shared session work |
+| Ten launches after all changes | signed out 622 ms, signed in 516 ms (medians), all 20 good |
 
 ## Session record
 
@@ -216,3 +224,33 @@ Done by the assistant at the owner's request.
   Restoring reminders could undo an event that was added at that moment. The
   question about notifications paused a friend's timer.
 - **Research:** `docs/research/launch-and-sign-in.md`.
+
+### 2026-12-23: Target 2, server and data lockdown
+
+- **Rules.** Rewritten with every collection by name, and the first rules for
+  storage in this repository. What someone found difficult is saved with their
+  account now; the old rules refused it even to its owner.
+- **Functions.** One for each task in `functions/src/`, on the current Gemini
+  package and a model that is not a preview. The old names still answer.
+- **App Check** on Android and iOS, on by default on the server.
+- **Active Recall.** Topics in any language. The countdown stops the recording,
+  "Try Again" uses the same recording, and leaving the page throws it away.
+- **Studying together.** Clear words when an invitation was declined, ran out or
+  is for another address, and when the other account is gone. The dialog shows
+  the address behind a name.
+- **Deleting.** Everything goes, including pictures, and the phone forgets the
+  invited addresses. A replaced profile picture is deleted as well.
+- **Large text.** Buttons grow with it and Home scrolls. At normal size, five
+  pages are the same to the pixel.
+- **Policy.** `PRIVACY_POLICY.md` is new, and `DELETE_ACCOUNT.md` is the page
+  Google Play asks for.
+- **Tried on the emulator** with a local server: Active Recall from topic to
+  result, microphone refused, no connection, daily limit, an answer that Gemini
+  refuses; the to-do plan; inviting, accepting, declining, pausing, leaving, an
+  old and a wrong link, a host who deletes the account; pictures; deleting with
+  and without a connection; an address confirmed a moment ago; dark and large.
+  A build for the real project starts App Check and reaches the real sign-in.
+- **Found while testing, and fixed:** labels of small buttons were cut off at
+  large text. A wrong password left an uploaded picture behind. A recording
+  stayed on the phone when someone left in the middle.
+- **Research:** `docs/research/server-and-data.md`.

@@ -11,6 +11,8 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test:ci": "jest --ci",
+    "test:server": "node scripts/local-server.mjs --test",
+    "server": "node scripts/local-server.mjs",
     "review:quick": "node scripts/review.mjs --quick",
     "review": "node scripts/review.mjs",
     "review:full": "node scripts/review.mjs --full",
@@ -22,7 +24,8 @@
     "preset": "jest-expo",
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "<rootDir>/scripts/"
+      "<rootDir>/scripts/",
+      "<rootDir>/tests/"
     ]
   },
   "dependencies": {
@@ -70,6 +73,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.0",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/react": "~19.3.0",
     "babel-preset-expo": "~58.0.0",
     "eslint": "^9.39.5",

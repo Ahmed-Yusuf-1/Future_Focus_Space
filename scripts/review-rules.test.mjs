@@ -10,7 +10,7 @@ const fakeGoogleKey = `AI${'za'}${'A'.repeat(35)}`;
 const localValue = { name: 'GEMINI_API_KEY', value: 'made-up-value-1234567890' };
 
 test('files that hold credentials are refused', () => {
-  for (const file of ['.env', 'functions/.env', '.env.local', 'google-services.json', 'android/app/google-services.json',
+  for (const file of ['.env', 'functions/.env', 'functions/.secret.local', '.env.local', 'google-services.json', 'android/app/google-services.json',
     'ios/GoogleService-Info.plist', 'upload.jks', 'release.keystore', 'AuthKey_1.p8', 'functions/firebase-debug.log', 'docs/private/notes.md']) {
     assert.equal(isForbiddenFile(file), true, file);
   }

@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// The only files in this app are profile pictures. Everything else is closed,
+// because no rule opens it.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /profilePictures/{uid}/{file} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      // Reading is needed once, to get the link that the app then shows.
+      allow get: if isOwner();
+
+      // A new picture gets a new name, and the app deletes the one before. The
+      // server deletes all of them together with the account.
+      allow delete: if isOwner();
+      allow create: if isOwner()
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpe?g|png|webp|gif|heic|heif|avif)');
+    }
+  }
+}

@@ -5,8 +5,9 @@
 //   ... --live                           the real Firebase project
 //   ... --install                        and puts it on the device
 //
-// With a phone and without --live, run `adb reverse tcp:9099 tcp:9099` and the same for 8080, so
-// that localhost on the phone reaches this computer.
+// With a phone and without --live, run `adb reverse tcp:9099 tcp:9099` and the
+// same for 8080, 5001 and 9199, so that localhost on the phone reaches this
+// computer.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -28,11 +29,15 @@ const sdk =
   ].find(existsSync);
 if (sdk) env.ANDROID_HOME = sdk;
 delete env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST;
+delete env.EXPO_PUBLIC_APP_CHECK_DEBUG_BUILD;
 const gradleHome = process.env.GRADLE_USER_HOME ?? join(homedir(), '.gradle');
 env.FOCUS_SPACE_BUILD_DIR = join(gradleHome, 'focus-space-app');
 // 10.0.2.2 is how the Android emulator reaches this computer.
 if (!live)
   env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST = phone ? 'localhost' : '10.0.2.2';
+// Google Play does not vouch for a build made here. The debug token from .env
+// does, so this APK is only for the owner's own devices.
+else env.EXPO_PUBLIC_APP_CHECK_DEBUG_BUILD = '1';
 
 const args = [
   'app:assembleRelease',
@@ -83,6 +88,7 @@ copyFileSync(
   join(out, name),
 );
 console.log(`Built dist/apk/${name}`);
+if (live) console.log('It holds the App Check debug token: do not pass it on.');
 
 if (process.argv.includes('--install')) {
   const adb = sdk ? join(sdk, 'platform-tools', 'adb') : 'adb';

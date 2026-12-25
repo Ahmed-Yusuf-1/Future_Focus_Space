@@ -12,7 +12,8 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { auth } from '@/firebase/firebaseConfig';
-import { getFunctions, httpsCallable } from 'firebase/functions';
+import { deleteAccountAndData } from '@/components/server/calls';
+import { explainServerProblem } from '@/components/server/serverProblem';
 import { forgetDeletedAccount } from '@/components/session/session';
 
 const PRIVACY_POLICY_URL = 'https://focusspace.dev/privacy.html';
@@ -51,16 +52,17 @@ export default function PrivacySecurity() {
     setIsDeleting(true);
 
     try {
-      const functions = getFunctions();
-      const deleteAccount = httpsCallable(functions, 'deleteMyAccountAndData');
-      await deleteAccount({});
+      await deleteAccountAndData({});
 
       // Only this account's data. Somebody else may use the app on this phone.
       await forgetDeletedAccount();
 
       Alert.alert('Account deleted', 'Your account and associated app data have been permanently deleted.');
-    } catch {
-      Alert.alert('Deletion failed', 'We could not delete your account right now. Please try again shortly.');
+    } catch (error) {
+      Alert.alert(
+        'Your account is still here',
+        explainServerProblem(error, 'We could not delete your account right now. Please try again shortly.'),
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -69,7 +71,7 @@ export default function PrivacySecurity() {
   const confirmAccountDeletion = () => {
     Alert.alert(
       'Delete account and data?',
-      'This permanently deletes your account and associated data. This action cannot be undone.',
+      'This deletes your profile, picture, study history, invitations and everything on this phone that belongs to your account. It cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {

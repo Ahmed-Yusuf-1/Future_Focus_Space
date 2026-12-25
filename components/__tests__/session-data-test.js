@@ -141,8 +141,12 @@ describe('deleting an account', () => {
     await set(EVENTS, '["bob"]');
     await set('launchStreak:bob', '2');
     await set(THEME_KEY, 'true');
+    await set('recentInviteEmails:bob@example.test', '["cy@example.test"]');
+    await set('recentInviteEmails:ann@example.test', '["di@example.test"]');
 
-    await deleteDataOf('bob');
+    await deleteDataOf('bob', 'Bob@example.test');
+    expect(await get('recentInviteEmails:bob@example.test')).toBeNull();
+    expect(await get('recentInviteEmails:ann@example.test')).not.toBeNull();
     expect(await get(EVENTS)).toBeNull();
     expect(await get('launchStreak:bob')).toBeNull();
     expect(await get('launchStreak:ann')).toBe('4');
