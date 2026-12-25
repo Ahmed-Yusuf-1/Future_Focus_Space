@@ -400,7 +400,7 @@ export function usePomodoro() {
                 await scheduleCompletionNotification();
             }
 
-            if (previousState.match(/inactive|background/) && nextAppState === 'active') {
+            if (previousState?.match(/inactive|background/) && nextAppState === 'active') {
                 await cancelCompletionNotification();
 
                 if (

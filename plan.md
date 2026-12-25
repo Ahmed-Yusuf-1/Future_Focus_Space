@@ -16,14 +16,17 @@ starts when the owner sets the goal.
 - `chore/baseline-and-review-tooling`: Expo SDK 57 packages current, Android
   builds and runs again, review gate, this plan.
 - `chore/expo-sdk-58`, on top of that branch: Expo 58, React Native 0.88,
-  Firebase 13 and the newest backend packages. Builds and launches on the
-  emulator. Merge it second.
+  Firebase 13 and the newest backend packages. Launches on the emulator, and
+  the arm64 build for phones compiles. Merge it second.
 
 **Waiting on the owner**
 
 - The first section of `docs/private/security-findings.md`, which exists only on
   the owner's computer.
 - Review and merge the open pull requests.
+- Register the local debug signature in Firebase and download a new
+  `google-services.json`. Until then "Continue with Google" fails in builds made
+  on this computer. Email sign-in is not affected.
 - Say yes or no to deleting the unused files listed at the end of the audit.
 
 **Never checked so far:** any signed-in screen on the new versions, a physical

@@ -1412,7 +1412,7 @@ Rules:
             
             // 🟢 CASE 2: Coming Back (Resume)
             // Only trigger if we're actually coming from background to active
-            else if (previousState.match(/inactive|background/) && nextAppState === 'active') {
+            else if (previousState?.match(/inactive|background/) && nextAppState === 'active') {
                 const savedStr = await AsyncStorage.getItem('pauseTimeStamp');
                 const InviteId = pendingInviteId || (typeof currentInviteId === 'string' ? currentInviteId : null);
                 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { AppState, AppStateStatus, Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { User } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
@@ -36,7 +36,7 @@ function getRandomMessage() {
 
 // Tracks app state and schedules a reminder when the user is inactive.
 export function useInactivityReengagement(user: User | null, activityKey: string) {
-  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+  const appStateRef = useRef(AppState.currentState);
   const lastActiveWriteRef = useRef<number>(0);
 
   // Removes any previously scheduled inactivity reminders.
@@ -133,7 +133,7 @@ export function useInactivityReengagement(user: User | null, activityKey: string
         await scheduleInactivityNotification();
       }
 
-      if (previousState.match(/inactive|background/) && nextState === 'active') {
+      if (previousState?.match(/inactive|background/) && nextState === 'active') {
         await cancelInactivityNotifications();
         await writeLastActive();
       }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { AppState, AppStateStatus } from 'react-native';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const APP_USAGE_SECONDS_KEY_PREFIX = 'appUsageSecondsByDay';
@@ -98,7 +98,7 @@ async function appendUsageWindow(
 }
 
 export function useDailyUsageTracker(userId?: string | null) {
-  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+  const appStateRef = useRef(AppState.currentState);
   const activeWindowStartRef = useRef<number | null>(null);
   const writeChainRef = useRef<Promise<void>>(Promise.resolve());
 
@@ -141,7 +141,7 @@ export function useDailyUsageTracker(userId?: string | null) {
         return;
       }
 
-      if (previousState.match(/inactive|background/) && nextAppState === 'active') {
+      if (previousState?.match(/inactive|background/) && nextAppState === 'active') {
         activeWindowStartRef.current = Date.now();
       }
     });
