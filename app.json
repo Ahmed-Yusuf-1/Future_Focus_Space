@@ -31,6 +31,11 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.INTERNET",
         "android.permission.MODIFY_AUDIO_SETTINGS"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
     "web": {
@@ -66,7 +71,31 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Active Recall records you while you explain a topic, so that Google's AI can grade it."
+          "microphonePermission": "Active Recall records you while you explain a topic, so that Google's AI can grade it.",
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Focus Space opens your photos so that you can choose a profile picture.",
+          "cameraPermission": false,
+          "colors": {
+            "cropToolbarColor": "#F2F0E9",
+            "cropToolbarIconColor": "#34495E",
+            "cropToolbarActionTextColor": "#34495E",
+            "cropBackButtonIconColor": "#34495E",
+            "cropBackgroundColor": "#F2F0E9"
+          },
+          "dark": {
+            "colors": {
+              "cropToolbarColor": "#1A1D21",
+              "cropToolbarIconColor": "#E8E2D9",
+              "cropToolbarActionTextColor": "#E8E2D9",
+              "cropBackButtonIconColor": "#E8E2D9",
+              "cropBackgroundColor": "#1A1D21"
+            }
+          }
         }
       ],
       "expo-asset",
@@ -75,6 +104,7 @@
       "./plugins/withShortNativeBuildPath",
       "./plugins/withStateKeptOnTextSize",
       "./plugins/withExactAlarms",
+      "./plugins/withOptionalHardware",
       [
         "./plugins/withAccentColor",
         { "light": "#34495E", "dark": "#A9C1CF" }

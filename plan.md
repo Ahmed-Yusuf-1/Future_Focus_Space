@@ -8,8 +8,9 @@ Earlier plans are in [docs/archive](docs/archive).
 
 **Updated:** 2026-12-28
 
-**Now:** Targets 1 to 11 are built, tested on the emulator and reviewed. What is
-left is **Target 12**, and most of it needs the owner.
+**Now:** Targets 1 to 11 are built, tested on the emulator, reviewed and merged.
+Of **Target 12**, everything is done that does not need the owner. The next step
+is the list below, from the top.
 
 **For the very end, together with the owner** (decided 2026-12-28)
 
@@ -394,3 +395,15 @@ Done by the assistant at the owner's request.
 - **Tried on the emulator:** the whole path, ending early, the signal with the app
   closed (by moving the clock of the emulator), planning it in the calendar, light
   and dark, the largest text on a small screen. **Not tried:** iOS.
+
+### 2026-12-28: Target 12, the part without the owner
+
+- The app asks only for what it uses. The camera, the storage, drawing over other
+  apps and a service in the background are gone. Devices without a microphone or
+  a camera can install it now.
+- iOS would no longer claim to play sound in the background, which Apple refuses.
+- The full review also bundles the app for iOS, the only check that is possible on
+  the owner's computer.
+- Two packages that nothing used are gone, and there is only one copy of Firebase.
+  `npm audit` finds nothing serious in what the app is made of any more.
+- **Not done:** a build for iOS, and a decision about the web version.

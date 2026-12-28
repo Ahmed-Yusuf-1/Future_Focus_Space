@@ -68,11 +68,10 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
 | AI | **Google Gemini** via `@google/generative-ai` (**server-side only**) |
 | Spaced repetition | **ts-fsrs** (FSRS scheduler) |
 | Animation | **Reanimated 4** + **worklets**, **Lottie** |
-| Charts | **react-native-gifted-charts** |
 | Local storage | **SQLite** (`expo-sqlite`) for study data, **AsyncStorage** for settings |
 | Audio | **expo-audio** (recording for Active Recall) |
 | Notifications | **expo-notifications** |
-| Vector graphics/icons | **react-native-svg**, `@expo/vector-icons` |
+| Vector graphics/icons | `@expo/vector-icons` |
 | Fonts | Lato, Playfair Display and Bungee Shade, listed in `components/fonts.ts` and built into the Android app by `app.json` |
 | Testing | **jest-expo** for logic (native services mocked); release builds against the Firebase emulators for flows |
 
