@@ -21,7 +21,7 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen name="main" />
-      <Tabs.Screen name="calender" />
+      <Tabs.Screen name="calendar" />
       <Tabs.Screen name="profile" />
       <Tabs.Screen name="settings" />
     </Tabs>

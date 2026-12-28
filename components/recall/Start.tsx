@@ -16,12 +16,15 @@ const LEVELS = ['Easy', 'Medium', 'Hard', 'Expert'];
 
 /** What to study, and how much of it. */
 export function Start({
+  topic: wanted,
   onStart,
 }: {
+  /** What was planned in the calendar. */
+  topic?: string;
   onStart: (wish: Wish) => Promise<string | null>;
 }) {
   const { colors } = useTheme();
-  const [topic, setTopic] = useState('');
+  const [topic, setTopic] = useState(wanted ?? '');
   const [notes, setNotes] = useState('');
   const [hasNotes, setHasNotes] = useState(false);
   const [questions, setQuestions] = useState(5);

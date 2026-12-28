@@ -45,11 +45,13 @@ export function routeForNotification(data: unknown): string | null {
   if (isTimerSignal(data)) return '/pomodoro';
 
   const technique = textIn(data, 'technique');
-  const techniqueRoute = technique ? getTechniqueRoute(technique) : null;
+  const techniqueRoute = technique
+    ? getTechniqueRoute(technique, textIn(data, 'title'))
+    : null;
   if (techniqueRoute) return techniqueRoute;
 
   return textIn(data, 'source') === 'calendar-event'
-    ? '/(tabs)/calender'
+    ? '/(tabs)/calendar'
     : null;
 }
 

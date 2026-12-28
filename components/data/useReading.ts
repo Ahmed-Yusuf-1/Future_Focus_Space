@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router/react-navigation';
 
 /**
- * Something saved on the phone, read again whenever its page is opened. `read`
- * has to stay the same function for as long as it reads the same thing.
+ * Something saved on the phone, read again whenever its page or the app is
+ * opened, because in the meantime it can be another day. `read` has to stay the same function for as long as it reads the same thing.
  */
 export function useReading<Value>(read: () => Promise<Value>) {
   const [state, setState] = useState<{
@@ -31,6 +32,10 @@ export function useReading<Value>(read: () => Promise<Value>) {
   useFocusEffect(
     useCallback(() => {
       void reload();
+      const appState = AppState.addEventListener('change', (nowIn) => {
+        if (nowIn === 'active') void reload();
+      });
+      return () => appState.remove();
     }, [reload]),
   );
   return { ...state, reload };

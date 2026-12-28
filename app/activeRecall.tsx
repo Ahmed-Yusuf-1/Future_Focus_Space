@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { Explain } from '@/components/recall/Explain';
 import { Quiz } from '@/components/recall/Quiz';
 import { Result } from '@/components/recall/Result';
@@ -14,6 +15,7 @@ import { Page } from '@/components/ui/Page';
 /** Studying a topic by remembering it. */
 export default function ActiveRecall() {
   const { colors } = useTheme();
+  const { topic } = useLocalSearchParams<{ topic?: string }>();
   const { recall, isKnown, create, step, setScores, keepMissed, end } =
     useRecall();
   const [isExplaining, setIsExplaining] = useState(false);
@@ -28,7 +30,7 @@ export default function ActiveRecall() {
         about="Test yourself, remember better."
       >
         {isKnown ? (
-          <Start onStart={create} />
+          <Start topic={topic} onStart={create} />
         ) : (
           <ActivityIndicator size="large" color={colors.text} />
         )}

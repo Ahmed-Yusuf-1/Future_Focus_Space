@@ -26,10 +26,11 @@ export const readEvents = (from: string) =>
     ),
   );
 
-export const addEvent = (event: StudyEvent) =>
+/** A new one, or a changed one with the id it had. */
+export const saveEvent = (event: StudyEvent) =>
   change((db) =>
     db.runAsync(
-      `INSERT INTO events (id, title, date_key, time, duration_minutes,
+      `INSERT OR REPLACE INTO events (id, title, date_key, time, duration_minutes,
          technique, technique_summary, notes)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       event.id,

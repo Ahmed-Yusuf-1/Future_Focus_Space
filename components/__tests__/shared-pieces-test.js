@@ -149,7 +149,7 @@ describe('the menu', () => {
     await show(<HamburgerMenu />);
     await tap('Menu');
     await tap('Calendar');
-    expect(mockRouter.navigate).toHaveBeenCalledWith('/(tabs)/calender');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/(tabs)/calendar');
     expect(mockRouter.dismissTo).not.toHaveBeenCalled();
   });
 
@@ -158,7 +158,7 @@ describe('the menu', () => {
     await show(<HamburgerMenu />);
     await tap('Menu');
     await tap('Calendar');
-    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(tabs)/calender');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(tabs)/calendar');
     expect(mockRouter.navigate).not.toHaveBeenCalled();
   });
 });

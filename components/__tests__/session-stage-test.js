@@ -126,7 +126,7 @@ describe('links that need an account', () => {
     ['focus-space://pomodoro?invite=abc', true],
     ['focus-space:///pomodoro?invite=abc', true],
     ['/pomodoro?invite=abc', true],
-    ['/(tabs)/calender', true],
+    ['/(tabs)/calendar', true],
     ['focus-space://activeRecall', true],
     ['focus-space://pomodoro', false],
     ['/pomodoro?invite=', false],

@@ -161,11 +161,14 @@ export function Choices<Value extends string | number>({
   options,
   value,
   onChange,
+  width = 72,
 }: {
   label: string;
   options: { value: Value; title: string; about?: string }[];
   value: Value;
   onChange: (value: Value) => void;
+  /** Each is at least so wide. What does not fit goes on in the next line. */
+  width?: number;
 }) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -189,8 +192,7 @@ export function Choices<Value extends string | number>({
             style={({ pressed }) => [
               styles.choice,
               {
-                // Large text goes on in a second line.
-                flexBasis: 72 * fontScale,
+                flexBasis: width * fontScale,
                 backgroundColor: isPicked ? colors.green : colors.iconBadge,
                 borderColor: isPicked ? colors.charcoal : colors.cardBorder,
               },

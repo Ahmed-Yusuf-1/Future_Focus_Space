@@ -22,7 +22,7 @@ type Page = {
 };
 const PAGES: Page[] = [
   { name: 'Home', screen: 'main', icon: 'home' },
-  { name: 'Calendar', screen: 'calender', icon: 'calendar' },
+  { name: 'Calendar', screen: 'calendar', icon: 'calendar' },
   { name: 'Profile', screen: 'profile', icon: 'user' },
   { name: 'Settings', screen: 'settings', icon: 'cog' },
 ];
