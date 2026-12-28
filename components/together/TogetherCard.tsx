@@ -33,6 +33,7 @@ export function TogetherCard({
     <View
       style={[
         styles.card,
+        stage !== 'running' && styles.withLink,
         { backgroundColor: colors.card, borderColor: colors.cardBorder },
       ]}
     >
@@ -67,6 +68,8 @@ export function TogetherCard({
 
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 6 },
+  // The link has room of its own around it.
+  withLink: { paddingBottom: 0 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   text: {
     flex: 1,

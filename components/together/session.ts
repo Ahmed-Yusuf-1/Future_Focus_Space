@@ -64,7 +64,7 @@ export type News = { text: string; isBad: boolean };
 const KEY = 'together';
 /** So that both can begin at the same moment. */
 const HEAD_START_MS = 5000;
-const SESSION_GONE = 'The shared session has ended. Your timer goes on.';
+const SESSION_GONE = 'The shared session has ended. You can go on alone.';
 
 let me: string | null = null;
 let together: Together | null = null;
@@ -199,7 +199,7 @@ function receive(data: SharedData, role: Role) {
   if (happened.includes('declined'))
     return over(`${data.receiverEmail} cannot join right now.`);
   if (happened.includes('left'))
-    return over(`${friend} has left the session. Your timer goes on.`);
+    return over(`${friend} has left the session. You can go on alone.`);
   if (happened.includes('ended')) {
     endTimer();
     return over(`${friend} ended the session.`);
@@ -229,8 +229,7 @@ function receive(data: SharedData, role: Role) {
     if (happened.includes('paused')) report(`${friend} paused the timer.`);
     if (happened.includes('resumed')) report(`${friend} resumed the timer.`);
   }
-  if (happened.includes('joined'))
-    report(`${friend} has joined. Start when you are both ready.`);
+  if (happened.includes('joined')) report(`${friend} has joined.`);
   if (happened.includes('started')) report(`${friend} started the timer.`);
   comeBack();
 }
@@ -383,6 +382,14 @@ async function load() {
     isOffline: true,
   });
   follow(id, role);
+  // What was known when the app was closed is no news.
+  const timer = getTimer();
+  if (timer)
+    before = {
+      status: 'started',
+      chosenLength: timer.length,
+      isPaused: isPaused(timer),
+    };
 }
 
 /** Phases follow each other on both phones. The host says so to be sure. */

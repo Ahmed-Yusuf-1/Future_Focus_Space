@@ -101,6 +101,7 @@ export function InviteDialog({
           setProblem(null);
         }}
         problem={problem}
+        autoFocus
         keyboardType="email-address"
         autoCapitalize="none"
         autoCorrect={false}

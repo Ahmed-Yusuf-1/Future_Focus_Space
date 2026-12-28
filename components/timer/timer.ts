@@ -10,6 +10,7 @@ import {
   isPaused,
   isWaiting,
   leftOf,
+  minutesOf,
   next,
   pause,
   readTimer,
@@ -215,8 +216,14 @@ export const useTimer = () => useSyncExternalStore(subscribe, getTimer);
 export const useIsTimerKnown = () =>
   useSyncExternalStore(subscribe, () => state !== 'loading');
 
+/** A shared one starts a few seconds ahead. Until then it stands still. */
 const secondsLeft = () =>
-  timer ? Math.ceil(leftOf(timer, Date.now()) / 1000) : 0;
+  timer
+    ? Math.min(
+        Math.ceil(leftOf(timer, Date.now()) / 1000),
+        minutesOf(timer) * 60,
+      )
+    : 0;
 
 /** Calls back whenever the number of seconds changes. */
 function subscribeToSeconds(listener: () => void) {
