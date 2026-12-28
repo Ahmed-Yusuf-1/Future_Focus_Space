@@ -124,6 +124,15 @@ describe('a sitting', () => {
     expect(sitting.answers).toHaveLength(3);
   });
 
+  test('a learned card is done, also just before the next day begins', () => {
+    const night = new Date(2026, 11, 29, 3, 45).getTime();
+    const once = rate(newCard(), Rating.Again, night);
+    const known = { ...rate(once, Rating.Easy, night), scheduled_days: 1 };
+    // As if it was due when the day begins, in fifteen minutes.
+    const next = { ...known, due: night + 15 * MINUTE };
+    expect(answered(begin([once]), next, night).cards).toEqual([]);
+  });
+
   test('a forgotten card comes back when its minute is over', () => {
     let sitting = reply(three(), Rating.Again);
     expect(id(sitting, EVENING + 30_000)).toBe('b');

@@ -49,8 +49,10 @@ export function answered(sitting: Sitting, next: Card, now: number): Sitting {
   const { cards, skipped, answers } = sitting;
   const others = cards.filter(({ id }) => id !== next.id);
   const isFirst = !answers.some(({ id }) => id === next.id);
+  // One that waits for days is done, also shortly before the next day begins.
+  const isBackSoon = isLearning(next) && next.due <= now + LOOK_AHEAD;
   return {
-    cards: next.due <= now + LOOK_AHEAD ? [...others, next] : others,
+    cards: isBackSoon ? [...others, next] : others,
     skipped: skipped.filter((id) => id !== next.id),
     answers: isFirst
       ? [
