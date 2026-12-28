@@ -207,7 +207,7 @@ describe('where a notification leads', () => {
   test('a session with its own method opens the calendar', () => {
     expect(
       routeForNotification({ source: 'calendar-event', technique: 'Mind map' }),
-    ).toBe('/(tabs)/calender');
+    ).toBe('/(tabs)/calendar');
   });
 
   test('anything else only opens the app', () => {

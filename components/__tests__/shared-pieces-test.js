@@ -12,9 +12,11 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { Text: require('react-native').Text },
-  FadeIn: { duration: () => undefined },
+  default: { View: 'Animated.View', Text: 'Animated.Text' },
   useReducedMotion: () => false,
+  useSharedValue: () => ({ get: () => 1, set: () => {} }),
+  useAnimatedStyle: (look) => look(),
+  withTiming: (value) => value,
 }));
 const mockRouter = {
   dismissTo: jest.fn(),
@@ -149,7 +151,7 @@ describe('the menu', () => {
     await show(<HamburgerMenu />);
     await tap('Menu');
     await tap('Calendar');
-    expect(mockRouter.navigate).toHaveBeenCalledWith('/(tabs)/calender');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/(tabs)/calendar');
     expect(mockRouter.dismissTo).not.toHaveBeenCalled();
   });
 
@@ -158,7 +160,7 @@ describe('the menu', () => {
     await show(<HamburgerMenu />);
     await tap('Menu');
     await tap('Calendar');
-    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(tabs)/calender');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(tabs)/calendar');
     expect(mockRouter.navigate).not.toHaveBeenCalled();
   });
 });

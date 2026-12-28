@@ -106,6 +106,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, gap: 14 },
   title: {
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
+    fontVariant: ['lining-nums'],
     fontSize: 24,
     lineHeight: 32,
   },

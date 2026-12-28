@@ -191,6 +191,8 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 20,
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
+    // Its other digits look like letters.
+    fontVariant: ['lining-nums'],
     marginBottom: 4,
   },
   cardSubtitle: {

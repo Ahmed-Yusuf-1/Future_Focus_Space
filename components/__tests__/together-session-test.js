@@ -195,7 +195,8 @@ test('from the invitation to the start, as the host', async () => {
   expect(seen.timer).toBeNull();
 
   await act(() => together.startTogether(25));
-  expect(seen.seconds).toBe(25 * 60 + 5);
+  // It stands still until both begin.
+  expect(seen.seconds).toBe(25 * 60);
   expect(seen.together.stage).toBe('running');
   expect(lastSent()).toMatchObject({
     status: 'started',
@@ -215,7 +216,8 @@ test('the guest gets the timer of the host', async () => {
   expect(seen.together).toMatchObject({ stage: 'ready', friend: 'Sam' });
   await pass(MINUTE);
   await friend(startsNow());
-  expect(seen.seconds).toBe(25 * 60 + 5);
+  // It stands still until both begin.
+  expect(seen.seconds).toBe(25 * 60);
   expect(seen.news.text).toBe('Sam started the timer.');
 });
 
@@ -308,6 +310,8 @@ test('an app that was closed finds its way back', async () => {
   await openApp(BEN);
   expect(seen.together).toMatchObject({ stage: 'running', friend: 'Sam' });
   expect(seen.seconds).toBe(15 * 60);
+  // That it had started was known before.
+  expect(seen.news).toBeNull();
 
   // It was paused by the other one in the meantime.
   await closeApp();
@@ -321,6 +325,11 @@ test('an app that was closed finds its way back', async () => {
   jest.setSystemTime(Date.now() + 5 * MINUTE);
   await openApp(BEN);
   expect(seen.seconds).toBe(12 * 60);
+  expect(seen.news.text).toBe('Sam paused the timer.');
+
+  await closeApp();
+  await openApp(BEN);
+  expect(seen.news).toBeNull();
 });
 
 test('a session from yesterday does not come back', async () => {
@@ -382,5 +391,5 @@ test('who is on another page gets a notification', async () => {
   await asHost();
   signals.setTimerOnScreen(false);
   await friend({ status: 'left' });
-  expect(mockShown).toEqual(['Ben has left the session. Your timer goes on.']);
+  expect(mockShown).toEqual(['Ben has left the session. You can go on alone.']);
 });

@@ -66,6 +66,12 @@ beforeEach(async () => {
   await AsyncStorage.clear();
 });
 
+const inApp = (minutes) => ({
+  sessions: 0,
+  focusMinutes: 0,
+  minutesInApp: minutes,
+});
+
 describe('decks', () => {
   beforeEach(() => openApp('ann'));
 
@@ -363,11 +369,11 @@ describe('what older versions saved', () => {
     expect(await data.readWeaknessesHere('cells')).toEqual(['light']);
     expect(await data.readWeaknessesHere('atoms')).toEqual(['ion']);
     expect(await data.readFocusMinutes()).toBe(175);
-    expect(await data.readTimeInApp()).toEqual({
-      '2026-12-01': 60,
-      '2026-12-25': 0,
-      '2026-12-26': 0,
-      '2026-12-27': 600,
+    expect(await data.readStudied('2026-12-01', '2026-12-31')).toEqual({
+      '2026-12-01': inApp(1),
+      '2026-12-25': inApp(0),
+      '2026-12-26': inApp(0),
+      '2026-12-27': inApp(10),
     });
   };
 
@@ -564,9 +570,24 @@ describe('days', () => {
       at(2027, 0, 1, 0, 5),
     );
     await data.addTimeInApp('ann', at(2027, 0, 1, 8), at(2027, 0, 1, 8, 1));
-    expect(await data.readTimeInApp()).toEqual({
-      '2026-12-31': 600,
-      '2027-01-01': 360,
+    expect(await data.readStudied('2026-12-31', '2027-01-01')).toEqual({
+      '2026-12-31': inApp(10),
+      '2027-01-01': inApp(6),
+    });
+    // Only the days that were asked for.
+    expect(await data.readStudied('2027-01-01', '2027-01-31')).toEqual({
+      '2027-01-01': inApp(6),
+    });
+  });
+
+  test('has the focus sessions on the day on which they ended', async () => {
+    await data.saveTimer(null, [
+      { id: 'a', endedAt: at(2026, 11, 31, 23, 59), minutes: 25 },
+      { id: 'b', endedAt: at(2027, 0, 1, 0, 0), minutes: 25 },
+      { id: 'c', endedAt: at(2027, 0, 1, 9), minutes: 50 },
+    ]);
+    expect(await data.readStudied('2027-01-01', '2027-01-01')).toEqual({
+      '2027-01-01': { sessions: 2, focusMinutes: 75, minutesInApp: 0 },
     });
   });
 });

@@ -3,4 +3,5 @@
   <color name="iconBackground">#2D3E50</color>
   <color name="colorPrimary">#023c69</color>
   <color name="notification_icon_color">#34495E</color>
+  <color name="accent">#34495E</color>
 </resources>

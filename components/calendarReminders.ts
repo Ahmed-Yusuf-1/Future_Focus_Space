@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { startOf } from './calendar/days';
 import { currentPerson } from './data/database';
 import { dateKeyOf } from './data/dates';
 import { readEvents, type StudyEvent } from './data/events';
@@ -18,12 +19,6 @@ const CHANNEL_ID = 'focus-alerts-calendar-events';
 const SILENT_CHANNEL_ID = 'focus-alerts-calendar-events-silent';
 /** iOS keeps 64 for the whole app. The next ones follow as these pass. */
 const MOST = 50;
-
-export const toEventDateTime = (dateKey: string, time: string) => {
-  const [year, month, day] = dateKey.split('-').map(Number);
-  const [hours, minutes] = time.split(':').map(Number);
-  return new Date(year, month - 1, day, hours, minutes);
-};
 
 async function createChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
@@ -48,8 +43,8 @@ const dataFor = (event: StudyEvent, sound: boolean) => ({
   source: SOURCE,
   eventId: event.id,
   title: event.title,
-  dateKey: event.dateKey,
-  time: event.time,
+  // Also changes when the phone goes to another time zone.
+  at: startOf(event),
   technique: event.technique,
   sound,
 });
@@ -69,10 +64,7 @@ async function putRight(): Promise<void> {
   const events = isAllowed ? await readEvents(dateKeyOf(new Date())) : [];
   const wanted = new Map(
     events
-      .filter(
-        ({ dateKey, time }) =>
-          toEventDateTime(dateKey, time).getTime() > Date.now(),
-      )
+      .filter((event) => startOf(event) > Date.now())
       .slice(0, MOST)
       .map((event) => [`event-${event.id}`, dataFor(event, sound)]),
   );
@@ -100,7 +92,7 @@ async function putRight(): Promise<void> {
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: toEventDateTime(data.dateKey, data.time),
+        date: new Date(data.at),
         channelId: sound ? CHANNEL_ID : SILENT_CHANNEL_ID,
       },
     });
@@ -126,4 +118,11 @@ export async function askForReminders(): Promise<void> {
   // Android only shows the question once the app has a channel.
   await createChannels();
   await Notifications.requestPermissionsAsync();
+}
+
+/** What keeps the reminders from coming, or null when they will. */
+export async function whyNoReminders(): Promise<'setting' | 'phone' | null> {
+  if (!(await getSettings()).notifications) return 'setting';
+  const { granted } = await Notifications.getPermissionsAsync();
+  return granted ? null : 'phone';
 }

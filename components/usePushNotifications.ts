@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
@@ -45,11 +45,13 @@ export function routeForNotification(data: unknown): string | null {
   if (isTimerSignal(data)) return '/pomodoro';
 
   const technique = textIn(data, 'technique');
-  const techniqueRoute = technique ? getTechniqueRoute(technique) : null;
+  const techniqueRoute = technique
+    ? getTechniqueRoute(technique, textIn(data, 'title'))
+    : null;
   if (techniqueRoute) return techniqueRoute;
 
   return textIn(data, 'source') === 'calendar-event'
-    ? '/(tabs)/calender'
+    ? '/(tabs)/calendar'
     : null;
 }
 
@@ -141,10 +143,23 @@ export function usePushNotifications(
     sync().catch(report);
     return onSettingChange((name) => {
       if (name === 'notifications') sync().catch(report);
+    });
+  }, [stage, uid]);
+
+  useEffect(() => {
+    const settings = onSettingChange((name) => {
       if (name === 'notifications' || name === 'sound')
         void updateEventReminders();
     });
-  }, [stage, uid]);
+    // The phone may have been allowed to show them, or be in another time zone.
+    const appState = AppState.addEventListener('change', (nowIn) => {
+      if (nowIn === 'active') void updateEventReminders();
+    });
+    return () => {
+      settings();
+      appState.remove();
+    };
+  }, []);
 }
 
 /**

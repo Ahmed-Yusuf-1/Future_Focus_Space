@@ -1,25 +1,16 @@
-export const getTechniqueRoute = (technique: string): string | null => {
-  const normalized = technique.trim().toLowerCase();
-
-  if (!normalized) {
-    return null;
-  }
-
-  if (normalized.includes('pomodoro')) {
-    return '/pomodoro';
-  }
-
-  if (normalized.includes('active recall') || normalized === 'recall') {
-    return '/activeRecall';
-  }
-
-  if (normalized.includes('spaced repetition') || normalized.includes('spaced-repetition')) {
-    return '/spacedRepetition';
-  }
-
-  if (normalized.includes('deep work') || normalized.includes('deepwork')) {
-    return '/deepWork';
-  }
-
+/** The page of a technique, or null when there is none. */
+export function getTechniqueRoute(
+  technique: string,
+  /** What to study, for a page that asks for it. */
+  topic?: string,
+): string | null {
+  const name = technique.trim().toLowerCase();
+  if (name.includes('pomodoro')) return '/pomodoro';
+  if (name.includes('active recall') || name === 'recall')
+    return topic
+      ? `/activeRecall?topic=${encodeURIComponent(topic)}`
+      : '/activeRecall';
+  if (/spaced[ -]repetition/.test(name)) return '/spacedRepetition';
+  if (/deep ?work/.test(name)) return '/deepWork';
   return null;
-};
+}

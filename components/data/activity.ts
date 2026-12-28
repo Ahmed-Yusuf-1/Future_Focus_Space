@@ -71,13 +71,44 @@ export async function addTimeInApp(
   }
 }
 
-/** Seconds in the app for each day, such as { "2026-12-28": 840 }. */
-export const readTimeInApp = () =>
+export type Studied = {
+  /** Focus sessions of the timer that were finished. */
+  sessions: number;
+  focusMinutes: number;
+  minutesInApp: number;
+};
+
+/** What somebody did on each day, from the first to the last one. */
+export const readStudied = (from: string, to: string) =>
   read(async (db) => {
-    const days = await db.getAllAsync<{ date_key: string; seconds: number }>(
-      'SELECT date_key, seconds FROM days',
+    const all: Record<string, Studied> = {};
+    const on = (dateKey: string) =>
+      (all[dateKey] ??= { sessions: 0, focusMinutes: 0, minutesInApp: 0 });
+    const startOf = (dateKey: string) => {
+      const [year, month, day] = dateKey.split('-').map(Number);
+      return new Date(year, month - 1, day).getTime();
+    };
+    const sessions = await db.getAllAsync<{
+      ended_at: number;
+      minutes: number;
+    }>(
+      'SELECT ended_at, minutes FROM focus_sessions WHERE ended_at >= ? AND ended_at < ?',
+      startOf(from),
+      startOf(addDays(to, 1)),
     );
-    return Object.fromEntries(days.map((day) => [day.date_key, day.seconds]));
+    for (const { ended_at, minutes } of sessions) {
+      const day = on(dateKeyOf(new Date(ended_at)));
+      day.sessions += 1;
+      day.focusMinutes += minutes;
+    }
+    const days = await db.getAllAsync<{ date_key: string; seconds: number }>(
+      'SELECT date_key, seconds FROM days WHERE date_key BETWEEN ? AND ?',
+      from,
+      to,
+    );
+    for (const { date_key, seconds } of days)
+      on(date_key).minutesInApp = seconds / 60;
+    return all;
   });
 
 /** Days in a row up to today. Not having been here yet today is no gap. */
