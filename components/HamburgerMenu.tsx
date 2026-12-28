@@ -1,185 +1,235 @@
-/**
- * HamburgerMenu – Global side drawer component
- *
- * Slides in from the RIGHT side, covering 70% of the screen width
- * and full height. Available on all authenticated screens.
- */
-
-import React, { useEffect, useState } from 'react';
+import { useMemo, useRef, useState, type ComponentProps } from 'react';
 import {
-  View,
-  Text,
-  Pressable,
   Animated,
+  Modal,
+  PanResponder,
+  Pressable,
   StyleSheet,
-  Dimensions,
+  Text,
+  useWindowDimensions,
 } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
-import { useRouter, useSegments } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useRouter, useSegments, type Href } from 'expo-router';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  useFonts,
-  PlayfairDisplay_400Regular_Italic,
-} from '@expo-google-fonts/playfair-display';
 import { useTheme } from './ThemeContext';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const DRAWER_WIDTH = SCREEN_WIDTH * 0.7;
-
-/** Darker shade of organicTheme.dark (#2C3E50) */
-const DRAWER_BG = '#1B2631';
-
-const MENU_ITEMS: {
+type Page = {
   name: string;
-  route: string;
-  icon: React.ComponentProps<typeof FontAwesome>['name'];
-}[] = [
-  { name: 'Home', route: '/(tabs)/main', icon: 'home' },
-  { name: 'Calendar', route: '/(tabs)/calender', icon: 'calendar' },
-  { name: 'Profile', route: '/(tabs)/profile', icon: 'user' },
-  { name: 'Settings', route: '/(tabs)/settings', icon: 'cog' },
+  screen: string;
+  icon: ComponentProps<typeof FontAwesome>['name'];
+};
+const PAGES: Page[] = [
+  { name: 'Home', screen: 'main', icon: 'home' },
+  { name: 'Calendar', screen: 'calender', icon: 'calendar' },
+  { name: 'Profile', screen: 'profile', icon: 'user' },
+  { name: 'Settings', screen: 'settings', icon: 'cog' },
 ];
 
+/**
+ * The menu button of every page, and the menu that slides in from the right.
+ * It is a window of its own (`Modal`), so that the back button closes it and a
+ * screen reader does not wander off to the page behind it.
+ */
 export default function HamburgerMenu() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const segments = useSegments();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const segments = useSegments() as string[];
   const { colors } = useTheme();
+  const wantsLessMotion = useReducedMotion();
+  const width = Math.min(useWindowDimensions().width * 0.72, 340);
+  const [isShown, setIsShown] = useState(false);
+  const isClosing = useRef(false);
+  /** How far the menu is open, from 0 to 1. */
+  const [openness] = useState(() => new Animated.Value(0));
 
-  const [slideAnim] = useState(() => new Animated.Value(0));
-
-  // Load the Playfair font for menu items
-  const [fontsLoaded] = useFonts({
-    PlayfairDisplay_400Regular_Italic,
-  });
-
-  // Determine active screen from route segments
-  const activeRoute = segments[segments.length - 1] || 'main';
-
-  useEffect(() => {
-    Animated.spring(slideAnim, {
-      toValue: menuOpen ? 1 : 0,
-      friction: 9,
-      tension: 55,
+  const slideIn = () => {
+    isClosing.current = false;
+    Animated.spring(openness, {
+      toValue: 1,
+      speed: 16,
+      bounciness: 0,
       useNativeDriver: true,
     }).start();
-  }, [menuOpen, slideAnim]);
-
-  // Drawer slides from +DRAWER_WIDTH (off-screen right) to 0
-  const drawerTranslateX = slideAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [DRAWER_WIDTH, 0],
-  });
-
-  const overlayOpacity = slideAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 0.5],
-  });
-
-  const handleNavigate = (route: string) => {
-    setMenuOpen(false);
-    router.replace(route as any);
   };
 
-  // Don't render anything until font is ready
-  if (!fontsLoaded) return null;
+  const show = () => {
+    openness.setValue(wantsLessMotion ? 1 : 0);
+    isClosing.current = false;
+    setIsShown(true);
+  };
+
+  const close = () => {
+    if (isClosing.current) return;
+    isClosing.current = true;
+    Animated.timing(openness, {
+      toValue: 0,
+      duration: wantsLessMotion ? 0 : 180,
+      useNativeDriver: true,
+    }).start(() => setIsShown(false));
+  };
+
+  const goTo = (screen: string) => {
+    close();
+    if (segments.at(-1) === screen) return;
+    const href = `/(tabs)/${screen}` as Href;
+    // Goes back to the pages that are already there. Opening them again would
+    // leave a second Home, still running, under the first.
+    if (router.canDismiss()) router.dismissTo(href);
+    else router.navigate(href);
+  };
 
   return (
     <>
-      {/* Hamburger button — top right with rounded border */}
       <Pressable
-        onPress={() => setMenuOpen((prev) => !prev)}
-        style={[styles.hamburgerBtn, { top: insets.top + 10, backgroundColor: colors.hamburgerBg, borderColor: colors.hamburgerBorder }]}
+        onPress={show}
+        accessibilityRole="button"
+        accessibilityLabel="Menu"
+        style={({ pressed }) => [
+          styles.button,
+          {
+            top: insets.top + 10,
+            backgroundColor: colors.hamburgerBg,
+            borderColor: colors.hamburgerBorder,
+          },
+          pressed && styles.pressed,
+        ]}
       >
-        <FontAwesome
-          name={menuOpen ? 'times' : 'bars'}
-          size={20}
-          color={colors.hamburgerIcon}
-        />
+        <FontAwesome name="bars" size={20} color={colors.hamburgerIcon} />
       </Pressable>
 
-      {/* Dark overlay — tapping closes the drawer */}
-      <Animated.View
-        pointerEvents={menuOpen ? 'auto' : 'none'}
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: '#000', opacity: overlayOpacity, zIndex: 101 },
-        ]}
+      <Modal
+        visible={isShown}
+        transparent
+        statusBarTranslucent
+        navigationBarTranslucent
+        onShow={slideIn}
+        onRequestClose={close}
       >
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={() => setMenuOpen(false)}
-        />
-      </Animated.View>
-
-      {/* Side drawer — slides from right, 70% width, full height */}
-      <Animated.View
-        style={[
-          styles.drawer,
-          {
-            width: DRAWER_WIDTH,
-            paddingTop: insets.top + 24,
-            paddingBottom: insets.bottom + 20,
-            transform: [{ translateX: drawerTranslateX }],
-            backgroundColor: colors.drawerBg,
-          },
-        ]}
-      >
-        {/* Close button at top of drawer */}
-        <View style={styles.drawerTopRow}>
+        <StatusBar style="light" />
+        <Animated.View style={[styles.shade, { opacity: openness }]}>
           <Pressable
-            onPress={() => setMenuOpen(false)}
-            style={styles.closeBtn}
+            style={StyleSheet.absoluteFill}
+            onPress={close}
+            accessible={false}
+            importantForAccessibility="no"
+          />
+        </Animated.View>
+        <Drawer
+          width={width}
+          openness={openness}
+          onSwipedAway={close}
+          onLetGo={slideIn}
+        >
+          <Pressable
+            onPress={close}
+            accessibilityRole="button"
+            accessibilityLabel="Close menu"
+            style={({ pressed }) => [styles.close, pressed && styles.pressed]}
           >
-            <FontAwesome name="times" size={22} color="#FFFFFF" />
+            <FontAwesome name="times" size={22} color="#F2F0E9" />
           </Pressable>
-        </View>
-
-        {/* Menu items */}
-        <View style={styles.menuList}>
-          {MENU_ITEMS.map((item) => {
-            const isActive = activeRoute === item.route.split('/').pop();
+          {PAGES.map(({ name, screen, icon }) => {
+            const isHere = segments.at(-1) === screen;
+            const color = isHere ? '#D4E2D4' : '#F2F0E9';
             return (
               <Pressable
-                key={item.route}
-                onPress={() => handleNavigate(item.route)}
-                style={[styles.menuItem, isActive && styles.menuItemActive]}
+                key={screen}
+                onPress={() => goTo(screen)}
+                accessibilityRole="menuitem"
+                accessibilityLabel={name}
+                accessibilityState={{ selected: isHere }}
+                style={({ pressed }) => [
+                  styles.item,
+                  isHere && styles.here,
+                  pressed && styles.pressed,
+                ]}
               >
                 <FontAwesome
-                  name={item.icon}
+                  name={icon}
                   size={20}
-                  color={isActive ? '#0ab5d3' : '#FFFFFF'}
-                  style={{ width: 28, textAlign: 'center' }}
+                  color={color}
+                  style={styles.icon}
                 />
-                <Text
-                  style={[
-                    styles.menuItemText,
-                    isActive && styles.menuItemTextActive,
-                  ]}
-                >
-                  {item.name}
-                </Text>
+                <Text style={[styles.name, { color }]}>{name}</Text>
               </Pressable>
             );
           })}
-        </View>
-      </Animated.View>
+        </Drawer>
+      </Modal>
     </>
   );
 }
 
+/** The panel itself. It follows a finger that pushes it back to the edge. */
+function Drawer({
+  width,
+  openness,
+  onSwipedAway,
+  onLetGo,
+  children,
+}: {
+  width: number;
+  openness: Animated.Value;
+  onSwipedAway: () => void;
+  onLetGo: () => void;
+  children: React.ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        // Without this, a finger on the empty part of the panel is not followed.
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: (_event, move) =>
+          move.dx > 10 && move.dx > 2 * Math.abs(move.dy),
+        onPanResponderMove: (_event, move) =>
+          openness.setValue(1 - Math.min(1, Math.max(0, move.dx / width))),
+        onPanResponderRelease: (_event, move) =>
+          move.dx > width / 3 || move.vx > 0.5 ? onSwipedAway() : onLetGo(),
+        onPanResponderTerminate: onLetGo,
+      }),
+    [width, openness, onSwipedAway, onLetGo],
+  );
+
+  return (
+    <Animated.View
+      {...swipe.panHandlers}
+      accessibilityViewIsModal
+      onAccessibilityEscape={onSwipedAway}
+      style={[
+        styles.drawer,
+        {
+          width,
+          paddingTop: insets.top + 8,
+          paddingBottom: insets.bottom + 20,
+          backgroundColor: colors.drawerBg,
+          transform: [
+            {
+              translateX: openness.interpolate({
+                inputRange: [0, 1],
+                outputRange: [width, 0],
+              }),
+            },
+          ],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
-  hamburgerBtn: {
+  button: {
     position: 'absolute',
     right: 16,
-    zIndex: 100,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     borderWidth: 0.5,
-    borderColor: '#2C3E50',
-    backgroundColor: '#f3eed4',
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 4,
@@ -188,52 +238,39 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 4,
   },
+  pressed: { opacity: 0.6 },
+  shade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.5)' },
   drawer: {
     position: 'absolute',
-    right: 0,
     top: 0,
+    right: 0,
     bottom: 0,
-    zIndex: 102,
-    backgroundColor: DRAWER_BG,
     paddingHorizontal: 20,
-    elevation: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: -4, height: 0 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
+    gap: 6,
   },
-  drawerTopRow: {
-    alignItems: 'flex-end',
-    marginBottom: 32,
-  },
-  closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  close: {
+    alignSelf: 'flex-end',
+    width: 48,
+    height: 48,
+    marginBottom: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  menuList: {
-    flex: 1,
-  },
-  menuItem: {
+  item: {
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 16,
+    gap: 16,
     paddingHorizontal: 16,
-    borderRadius: 12,
-    marginVertical: 3,
+    paddingVertical: 10,
+    borderRadius: 14,
   },
-  menuItemActive: {
-    backgroundColor: 'rgba(10,181,211,0.15)',
-  },
-  menuItemText: {
-    fontSize: 20,
-    color: '#FFFFFF',
-    marginLeft: 16,
+  here: { backgroundColor: 'rgba(212,226,212,0.14)' },
+  icon: { width: 28, textAlign: 'center' },
+  name: {
+    flexShrink: 1,
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
-  },
-  menuItemTextActive: {
-    color: '#0ab5d3',
+    fontSize: 20,
+    lineHeight: 28,
   },
 });
