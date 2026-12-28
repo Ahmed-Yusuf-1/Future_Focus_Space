@@ -18,21 +18,30 @@ const SILENT_CHANNEL_ID = 'pomodoro-complete-silent';
 
 export const isTimerSignal = (data: unknown) =>
   (data as { source?: unknown } | null)?.source === TIMER_SIGNAL.source;
+export const isDeepSignal = (data: unknown) =>
+  isTimerSignal(data) && (data as { isDeep?: unknown }).isDeep === true;
 
-let isOnScreen = false;
-/** The timer page needs no notification about what it shows. */
-export function setTimerOnScreen(isShown: boolean) {
-  isOnScreen = isShown;
-  if (isShown) void putAwaySignals();
+let pages = 0;
+/**
+ * For a page that shows the timer, as long as it is on screen: it needs no
+ * notification about that. Counted, because one page may come before the other
+ * one has gone.
+ */
+export function showTimerOnScreen(): () => void {
+  pages += 1;
+  void putAwaySignals();
+  return () => {
+    pages -= 1;
+  };
 }
-export const isTimerOnScreen = () => isOnScreen;
+export const isTimerOnScreen = () => pages > 0;
 
 const isAllowed = async () =>
   (await getSettings()).notifications &&
   (await Notifications.getPermissionsAsync()).granted;
 
 /** Whether a phase that ends now is announced by a notification. */
-export const willSignal = async () => !isOnScreen && (await isAllowed());
+export const willSignal = async () => !isTimerOnScreen() && (await isAllowed());
 
 async function createChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
@@ -55,6 +64,11 @@ async function createChannels(): Promise<void> {
 function textFor(end: ReturnType<typeof comingEnds>[number]) {
   if (end.phase === 'break')
     return { title: 'Break is over', body: 'Time for your next session.' };
+  if (end.isDeep)
+    return {
+      title: 'Deep Work is over',
+      body: 'Well done. Take a real break now.',
+    };
   return {
     title: 'Session complete',
     body: end.isBeforeLongBreak
@@ -95,7 +109,7 @@ async function putRight(
       content: {
         ...textFor(end),
         sound: settings.sound ? SOUND : false,
-        data: { ...TIMER_SIGNAL, at: end.at },
+        data: { ...TIMER_SIGNAL, at: end.at, isDeep: end.isDeep },
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,

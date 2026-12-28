@@ -7,11 +7,14 @@
  */
 
 export type Length = 25 | 50;
+/** Deep Work: one long session, and nothing after it. */
+export const DEEP_LENGTHS = [60, 90, 120] as const;
+export type DeepLength = (typeof DEEP_LENGTHS)[number];
 
 export type Timer = {
   phase: 'focus' | 'break';
-  /** Minutes of a focus session. */
-  length: Length;
+  /** Minutes of a focus session. Its length says which kind of timer it is. */
+  length: Length | DeepLength;
   /** What was done since the last long break: 1 for 25 minutes, 2 for 50. */
   points: number;
   /** When this phase ends, or null while it stands still. */
@@ -31,6 +34,11 @@ const LONG_BREAK = 30;
 const MINUTE = 60_000;
 /** Two people who start together get a few seconds more. */
 const MOST_EXTRA = 10_000;
+
+type Pomodoro = Timer & { length: Length };
+export const isPomodoro = (timer: Timer): timer is Pomodoro =>
+  timer.length === 25 || timer.length === 50;
+export const isDeep = (timer: Timer) => !isPomodoro(timer);
 
 export const isLongBreak = ({ phase, points }: Timer) =>
   phase === 'break' && points === 0;
@@ -53,12 +61,16 @@ export const isWaiting = ({ endsAt, left }: Timer) =>
 export const isPaused = ({ endsAt, left }: Timer) =>
   endsAt === null && left > 0;
 
+/** Whole minutes of this phase that are over. */
+export const minutesDone = (timer: Timer, now: number) =>
+  Math.floor((minutesOf(timer) * MINUTE - leftOf(timer, now)) / MINUTE);
+
 const starting = (timer: Omit<Timer, 'endsAt' | 'left'>, at: number): Timer => {
   const next = { ...timer, endsAt: null, left: 0 };
   return { ...next, endsAt: at + minutesOf(next) * MINUTE };
 };
 
-export const start = (length: Length, now: number): Timer =>
+export const start = (length: Timer['length'], now: number): Timer =>
   starting({ phase: 'focus', length, points: 0 }, now);
 
 export const pause = (timer: Timer, now: number): Timer => ({
@@ -107,9 +119,10 @@ export function advance(
     if (current.phase === 'focus')
       finished.push({ endedAt: end, minutes: current.length });
     const goesOn =
-      current.phase === 'focus'
+      isPomodoro(current) &&
+      (current.phase === 'focus'
         ? startsItself.startBreak
-        : startsItself.startFocus && (isAttended || !isLongBreak(current));
+        : startsItself.startFocus && (isAttended || !isLongBreak(current)));
     current = goesOn
       ? next(current, end)
       : { ...current, endsAt: null, left: 0 };
@@ -121,7 +134,12 @@ export function advance(
 export function comingEnds(
   timer: Timer,
   startsItself: StartsItself,
-): { at: number; phase: Timer['phase']; isBeforeLongBreak: boolean }[] {
+): {
+  at: number;
+  phase: Timer['phase'];
+  isBeforeLongBreak: boolean;
+  isDeep: boolean;
+}[] {
   const ends = [];
   let current = timer;
   while (current.endsAt !== null) {
@@ -131,6 +149,7 @@ export function comingEnds(
       at,
       phase,
       isBeforeLongBreak: phase === 'focus' && next(current, at).points === 0,
+      isDeep: isDeep(current),
     });
     current = advance(current, at, startsItself, false).timer;
   }
@@ -144,7 +163,9 @@ export function readTimer(text: string | null): Timer | null {
     const { phase, length, points, endsAt, left } = JSON.parse(text);
     const isTimer =
       (phase === 'focus' || phase === 'break') &&
-      (length === 25 || length === 50) &&
+      (length === 25 ||
+        length === 50 ||
+        (DEEP_LENGTHS.includes(length) && phase === 'focus')) &&
       Number.isInteger(points) &&
       points >= 0 &&
       points < UNTIL_LONG_BREAK &&

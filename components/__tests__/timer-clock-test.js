@@ -1,10 +1,12 @@
 import {
   advance,
   comingEnds,
+  isDeep,
   isLongBreak,
   isPaused,
   isWaiting,
   leftOf,
+  minutesDone,
   minutesOf,
   next,
   pause,
@@ -112,6 +114,26 @@ test('the signals are the ends that will really come', () => {
     timer = advance(timer, end.at, both, false).timer;
   }
   expect(isWaiting(timer)).toBe(true);
+});
+
+test('a long session has nothing after it', () => {
+  const timer = start(90, NOON);
+  expect(isDeep(timer)).toBe(true);
+  expect(isDeep(start(50, NOON))).toBe(false);
+  const over = advance(timer, at(6000), both, true);
+  expect(isWaiting(over.timer)).toBe(true);
+  expect(over.finished).toEqual([{ endedAt: at(90), minutes: 90 }]);
+  expect(comingEnds(timer, both)).toEqual([
+    { at: at(90), phase: 'focus', isBeforeLongBreak: false, isDeep: true },
+  ]);
+  expect(readTimer(JSON.stringify(timer))).toEqual(timer);
+  expect(readTimer(JSON.stringify({ ...timer, phase: 'break' }))).toBeNull();
+});
+
+test('what was done is counted without the pauses', () => {
+  const paused = pause(start(60, NOON), at(20.9));
+  expect(minutesDone(paused, at(500))).toBe(20);
+  expect(minutesDone(resume(paused, at(500)), at(510))).toBe(30);
 });
 
 test('two phones agree on what is left', () => {

@@ -60,7 +60,9 @@ afterEach(() => {
 
 describe('cards', () => {
   test('a card that does nothing is not a button', async () => {
-    await show(<OrganicCard title="Deep Work" badge="Soon" color="#ffffff" />);
+    await show(
+      <OrganicCard title="Deep Work" subtitle="Soon" color="#ffffff" />,
+    );
     const card = tappable('Deep Work. Soon');
     expect(card.props.disabled).toBe(true);
     expect(card.props.accessibilityRole).toBeUndefined();

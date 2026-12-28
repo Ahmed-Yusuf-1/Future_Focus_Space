@@ -58,7 +58,7 @@ jest.mock('firebase/firestore', () => {
 });
 
 let React, renderer, AppState, timer, together, signals;
-let seen, tree, listeners;
+let seen, tree, listeners, leaveTimer;
 
 function App({ email }) {
   timer.useTimerOf('ann');
@@ -93,7 +93,7 @@ async function openApp(email = SAM) {
     });
   AppState.currentState = 'active';
   await require('../data/database').switchTo('ann');
-  signals.setTimerOnScreen(true);
+  leaveTimer = signals.showTimerOnScreen();
   await renderer.act(async () => {
     tree = renderer.create(React.createElement(App, { email }));
   });
@@ -389,7 +389,7 @@ test('without a connection the timer goes on by itself', async () => {
 
 test('who is on another page gets a notification', async () => {
   await asHost();
-  signals.setTimerOnScreen(false);
+  leaveTimer();
   await friend({ status: 'left' });
   expect(mockShown).toEqual(['Ben has left the session. You can go on alone.']);
 });

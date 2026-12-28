@@ -29,6 +29,10 @@ const QUESTIONS = [
     more: 'Yes. Only studying with a friend needs a connection. If it is lost, both timers go on by themselves and agree again as soon as it is back.',
   },
   {
+    title: 'Pomodoro or Deep Work?',
+    more: 'Pomodoro has short sessions with breaks between them. That makes it easier to begin. Deep Work is one long session for one thing. It suits work that takes a while to get into, such as writing. Try both. Neither is better for everybody.',
+  },
+  {
     title: 'Does Active Recall work offline?',
     more: 'New questions and grading need a connection. A topic you have started goes on without one, and for a topic you had before you get the questions from last time.',
   },
@@ -38,7 +42,7 @@ const QUESTIONS = [
   },
   {
     title: 'What counts for my daily goal?',
-    more: 'Focus sessions that you finish with the timer. Breaks and sessions you end early do not count. You choose the goal in Settings, or turn it off there.',
+    more: 'Pomodoro sessions that you finish, and the time you spend in Deep Work. Breaks do not count, and neither does a Pomodoro session that you end early. You choose the goal in Settings, or turn it off there.',
   },
   {
     title: 'Can I use my flashcards on another phone?',
