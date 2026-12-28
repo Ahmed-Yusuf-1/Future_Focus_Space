@@ -1,120 +1,129 @@
 import { Platform } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
-import { getNotificationsEnabled } from './notificationSettings';
+import { currentPerson } from './data/database';
+import { dateKeyOf } from './data/dates';
+import { readEvents, type StudyEvent } from './data/events';
+import { getSettings } from './settings';
 
-export interface StudyEvent {
-  id: string;
-  title: string;
-  dateKey: string;
-  time: string;
-  durationMinutes: number;
-  technique: string;
-  techniqueSummary?: string;
-  notes?: string;
-  reminderNotificationId?: string;
-}
+/**
+ * Reminders for what is planned in the calendar.
+ *
+ * The calendar is what counts. After every change to it, to the settings or to
+ * who is signed in, the reminders are compared with it and put right.
+ */
 
-export const CALENDAR_EVENTS_STORAGE_KEY = 'calendar.events.v1';
+const SOURCE = 'calendar-event';
 const CHANNEL_ID = 'focus-alerts-calendar-events';
-
-export const isStoredStudyEvent = (value: unknown): value is StudyEvent => {
-  if (!value || typeof value !== 'object') return false;
-  const event = value as Partial<StudyEvent>;
-  return (
-    typeof event.id === 'string' &&
-    typeof event.title === 'string' &&
-    typeof event.dateKey === 'string' &&
-    typeof event.time === 'string' &&
-    typeof event.durationMinutes === 'number' &&
-    typeof event.technique === 'string'
-  );
-};
+/** Sound belongs to the channel on Android, so silence needs its own. */
+const SILENT_CHANNEL_ID = 'focus-alerts-calendar-events-silent';
+/** iOS keeps 64 for the whole app. The next ones follow as these pass. */
+const MOST = 50;
 
 export const toEventDateTime = (dateKey: string, time: string) => {
   const [year, month, day] = dateKey.split('-').map(Number);
   const [hours, minutes] = time.split(':').map(Number);
-  return new Date(
-    year,
-    (month ?? 1) - 1,
-    day ?? 1,
-    hours ?? 0,
-    minutes ?? 0,
-    0,
-    0,
-  );
+  return new Date(year, month - 1, day, hours, minutes);
 };
 
-export async function configureReminderChannel(): Promise<void> {
+async function createChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-    name: 'calendar-events',
+  const channel = {
     importance: Notifications.AndroidImportance.HIGH,
-    sound: 'default',
     vibrationPattern: [0, 250, 250, 250],
     enableVibrate: true,
+  };
+  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+    ...channel,
+    name: 'calendar-events',
+    sound: 'default',
+  });
+  await Notifications.setNotificationChannelAsync(SILENT_CHANNEL_ID, {
+    ...channel,
+    name: 'calendar-events-silent',
+    sound: null,
   });
 }
 
-const isStillToCome = (event: StudyEvent) =>
-  toEventDateTime(event.dateKey, event.time).getTime() > Date.now();
+const dataFor = (event: StudyEvent, sound: boolean) => ({
+  source: SOURCE,
+  eventId: event.id,
+  title: event.title,
+  dateKey: event.dateKey,
+  time: event.time,
+  technique: event.technique,
+  sound,
+});
+type ReminderData = ReturnType<typeof dataFor>;
 
-function schedule(event: StudyEvent, identifier?: string): Promise<string> {
-  return Notifications.scheduleNotificationAsync({
-    identifier,
-    content: {
-      title: 'Study session starts now',
-      body: `${event.title} (${event.technique}) is ready.`,
-      data: {
-        eventId: event.id,
-        dateKey: event.dateKey,
-        time: event.time,
-        technique: event.technique,
-        source: 'calendar-event',
+const isSame = (wanted: ReminderData, found: Record<string, unknown> = {}) =>
+  Object.entries(wanted).every(([name, value]) => found[name] === value);
+
+async function putRight(): Promise<void> {
+  const person = currentPerson();
+  const { notifications, sound } = await getSettings();
+  const isAllowed =
+    person !== null &&
+    notifications &&
+    (await Notifications.getPermissionsAsync()).granted;
+
+  const events = isAllowed ? await readEvents(dateKeyOf(new Date())) : [];
+  const wanted = new Map(
+    events
+      .filter(
+        ({ dateKey, time }) =>
+          toEventDateTime(dateKey, time).getTime() > Date.now(),
+      )
+      .slice(0, MOST)
+      .map((event) => [`event-${event.id}`, dataFor(event, sound)]),
+  );
+
+  const planned = await Notifications.getAllScheduledNotificationsAsync();
+  for (const { identifier, content } of planned) {
+    if (content.data?.source !== SOURCE) continue;
+    const reminder = wanted.get(identifier);
+    if (reminder && isSame(reminder, content.data)) wanted.delete(identifier);
+    else await Notifications.cancelScheduledNotificationAsync(identifier);
+  }
+  if (wanted.size === 0) return;
+
+  await createChannels();
+  for (const [identifier, data] of wanted) {
+    // Signed out in the meantime: they name what someone studies.
+    if (currentPerson() !== person) return;
+    await Notifications.scheduleNotificationAsync({
+      identifier,
+      content: {
+        title: 'Study session starts now',
+        body: `${data.title} (${data.technique}) is ready.`,
+        data,
+        sound,
       },
-      sound: true,
-    },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DATE,
-      date: toEventDateTime(event.dateKey, event.time),
-      channelId: CHANNEL_ID,
-    },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: toEventDateTime(data.dateKey, data.time),
+        channelId: sound ? CHANNEL_ID : SILENT_CHANNEL_ID,
+      },
+    });
+  }
+}
+
+let last: Promise<void> = Promise.resolve();
+
+/** Never fails. What did not work is put right the next time. */
+export function updateEventReminders(): Promise<void> {
+  last = last.then(putRight).catch((error) => {
+    console.warn('Could not update the reminders', error);
   });
+  return last;
 }
 
-/** Sets the reminder for a new event, and asks for permission if needed. */
-export async function scheduleEventReminder(
-  event: StudyEvent,
-): Promise<string | null> {
-  if (!isStillToCome(event)) return null;
-  const { granted } = await Notifications.getPermissionsAsync();
-  if (!granted && !(await Notifications.requestPermissionsAsync()).granted)
-    return null;
-  return schedule(event);
-}
-
-/**
- * Sets the reminders again after they were cleared by signing out. They keep
- * their ids, so nothing has to be saved. The calendar may be open already, and
- * writing to it from here could undo what was just added.
- */
-export async function restoreEventReminders(): Promise<void> {
-  const stored = await AsyncStorage.getItem(CALENDAR_EVENTS_STORAGE_KEY);
-  if (!stored || !(await getNotificationsEnabled())) return;
-  const { granted } = await Notifications.getPermissionsAsync();
-  if (!granted) return;
-
-  const events = (JSON.parse(stored) as unknown[]).filter(isStoredStudyEvent);
-  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-  const known = new Set(scheduled.map(({ identifier }) => identifier));
-  const missing = events.filter(
-    ({ reminderNotificationId: id, ...event }) =>
-      id && !known.has(id) && isStillToCome(event),
-  );
-  if (missing.length === 0) return;
-
-  await configureReminderChannel();
-  await Promise.all(
-    missing.map((event) => schedule(event, event.reminderNotificationId)),
-  );
+/** For the first event: asks at a moment when the person sees what it is for. */
+export async function askForReminders(): Promise<void> {
+  const { notifications } = await getSettings();
+  if (!notifications) return;
+  const { granted, canAskAgain } = await Notifications.getPermissionsAsync();
+  if (granted || !canAskAgain) return;
+  // Android only shows the question once the app has a channel.
+  await createChannels();
+  await Notifications.requestPermissionsAsync();
 }

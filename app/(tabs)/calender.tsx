@@ -19,6 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 // Handle safe areas for notches and system UI
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router/react-navigation';
 // Theme constants for shared palette fallback values
 import { organicTheme } from '../../components/OrganicCard';
 // Icon libraries for calendar navigation and session types
@@ -31,27 +32,15 @@ import { useTheme } from '../../components/ThemeContext';
 import ReviewHorizonHistogram from '../../components/ReviewHorizonHistogram';
 import { getTechniqueRoute } from '../../components/studyTechniqueRoutes';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Notifications from 'expo-notifications';
 import { useSessionUser } from '../../components/session/session';
-import {
-    CALENDAR_EVENTS_STORAGE_KEY,
-    configureReminderChannel,
-    isStoredStudyEvent,
-    scheduleEventReminder,
-    toEventDateTime,
-    type StudyEvent,
-} from '../../components/calendarReminders';
-import { getDailyUsageSecondsMap } from '../../components/dailyUsageHeatmap';
+import { askForReminders, toEventDateTime, updateEventReminders } from '../../components/calendarReminders';
+import { readTimeInApp } from '../../components/data/activity';
+import { CouldNotRead } from '../../components/data/CouldNotRead';
+import { dateKeyOf as formatDateKey } from '../../components/data/dates';
+import { addEvent, deleteEvent, readEvents, type StudyEvent } from '../../components/data/events';
+import { tellNotSaved } from '../../components/data/problem';
 
 type StudyTechnique = 'Active Recall' | 'Pomodoro' | 'Spaced Repetition' | 'Deep Work' | 'Flashcards' | 'Custom';
-
-const formatDateKey = (date: Date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-};
 
 const isPastDateKey = (dateKey: string) => {
     const [year, month, day] = dateKey.split('-').map(Number);
@@ -88,6 +77,7 @@ export default function Calendar() {
     // (separate from selectedDate to allow browsing without changing selection)
     const [currentMonth, setCurrentMonth] = useState(new Date());
     const [events, setEvents] = useState<StudyEvent[]>([]);
+    const [couldNotRead, setCouldNotRead] = useState(false);
     const [isAddEventExpanded, setIsAddEventExpanded] = useState(false);
     const [upcomingClockMs, setUpcomingClockMs] = useState(() => Date.now());
     const [dailyUsageSeconds, setDailyUsageSeconds] = useState<Record<string, number>>({});
@@ -99,7 +89,6 @@ export default function Calendar() {
     const calendarGridRef = useRef<React.ComponentRef<typeof View>>(null);
     const calendarGridWindow = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
     const dayCellLayouts = useRef<Record<number, { x: number; y: number; width: number; height: number }>>({});
-    const hasHydratedEvents = useRef(false);
     const isTechniqueNavigationLockedRef = useRef(false);
     const techniqueNavigationLockTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -427,7 +416,7 @@ export default function Calendar() {
 
         const loadDailyUsage = async () => {
             try {
-                const storedUsage = await getDailyUsageSecondsMap(usageUserId);
+                const storedUsage = await readTimeInApp();
                 if (isMounted) {
                     setDailyUsageSeconds(storedUsage);
                 }
@@ -444,71 +433,21 @@ export default function Calendar() {
     }, [usageUserId, upcomingClockMs]);
 
 
-    useEffect(() => {
-        configureReminderChannel().catch((error) => {
-            console.warn('Failed to configure calendar reminder channel.', error);
-        });
-    }, []);
-
-    useEffect(() => {
-        let isMounted = true;
-
-        const loadPersistedEvents = async () => {
-            try {
-                const storedEvents = await AsyncStorage.getItem(CALENDAR_EVENTS_STORAGE_KEY);
-                if (!isMounted || !storedEvents) {
-                    return;
-                }
-
-                const parsed: unknown = JSON.parse(storedEvents);
-                if (Array.isArray(parsed)) {
-                // 1. Get the properly formatted stored events (this also tells TypeScript these are StudyEvents!)
-                const validEvents = parsed.filter(isStoredStudyEvent);
-                
-                // 2. Filter out any events that happened in the past
-                const cleanedEvents = validEvents.filter((event) => {
-                    const [year, month, day] = event.dateKey.split('-').map(Number);
-                    const eventDate = new Date(year, month - 1, day);
-                    
-                    return !isPastCalendarDate(eventDate);
-                });
-                
-                // 3. Save the clean list to your state
-                setEvents(cleanedEvents);
-            }
-            } catch (error) {
-                console.warn('Failed to load persisted calendar events.', error);
-            } finally {
-                if (isMounted) {
-                    hasHydratedEvents.current = true;
-                }
-            }
-        };
-
-        loadPersistedEvents();
-
-        return () => {
-            isMounted = false;
-        };
-
-        
-    }, []);
-
-    useEffect(() => {
-        if (!hasHydratedEvents.current) {
-            return;
+    const loadEvents = useCallback(async () => {
+        try {
+            setEvents(await readEvents(formatDateKey(new Date())));
+            setCouldNotRead(false);
+        } catch (error) {
+            console.warn('Could not read the calendar', error);
+            setCouldNotRead(true);
         }
+    }, []);
 
-        const persistEvents = async () => {
-            try {
-                await AsyncStorage.setItem(CALENDAR_EVENTS_STORAGE_KEY, JSON.stringify(events));
-            } catch (error) {
-                console.warn('Failed to persist calendar events.', error);
-            }
-        };
-
-        persistEvents();
-    }, [events]);
+    useFocusEffect(
+        useCallback(() => {
+            void loadEvents().then(updateEventReminders);
+        }, [loadEvents]),
+    );
 
     const openTimePicker = () => {
         const seedTime = eventTime ? parseTimeStringToDate(eventTime) : new Date();
@@ -559,15 +498,15 @@ export default function Calendar() {
         router.push(route as any);
     };
 
-    const deleteEventById = (event: StudyEvent) => {
-        setEvents((previous) => previous.filter((item) => item.id !== event.id));
-
-        if (event.reminderNotificationId) {
-            void Notifications.cancelScheduledNotificationAsync(event.reminderNotificationId)
-                .catch((error) => {
-                    console.warn('Failed to cancel calendar event reminder.', error);
-                });
+    const deleteEventById = async (event: StudyEvent) => {
+        try {
+            await deleteEvent(event.id);
+        } catch (error) {
+            tellNotSaved('The change', error);
+            return;
         }
+        setEvents((previous) => previous.filter((item) => item.id !== event.id));
+        void updateEventReminders();
     };
 
     const confirmDeleteEvent = (event: StudyEvent) => {
@@ -579,13 +518,13 @@ export default function Calendar() {
                 {
                     text: 'Delete',
                     style: 'destructive',
-                    onPress: () => deleteEventById(event),
+                    onPress: () => void deleteEventById(event),
                 },
             ]
         );
     };
 
-    const handleAddEvent = useCallback((targetDate?: Date) => {
+    const handleAddEvent = useCallback(async (targetDate?: Date) => {
         const trimmedTitle = eventTitle.trim();
         const trimmedTime = eventTime.trim();
         const trimmedNotes = eventNotes.trim();
@@ -619,7 +558,6 @@ export default function Calendar() {
         }
 
         const resolvedDuration = enteredDuration;
-        const techniqueSummary = '';
         const targetDateKey = formatDateKey(finalTargetDate);
 
         const newEvent: StudyEvent = {
@@ -629,27 +567,19 @@ export default function Calendar() {
             time: trimmedTime,
             durationMinutes: resolvedDuration,
             technique: resolvedTechnique,
-            techniqueSummary: techniqueSummary || undefined,
-            notes: trimmedNotes || undefined,
+            techniqueSummary: null,
+            notes: trimmedNotes || null,
         };
 
+        try {
+            await addEvent(newEvent);
+        } catch (error) {
+            // The form stays as it is, so that nothing has to be typed again.
+            tellNotSaved('The event', error);
+            return;
+        }
         setEvents((previous) => [...previous, newEvent]);
-        void scheduleEventReminder(newEvent)
-            .then((notificationId) => {
-                if (!notificationId) {
-                    return;
-                }
-
-                setEvents((previous) => previous.map((event) => {
-                    if (event.id !== newEvent.id) {
-                        return event;
-                    }
-                    return { ...event, reminderNotificationId: notificationId };
-                }));
-            })
-            .catch((error) => {
-                console.warn('Failed to schedule calendar event reminder.', error);
-            });
+        void askForReminders().catch(() => {}).then(updateEventReminders);
         setSelectedDate(finalTargetDate);
         resetAddEventButtonPosition();
         setEventTitle('');
@@ -1152,7 +1082,7 @@ export default function Calendar() {
                         </TouchableOpacity>
                     ))}
 
-                    {selectedDateEvents.length === 0 && (
+                    {selectedDateEvents.length === 0 && !couldNotRead && (
                         <View style={[styles.emptyStateCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                             <MaterialIcons name="event-available" size={48} color={colors.text} style={{ opacity: 0.3 }} />
                             <Text style={[styles.emptyStateText, { color: colors.text }]}>No events for this day</Text>
@@ -1195,7 +1125,8 @@ export default function Calendar() {
                         </View>
                     ))}
 
-                    {upcomingEvents.length === 0 && (
+                    {couldNotRead && <CouldNotRead what="Your calendar" onRetry={() => void loadEvents()} />}
+                    {upcomingEvents.length === 0 && !couldNotRead && (
                         <View style={[styles.emptyStateCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}> 
                             <MaterialIcons name="event-busy" size={40} color={colors.text} style={{ opacity: 0.3 }} />
                             <Text style={[styles.emptyStateText, { color: colors.text }]}>No upcoming events</Text>

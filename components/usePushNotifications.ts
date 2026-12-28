@@ -6,13 +6,10 @@ import * as Notifications from 'expo-notifications';
 import { router, usePathname, type Href } from 'expo-router';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/firebase/firebaseConfig';
-import {
-  getNotificationsEnabled,
-  getSoundEffectsEnabled,
-  subscribeNotificationsEnabled,
-} from './notificationSettings';
+import { updateEventReminders } from './calendarReminders';
 import { whereToOpen } from './session/openedLink';
 import { getSession, type Session } from './session/session';
+import { getSettings, onSettingChange } from './settings';
 import { getTechniqueRoute } from './studyTechniqueRoutes';
 
 const INVITE_NOTIFICATION_CHANNEL_ID = 'focus-alerts-invites';
@@ -20,15 +17,12 @@ const LEGACY_EAS_PROJECT_IDS = ['61e1ae1b-2078-4c34-ad5f-6ff41a019a7b'];
 
 Notifications.setNotificationHandler({
   handleNotification: async () => {
-    const [enabled, soundEnabled] = await Promise.all([
-      getNotificationsEnabled(),
-      getSoundEffectsEnabled(),
-    ]);
+    const { notifications, sound } = await getSettings();
     return {
-      shouldPlaySound: enabled && soundEnabled,
+      shouldPlaySound: notifications && sound,
       shouldSetBadge: false,
-      shouldShowBanner: enabled,
-      shouldShowList: enabled,
+      shouldShowBanner: notifications,
+      shouldShowList: notifications,
     };
   },
 });
@@ -125,8 +119,8 @@ export function usePushNotifications(
   useEffect(() => {
     if (stage !== 'ready' || !uid) return;
 
-    const sync = async (enabled: boolean) => {
-      if (enabled) await registerThisPhone(uid);
+    const sync = async () => {
+      if ((await getSettings()).notifications) await registerThisPhone(uid);
       else
         await setDoc(
           doc(db, 'users', uid),
@@ -137,11 +131,11 @@ export function usePushNotifications(
     const report = (error: unknown) =>
       console.warn('Push registration failed', error);
 
-    getNotificationsEnabled().then(sync).catch(report);
-    return subscribeNotificationsEnabled((enabled) => {
-      if (!enabled)
-        Notifications.cancelAllScheduledNotificationsAsync().catch(report);
-      sync(enabled).catch(report);
+    sync().catch(report);
+    return onSettingChange((name) => {
+      if (name === 'notifications') sync().catch(report);
+      if (name === 'notifications' || name === 'sound')
+        void updateEventReminders();
     });
   }, [stage, uid]);
 }
@@ -152,7 +146,7 @@ export function usePushNotifications(
  */
 export async function askToNotify(): Promise<boolean> {
   try {
-    if (!(await getNotificationsEnabled())) return false;
+    if (!(await getSettings()).notifications) return false;
     const current = await Notifications.getPermissionsAsync();
     if (current.granted) return true;
     if (!current.canAskAgain) return false;
