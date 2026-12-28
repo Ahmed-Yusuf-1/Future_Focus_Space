@@ -5,7 +5,8 @@ import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/firebase/firebaseConfig';
 import { INACTIVITY_REENGAGEMENT_SECONDS } from '@/constants/Engagement';
 import type { SessionUser } from './session/sessionUser';
-import { getNotificationsEnabled, getSoundEffectsEnabled, scheduleNotificationIfEnabled } from './notificationSettings';
+import { scheduleNotificationIfEnabled } from './scheduleNotification';
+import { getSettings } from './settings';
 
 // Notification metadata and platform channel identifiers for re-engagement reminders.
 const INACTIVITY_NOTIFICATION_TYPE = 'inactivity-reengagement';
@@ -72,13 +73,11 @@ export function useInactivityReengagement(user: SessionUser | null, activityKey:
 
   // Schedules a one-time reminder after the configured inactivity window.
   const scheduleInactivityNotification = useCallback(async () => {
-    const notificationsEnabled = await getNotificationsEnabled();
-    if (!notificationsEnabled) {
+    const { notifications, sound: soundEnabled } = await getSettings();
+    if (!notifications) {
       await cancelInactivityNotifications();
       return;
     }
-
-    const soundEnabled = await getSoundEffectsEnabled();
 
     const { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') return;
