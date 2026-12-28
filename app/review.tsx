@@ -17,6 +17,7 @@ import { useTheme } from '@/components/ThemeContext';
 import { BigButton } from '@/components/ui/BigButton';
 import { Button } from '@/components/ui/Button';
 import { Page } from '@/components/ui/Page';
+import { ProgressLine } from '@/components/ui/ProgressLine';
 
 /** Going through the cards that are due, from one block or from all. */
 export default function Review() {
@@ -115,28 +116,15 @@ function Table({ review }: { review: ReturnType<typeof useReview> }) {
 }
 
 function Progress({ sitting }: { sitting: Sitting }) {
-  const { colors } = useTheme();
   const left = sitting.cards.length;
   const ids = [...sitting.cards, ...sitting.answers].map(({ id }) => id);
   const all = new Set(ids).size;
   if (all === 0) return null;
   return (
-    <View>
-      <Text style={[styles.left, { color: colors.textSecondary }]}>
-        {left === 0 ? 'All done' : `${left} of ${all} left`}
-      </Text>
-      <View style={[styles.line, { backgroundColor: colors.progressBg }]}>
-        <View
-          style={[
-            styles.done,
-            {
-              backgroundColor: colors.charcoal,
-              transform: [{ scaleX: (all - left) / all }],
-            },
-          ]}
-        />
-      </View>
-    </View>
+    <ProgressLine
+      text={left === 0 ? 'All done' : `${left} of ${all} left`}
+      share={(all - left) / all}
+    />
   );
 }
 
@@ -202,14 +190,6 @@ function Finished({
 
 const styles = StyleSheet.create({
   content: { marginTop: 14, gap: 16 },
-  left: {
-    fontFamily: 'Lato_400Regular',
-    fontSize: 14,
-    lineHeight: 19,
-    marginBottom: 6,
-  },
-  line: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  done: { flex: 1, borderRadius: 3, transformOrigin: 'left' },
   links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   link: { alignSelf: 'auto' },
   finished: {

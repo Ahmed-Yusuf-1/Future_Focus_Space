@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import type { ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession } from '../session/session';
 import { useTheme } from '../ThemeContext';
+import { ScrollFrame } from './ScrollFrame';
 
 /** The menu button floats over the top right corner of every page. */
 const MENU_BUTTON = 60;
@@ -18,74 +18,60 @@ type Props = {
   about?: string;
   /** Takes the place of the title, for a page with its own. */
   hero?: ReactNode;
+  /** So much under a field stays above the keyboard with it. */
+  roomBelowField?: number;
   children: ReactNode;
 };
 
 /** The frame of every page behind the menu: background, title and scrolling. */
-export function Page({ tag, title, accent, about, hero, children }: Props) {
+export function Page({
+  tag,
+  title,
+  accent,
+  about,
+  hero,
+  roomBelowField,
+  children,
+}: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const [isScrolled, setIsScrolled] = useState(false);
   // The way to an account is there instead, and needs more room than the menu.
   const isGuest = useSession().stage === 'guest';
 
   return (
-    <LinearGradient
-      colors={[colors.gradientStart, colors.gradientEnd]}
-      style={styles.fill}
+    <ScrollFrame
+      contentStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+      roomBelowField={roomBelowField}
     >
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: insets.top + 16 },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        scrollEventThrottle={32}
-        onScroll={(event) =>
-          setIsScrolled(event.nativeEvent.contentOffset.y > 12)
-        }
-      >
-        <View style={styles.column}>
-          <View style={styles.top}>
-            {!isGuest && (
-              <View style={[styles.tag, { borderColor: colors.tagBorder }]}>
-                <Text style={[styles.tagText, { color: colors.text }]}>
-                  {tag}
-                </Text>
-              </View>
-            )}
-          </View>
-          {hero ?? (
-            <Text
-              accessibilityRole="header"
-              maxFontSizeMultiplier={1.5}
-              style={[styles.title, { color: colors.text }]}
-            >
-              {title}
-              {title && accent ? ' ' : ''}
-              {accent && <Text style={styles.accent}>{accent}</Text>}
-            </Text>
+      <View style={styles.column}>
+        <View style={styles.top}>
+          {!isGuest && (
+            <View style={[styles.tag, { borderColor: colors.tagBorder }]}>
+              <Text style={[styles.tagText, { color: colors.text }]}>
+                {tag}
+              </Text>
+            </View>
           )}
-          {about && (
-            <Text style={[styles.about, { color: colors.textSecondary }]}>
-              {about}
-            </Text>
-          )}
-          {children}
         </View>
-      </ScrollView>
-      {/* Keeps scrolled text from running through the clock. */}
-      {isScrolled && (
-        <View
-          pointerEvents="none"
-          style={[
-            styles.statusBar,
-            { height: insets.top, backgroundColor: colors.gradientStart },
-          ]}
-        />
-      )}
-    </LinearGradient>
+        {hero ?? (
+          <Text
+            accessibilityRole="header"
+            maxFontSizeMultiplier={1.5}
+            style={[styles.title, { color: colors.text }]}
+          >
+            {title}
+            {title && accent ? ' ' : ''}
+            {accent && <Text style={styles.accent}>{accent}</Text>}
+          </Text>
+        )}
+        {about && (
+          <Text style={[styles.about, { color: colors.textSecondary }]}>
+            {about}
+          </Text>
+        )}
+        {children}
+      </View>
+    </ScrollFrame>
   );
 }
 
@@ -112,9 +98,7 @@ export function Section({
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0.94 },
-  content: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 40 },
+  content: { paddingHorizontal: 24, paddingBottom: 40 },
   // Wide screens get a readable column instead of stretched cards.
   column: { width: '100%', maxWidth: 620, alignSelf: 'center' },
   top: {

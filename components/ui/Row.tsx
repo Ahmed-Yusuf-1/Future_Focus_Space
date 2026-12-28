@@ -5,6 +5,7 @@ import {
   StyleSheet,
   Switch,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -154,7 +155,7 @@ export function FoldRow({
   );
 }
 
-/** Two or three answers next to each other, of which one is picked. */
+/** A few answers next to each other, of which one is picked. */
 export function Choices<Value extends string | number>({
   label,
   options,
@@ -167,6 +168,7 @@ export function Choices<Value extends string | number>({
   onChange: (value: Value) => void;
 }) {
   const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
   return (
     <View
       style={styles.choices}
@@ -187,6 +189,8 @@ export function Choices<Value extends string | number>({
             style={({ pressed }) => [
               styles.choice,
               {
+                // Large text goes on in a second line.
+                flexBasis: 72 * fontScale,
                 backgroundColor: isPicked ? colors.green : colors.iconBadge,
                 borderColor: isPicked ? colors.charcoal : colors.cardBorder,
               },
@@ -282,9 +286,14 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
   },
-  choices: { flexDirection: 'row', gap: 10, alignSelf: 'stretch' },
+  choices: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    alignSelf: 'stretch',
+  },
   choice: {
-    flex: 1,
+    flexGrow: 1,
     minHeight: 48,
     borderWidth: 1.5,
     borderRadius: 14,
