@@ -67,7 +67,7 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
 | Spaced repetition | **ts-fsrs** (FSRS scheduler) |
 | Animation | **Reanimated 4** + **worklets**, **Lottie** |
 | Charts | **react-native-gifted-charts** |
-| Local storage | **AsyncStorage** |
+| Local storage | **SQLite** (`expo-sqlite`) for study data, **AsyncStorage** for settings |
 | Audio | **expo-audio** (recording for Active Recall) |
 | Notifications | **expo-notifications** |
 | Vector graphics/icons | **react-native-svg**, `@expo/vector-icons` |
@@ -83,7 +83,7 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
         │  expo-router screens (app/)                                                              │
         │     • Techniques: activeRecall, pomodoro, spacedRepetition, deepWork                     │
         │     • Tabs: main, calender, profile, settings   • Auth: signin/signup/onboarding         │
-        │  Local state/persistence: React Context (Theme) + AsyncStorage                           │
+        │  Local state/persistence: React Context (Theme) + SQLite, AsyncStorage                    │
         └───────────────┬───────────────────────────────────────────────┬──────────────────────────┘
                         │ Auth + Firestore (direct SDK)                  │ HTTPS callable
                         ▼                                                ▼
@@ -126,7 +126,8 @@ Future_Focus_Space/
 │  ├─ signin/signup/forgot-password/verify-email/onboarding.tsx
 │  └─ about/helpSupport/privacySecurity/editProfile/autoStartTimers.tsx
 ├─ components/             # ⚠️ Catch-all: real components + hooks + services + utils mixed
-│  ├─ session/     who is using the app, where they belong, whose data is in place
+│  ├─ session/     who is using the app and where they belong
+│  ├─ data/        what people save on the phone: one database for each person
 │  ├─ launch/      splash, held links, back button, error screen
 │  ├─ auth/        signing in, creating accounts, confirming email, messages
 │  ├─ ui/          Button, TextField, Notice, FormPage
@@ -134,8 +135,8 @@ Future_Focus_Space/
 │  ├─ (components) OrganicCard, HamburgerMenu, ReviewHorizonHistogram, ...
 │  ├─ (hooks)      usePomodoro, usePushNotifications, useDueCards, useNavigationGuard,
 │  │               useInactivityReengagement, ThemeContext (provider+hook)
-│  ├─ (services)   fsrsService, spacedRepetitionStorage, analytics, invitations, studyHistory, recordings, profilePicture
-│  └─ (utils/cfg)  regex, dailyUsageHeatmap, launchStreak, *Settings (pomodoro/notification/autoStart)
+│  ├─ (services)   fsrsService, settings, calendarReminders, scheduleNotification, analytics, invitations, studyHistory, recordings, profilePicture
+│  └─ (utils/cfg)  regex
 ├─ constants/             # Engagement (inactivity config)
 ├─ firebase/              # firebaseConfig.ts (client init: auth, db, storage, App Check)
 ├─ functions/             # Cloud Functions (TypeScript) — Gemini proxy, invites, account deletion
@@ -185,38 +186,49 @@ route, used so cards/links stay in sync.
   `onboarding`, `ready`), and says which screens are open and where each stage starts.
   `app/_layout.tsx` guards the routes with it (`Stack.Protected`), so no screen redirects by itself.
 - `openedLink.ts` keeps a link or notification until its person has signed in.
-- `accountData.ts` moves study data aside when somebody else signs in.
+- It also tells `components/data/database.ts` whose data to use, see 7.1.
 
 ---
 
 ## 7. Data model & persistence
 
-The app uses **two stores**: **AsyncStorage** (device-local, fast, offline) and **Firestore**
-(cloud, cross-device, collaboration).
+The app keeps study data **on the phone** (SQLite), and what needs an account or a second person in
+**Firestore**.
 
-### 7.1 AsyncStorage keys
-> ⚠️ Note the **"User-scoped?"** column. Study data under a key that is not user-scoped must be listed
-> in `ACCOUNT_KEYS` in `components/session/accountData.ts`, or the next person on this phone sees it.
-> Target 3 replaces that with separate storage.
+### 7.1 On the phone
+`components/data/` has one database file for each person, and one for a guest. So nothing has to be
+hidden or moved when somebody else signs in, and deleting an account deletes its file.
 
-| Key | Purpose | File | User-scoped? |
-|---|---|---|---|
-| `onboardingSeen:{uid}` / `forceOnboarding:{uid}` | Onboarding finished / still due | `session/savedLaunch.ts` | ✅ |
-| `guestMode` / `signUpDraft` | Trying the timer / half-filled sign-up, never the password | `session/savedLaunch.ts` | ❌ |
-| `accountData.owner` | Whose data is under the shared keys now | `session/accountData.ts` | ❌ |
-| `accountData.saved:{uid}:{key}` | Study data of someone who is signed out | `session/accountData.ts` | ✅ |
-| `launchStreak:{uid}` / `lastLaunchDate:{uid}` | Daily launch streak | `launchStreak.ts` | ✅ |
-| `appUsageSecondsByDay:{uid}` | Usage heatmap | `dailyUsageHeatmap.ts` | ✅ |
-| `@focus_space_dark_mode` | Theme preference | `ThemeContext.tsx` | ❌ |
-| `defaultPomodoroDuration` | Default timer length | `pomodoroSettings.ts` | ❌ |
-| `notificationsEnabled` / `soundEffectsEnabled` | Toggles | `notificationSettings.ts` | ❌ |
-| `autoStartSessionEnabled` / `autoStartBreakEnabled` | Auto-start | `autoStartSettings.ts` | ❌ |
-| `pomodoroTimerState` / `pomodoroTotalMinutes` | Active timer + total | `usePomodoro.ts` | ❌ |
-| `@focus_space_spaced_repetition_blocks_v1` | FSRS decks (all in one key) | `spacedRepetitionStorage.ts` | ❌ |
-| `calendar.events.v1` | Calendar events | `calendarReminders.ts`, `calender.tsx` | ❌ |
-| `activeSessionId` / `userRole` / `pauseTimeStamp` | Collaboration session state | `pomodoro.tsx` | ❌ |
-| `activeRecallStudyMaterialsCacheV1` / `activeRecallWeaknessesCacheV1` | AI cache | `activeRecall.tsx`, `studyHistory.ts` | ❌ |
-| `recentInviteEmails…:{email}` | Addresses invited lately | `pomodoro.tsx` | ✅ by address |
+- `database.ts` opens the right file and runs the tasks of one person one after the other.
+  `read()` and `change()` always mean the person who is using the app. A change happens completely or
+  not at all. A read that fails throws: "could not be read" must never look like "there is nothing".
+- `schema.ts` has the tables and the steps from one version to the next. **Never edit a step that was
+  released; add one.**
+- `oldData.ts` takes over what versions up to 1.0.4 saved in AsyncStorage, once for each person.
+- `decks.ts`, `events.ts`, `topics.ts`, `activity.ts` and `saved.ts` are what screens use.
+
+| Table | What is in it |
+|---|---|
+| `decks`, `cards` | Flashcards with their FSRS state |
+| `events` | The calendar. Reminders are worked out from it, see `calendarReminders.ts` |
+| `topics` | Last quiz and weak spots of each Active Recall topic |
+| `focus_sessions` | Finished focus time |
+| `days` | Days on which the app was opened, and seconds. The streak is counted from them |
+| `saved` | Small values such as the running timer |
+
+What a guest did moves into the account they sign in to. If the app is closed in the middle, the next
+start finishes it.
+
+**AsyncStorage** holds only what belongs to the phone or is needed before the first screen:
+
+| Key | Purpose | File |
+|---|---|---|
+| `notificationsEnabled`, `soundEffectsEnabled`, `autoStart…Enabled`, `defaultPomodoroDuration` | Settings | `settings.ts` |
+| `@focus_space_dark_mode` | Theme | `ThemeContext.tsx` |
+| `guestMode`, `signUpDraft` | Trying the timer, half-filled sign-up (never the password) | `session/savedLaunch.ts` |
+| `onboardingSeen:{uid}`, `forceOnboarding:{uid}` | Onboarding finished or still due | `session/savedLaunch.ts` |
+| `recentInviteEmails:{email}` | Addresses invited lately | `pomodoro.tsx` |
+| `guestDataGoesTo` | A guest is becoming this account | `data/database.ts` |
 
 ### 7.2 Firestore collections
 | Collection | Key fields | Who may do what |
@@ -230,12 +242,11 @@ The app uses **two stores**: **AsyncStorage** (device-local, fast, offline) and 
 counts as somebody's own when it is confirmed. Files are only profile pictures, see `storage.rules`.
 Run `npm run test:server` after every change to them.
 
-### 7.3 FSRS card schema (`components/spacedRepetitionStorage.ts`)
-A **block** = `{ id, name, cards[] }`. A **card** carries FSRS state:
-`due` (epoch ms), `stability`, `difficulty` (1–10), `elapsed_days`, `scheduled_days`, `reps`,
-`lapses`, `state` (`CardState`: New/Learning/Review/Relearning), `learning_steps`,
-`last_review?`, `last_rating?` (1 Again / 2 Hard / 3 Good / 4 Easy). The storage layer
-defensively normalizes/migrates shapes on read.
+### 7.3 Flashcards (`components/data/decks.ts`)
+A **deck** (the app says "block") has cards. A **card** carries its FSRS state: `due` (milliseconds),
+`stability`, `difficulty` (1–10), `elapsed_days`, `scheduled_days`, `reps`, `lapses`, `state`
+(new, learning, review, learning again), `learning_steps`, `last_review`, `last_rating`
+(1 Again, 2 Hard, 3 Good, 4 Easy).
 
 ---
 
@@ -328,8 +339,8 @@ Setup and commands are in `README.md`. Facts worth knowing:
 - **Deep Work** — long, uninterrupted, distraction-free focus (the planned concept).
 - **Theme tokens** — colors come from `useTheme().colors` (`ThemeContext.tsx`); prefer tokens over
   hardcoded hex.
-- **Storage keys** — currently inline strings; the convention going forward (per `plan.md`) is to
-  centralize them and scope user data with `:{uid}`.
+- **Saving on the phone** — study data goes into `components/data/`, settings into
+  `components/settings.ts`. A test fails when a screen uses AsyncStorage by itself.
 
 ---
 

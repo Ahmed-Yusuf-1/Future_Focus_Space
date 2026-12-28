@@ -6,38 +6,31 @@ Earlier plans are in [docs/archive](docs/archive).
 
 ## Resume here
 
-**Updated:** 2026-12-23
+**Updated:** 2026-12-28
 
-**Now:** Targets 1 and 2 are built, tested on the emulator and reviewed. Nothing
-of Target 2 is live: the owner deploys it with [docs/deploy.md](docs/deploy.md).
-Next is **Target 3, Safe local data**, when the owner sets the goal.
+**Now:** Targets 1 and 2 are merged. Target 3 is built, tested on the emulator
+and reviewed, on `feat/safe-local-data`. The owner wants the targets done one
+after the other without stopping, so **Target 4** follows directly.
 
-**Branches, to merge in this order**
+**For the very end, together with the owner** (decided 2026-12-28)
 
-1. `chore/baseline-and-review-tooling`: Android builds again, review gate, plan.
-2. `chore/expo-sdk-58`: Expo 58, React Native 0.88, Firebase 13.
-3. `feat/launch-and-first-run`: Target 1.
-4. `feat/server-lockdown`: Target 2.
-
-**Waiting on the owner**
-
-- Review and merge the pull requests, then follow `docs/deploy.md` from the top
-  soon after. AI features do not work until the new Gemini key is there. It is a
-  secret now and does not go into `functions/.env`.
-- Decide who the app is for, see the decisions of Target 2.
-- Read `PRIVACY_POLICY.md` and `DELETE_ACCOUNT.md`, and put them on the website.
-- Measure the launch on the phone. Connect it with USB debugging on, then run
-  `node scripts/test-apk.mjs --phone --live --install` and
-  `node scripts/launch-check.mjs --phone`. Under 2 seconds finishes Target 1.
+- The new Gemini key, billing and a budget alert, then the deployment:
+  [docs/deploy.md](docs/deploy.md) from the top. Until then the live server is
+  the old one, and AI features do not work.
+- Another AI service, or an app for adults only. See "Who the app is for" below.
+- `PRIVACY_POLICY.md` and `DELETE_ACCOUNT.md` on the website.
+- Trying everything on the phone: `node scripts/test-apk.mjs --phone --live
+  --install`, and `node scripts/launch-check.mjs --phone` for the launch time.
 - The first section of `docs/private/security-findings.md`, which exists only on
   the owner's computer.
-- Register the local debug signature in Firebase and download a new
-  `google-services.json`. Until then "Continue with Google" fails in builds made
-  on this computer and says so. Email sign-in is not affected.
+- Google sign-in needs a build signed with our own key, so from EAS. The key that
+  signs builds on this computer is the same in every new Expo project. **Do not
+  register it in Firebase.** "Continue with Google" fails in local builds and
+  says so.
 
 **Never checked so far:** a physical phone, iOS, a real Google sign-in, real
-emails, real notifications, answers from the real Gemini, App Check with a real
-proof, and the deployed backend.
+emails, real push notifications, answers from the real Gemini, App Check with a
+real proof, and the deployed backend.
 
 ## How a session runs
 
@@ -49,8 +42,9 @@ proof, and the deployed backend.
 5. Build in small commits, with tests for the logic.
 6. Review with [REVIEW.md](REVIEW.md). Fix. Repeat until nothing important is
    left.
-7. Run it on the emulator, then on the owner's phone.
-8. Push, open a pull request, update this file. The owner merges.
+7. Run it on the emulator.
+8. Push, open a pull request, and update this file. Merge when CI has passed
+   (allowed since 2026-12-28), then go on with the next target.
 
 Changes to the look are welcome inside a target. A new structure or a new
 design direction is proposed to the owner first.
@@ -150,11 +144,11 @@ deletion, and a privacy policy that says what happens.
 
 ### Decisions
 
-- **Open, for the owner: who is the app for?** Google does not allow Gemini in
-  apps that are made for, or likely to be used by, people under 18. A study app
-  is close to that line. Three ways: say 18 and older and ask for the age, offer
-  the AI features only to adults, or use another AI provider with other rules.
-  This has to be clear before the next release in the Play Store.
+- **Who the app is for** (owner, 2026-12-28): anyone who wants to learn, students
+  included. Google does not allow Gemini in apps that people under 18 are likely
+  to use. So before the next release in the Play Store the AI has to come from a
+  service that allows it, or the app has to be for adults only. Everything about
+  Gemini is in `functions/src/ai/model.ts`, so that it can be exchanged.
 - **Paid Gemini.** The key belongs in the project with billing. Otherwise Google
   may use what people say and write to improve its products.
 - An invitation gives the same answer for every address. A mistyped one is
@@ -172,6 +166,38 @@ deletion, and a privacy policy that says what happens.
 | Forty deletions, some at the same moment | all complete, the slowest 2.5 s |
 | The code of version 1.0.4 with the new server | quiz, plan, both kinds of invitation and a shared session work |
 | Ten launches after all changes | signed out 622 ms, signed in 516 ms (medians), all 20 good |
+
+## Target 3: Safe local data
+
+**Goal.** Nothing that somebody made or did disappears, whatever happens to the
+app or the phone in that moment.
+
+### Done when
+
+- A read that fails is never taken for "there is nothing", and a change happens
+  completely or not at all.
+- People who share a phone never see or change each other's data.
+- An update from version 1.0.4 keeps everything, also when it is interrupted.
+- When something cannot be saved, the app says so and keeps what was typed.
+- `npm run review:full` passes and the reading pass has nothing important left.
+
+### Decisions
+
+- **SQLite, one file for each person.** One long text for each feature had to be
+  written again for every small change, and Android cannot read one that is
+  larger than 2 MB.
+- **Settings stay in AsyncStorage.** They are small and belong to the phone.
+- **Not now: decks in the cloud.** It would protect from losing the phone, but
+  needs rules for changes made on two phones. It is in the audit.
+
+### Result, 2026-12-28
+
+| | Now |
+| --- | --- |
+| Tests | 161, of which 33 are about the database, run with real SQLite |
+| Update over the old version on the emulator | decks, the review of a card, calendar and reminder were there |
+| Phone without any free space | "The block was not saved", the name stays, the second try works |
+| Ten launches | median 556 ms, 10 of 10 good |
 
 ## Session record
 
@@ -254,3 +280,22 @@ Done by the assistant at the owner's request.
   large text. A wrong password left an uploaded picture behind. A recording
   stayed on the phone when someone left in the middle.
 - **Research:** `docs/research/server-and-data.md`.
+
+### 2026-12-28: Target 3, safe local data
+
+- **Storage.** `components/data/` with a database for each person. Seven older
+  modules with their own ideas about storage are gone.
+- **From older versions.** Taken over once. What is damaged or too large stays
+  where it is.
+- **Guests.** What they did moves into the account in one step.
+- **Settings.** One module. A setting that cannot be saved goes back.
+- **Reminders** are compared with the calendar after every change. Turning the
+  sound off makes them silent now, before it deleted them. Turning notifications
+  off and on brings them back.
+- **Streak.** Counted from the days themselves, so a change of the clocks cannot
+  end it.
+- **Tried on the emulator:** the update, a full phone, a guest whose timer went
+  on after signing in, two accounts in turn, deleting an account and making a new
+  one with the same address, sound and notifications off and on.
+- **Not tried:** a real loss of power, iOS, and a very large collection on a
+  phone. The tests cover 5,000 cards and an interruption at every step.
