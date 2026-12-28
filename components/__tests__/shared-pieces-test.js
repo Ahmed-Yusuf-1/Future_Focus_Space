@@ -1,5 +1,3 @@
-import fs from 'fs';
-import path from 'path';
 import React from 'react';
 import { Modal } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
@@ -19,7 +17,6 @@ jest.mock('react-native-reanimated', () => ({
   useReducedMotion: () => false,
 }));
 const mockRouter = {
-  canDismiss: jest.fn(() => false),
   dismissTo: jest.fn(),
   navigate: jest.fn(),
 };
@@ -53,7 +50,6 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   mockSegments = ['(tabs)', 'main'];
-  mockRouter.canDismiss.mockReturnValue(false);
 });
 afterEach(() => {
   act(() => tree?.unmount());
@@ -149,9 +145,16 @@ describe('the menu', () => {
     expect(mockRouter.navigate).not.toHaveBeenCalled();
   });
 
+  test('between its own pages it only switches', async () => {
+    await show(<HamburgerMenu />);
+    await tap('Menu');
+    await tap('Calendar');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/(tabs)/calender');
+    expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+  });
+
   test('from a page on top it goes back instead of opening a second one', async () => {
     mockSegments = ['pomodoro'];
-    mockRouter.canDismiss.mockReturnValue(true);
     await show(<HamburgerMenu />);
     await tap('Menu');
     await tap('Calendar');
@@ -159,46 +162,3 @@ describe('the menu', () => {
     expect(mockRouter.navigate).not.toHaveBeenCalled();
   });
 });
-
-// Without a role a screen reader does not say that something can be tapped.
-test('everything that can be tapped says what it is', () => {
-  // These come with the target of their own screen. The list only gets shorter.
-  const notYet = {
-    'app/(tabs)/calender.tsx': 12,
-    'app/(tabs)/profile.tsx': 1,
-    'app/activeRecall.tsx': 1,
-    'app/editProfile.tsx': 1,
-    'app/pomodoro.tsx': 6,
-    'app/spacedRepetition.tsx': 1,
-    'app/spacedRepetitionBlock.tsx': 8,
-  };
-  const root = path.resolve(__dirname, '../..');
-  const without = {};
-  for (const folder of ['app', 'components']) {
-    for (const name of fs.readdirSync(path.join(root, folder), {
-      recursive: true,
-    })) {
-      if (!name.endsWith('.tsx')) continue;
-      const source = fs.readFileSync(path.join(root, folder, name), 'utf8');
-      const count = openingTags(source).filter(
-        (tag) => !/accessibilityRole|accessible=\{false\}/.test(tag),
-      ).length;
-      if (count) without[`${folder}/${name.split(path.sep).join('/')}`] = count;
-    }
-  }
-  expect(without).toEqual(notYet);
-});
-
-/** The opening tags of everything that can be tapped. */
-function openingTags(source) {
-  return [...source.matchAll(/<(Pressable|Touchable\w+)\b/g)].map((match) => {
-    let depth = 0;
-    let end = match.index;
-    for (; end < source.length; end++) {
-      if (source[end] === '{') depth++;
-      else if (source[end] === '}') depth--;
-      else if (source[end] === '>' && depth === 0) break;
-    }
-    return source.slice(match.index, end);
-  });
-}

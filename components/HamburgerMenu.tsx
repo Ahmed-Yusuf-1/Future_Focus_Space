@@ -74,10 +74,11 @@ export default function HamburgerMenu() {
     close();
     if (segments.at(-1) === screen) return;
     const href = `/(tabs)/${screen}` as Href;
-    // Goes back to the pages that are already there. Opening them again would
-    // leave a second Home, still running, under the first.
-    if (router.canDismiss()) router.dismissTo(href);
-    else router.navigate(href);
+    // Goes back to the pages that are already there, or takes the place of a
+    // page that a notification opened. Opening them again would leave a second
+    // Home, still running, under the first.
+    if (segments[0] === '(tabs)') router.navigate(href);
+    else router.dismissTo(href);
   };
 
   return (

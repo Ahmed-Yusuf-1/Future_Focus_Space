@@ -130,7 +130,8 @@ Future_Focus_Space/
 │  ├─ data/        what people save on the phone: one database for each person
 │  ├─ launch/      splash, held links, back button, error screen
 │  ├─ auth/        signing in, creating accounts, confirming email, messages
-│  ├─ ui/          Button, TextField, Notice, FormPage
+│  ├─ ui/          what pages are made of: Page, Section, Row, Button, TextField, Notice, FormPage
+│  ├─ home/        the changing word in the title of Home
 │  ├─ brand/       Logo and its moving rings
 │  ├─ (components) OrganicCard, HamburgerMenu, ReviewHorizonHistogram, ...
 │  ├─ (hooks)      usePomodoro, usePushNotifications, useDueCards, useNavigationGuard,
@@ -157,6 +158,11 @@ Future_Focus_Space/
 Routing is **file-based** via expo-router. The bottom **tab bar is hidden**
 (`app/(tabs)/_layout.tsx` sets `tabBarStyle: { display: 'none' }`); the user navigates through a
 global **`HamburgerMenu`** rendered in the root layout, and via the technique cards on the home screen.
+The menu goes back to a page that is already open (`dismissTo`) instead of opening it again.
+
+A page behind the menu is a `Page` with `Section`s from `components/ui/Page.tsx`, filled with the rows of
+`components/ui/Row.tsx`. Pages before Home use `FormPage`. The timer, Active Recall, Spaced Repetition, the
+calendar and the profile still have frames of their own.
 
 | Route | Screen | Notes |
 |---|---|---|
@@ -294,9 +300,8 @@ A **deck** (the app says "block") has cards. A **card** carries its FSRS state: 
 **Pending (tracked in `docs/audit-2026-12.md`):**
 - Removed obsolete newArchEnabled/edgeToEdgeEnabled app-config flags during the SDK upgrade.
   Verify native config, insets, and system-bar contrast on devices.
-- Root `SafeAreaView` uses `edges={['bottom']}` only.
-- Several modals already implement `onRequestClose`; audit coverage and router back behavior.
-  Native open modals suppress `BackHandler` events.
+- Root `SafeAreaView` uses `edges={['bottom']}` only. `Page` and `FormPage` add the room at the top.
+- Native open modals suppress `BackHandler` events, so each needs `onRequestClose`.
 - Background timer accuracy differs by OS (iOS suspends JS timers; the app compensates with
   AppState math + scheduled notifications).
 
