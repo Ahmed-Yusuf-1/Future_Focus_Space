@@ -145,7 +145,7 @@ service cloud.firestore {
         return changed.hasOnly([
             'status', 'receiverName', 'startTime', 'chosenLength',
             'syncedTimeLeft', 'syncTimestamp', 'isPaused', 'pausedBy',
-            'pausedAt', 'resumedBy'
+            'pausedAt', 'resumedBy', 'phase', 'points'
           ])
           && (!changed.hasAny(['startTime', 'chosenLength']) || isSender())
           && (!('receiverName' in changed) || isReceiver())
@@ -155,6 +155,8 @@ service cloud.firestore {
           && numberOrNull(changed, 'syncedTimeLeft')
           && numberOrNull(changed, 'syncTimestamp')
           && numberOrNull(changed, 'pausedAt')
+          && (!('phase' in changed) || request.resource.data.phase in ['focus', 'break'])
+          && (!('points' in changed) || request.resource.data.points in [0, 1, 2, 3])
           && (!('isPaused' in changed) || request.resource.data.isPaused is bool)
           && isMeOrNull(changed, 'pausedBy')
           && isMeOrNull(changed, 'resumedBy');
