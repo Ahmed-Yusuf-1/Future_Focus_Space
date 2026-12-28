@@ -65,7 +65,10 @@ firebase firestore:delete _rate_limits --recursive
    voice recordings (processed, not stored), other content that people write,
    and device ids for notifications. Enter the deletion page. Declare that the
    app uses AI.
-4. Decide on ages first, see the decisions in `plan.md`.
+4. In the Play Console, declare **exact alarms** (`USE_EXACT_ALARM`): the app is a
+   timer and a calendar that reminds of events. If Google refuses, take
+   `./plugins/withExactAlarms` out of `app.json`, see `docs/research/timer.md`.
+5. Decide on ages first, see the decisions in `plan.md`.
 
 ## Turn App Check on
 

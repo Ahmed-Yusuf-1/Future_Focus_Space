@@ -79,7 +79,12 @@ describe('decks', () => {
     const due = await data.readDueCards(deck.id);
     expect(due.name).toBe('Biology');
     expect(due.cards).toMatchObject([
-      { question: 'What is ATP?', answer: 'Energy', state: 0, last_review: null },
+      {
+        question: 'What is ATP?',
+        answer: 'Energy',
+        state: 0,
+        last_review: null,
+      },
     ]);
   });
 
@@ -163,7 +168,9 @@ describe('several people on one phone', () => {
   test('never see what belongs to the other', async () => {
     await openApp('ann');
     await data.addDeck('Biology');
-    await data.addFocusSession(25);
+    await data.saveTimer(null, [
+      { id: 'one-25', endedAt: Date.now(), minutes: 25 },
+    ]);
     await data.switchTo(null);
     await data.switchTo('bob');
     expect(await data.readDecks()).toEqual([]);
@@ -203,10 +210,14 @@ describe('several people on one phone', () => {
 describe('from trying the timer to an account', () => {
   const asGuest = async () => {
     await openApp('ann');
-    await data.addFocusSession(100);
+    await data.saveTimer(null, [
+      { id: 'one-100', endedAt: Date.now(), minutes: 100 },
+    ]);
     await data.save({ timer: 'old' });
     await openApp('guest');
-    await data.addFocusSession(25);
+    await data.saveTimer(null, [
+      { id: 'one-25', endedAt: Date.now(), minutes: 25 },
+    ]);
     await data.save({ timer: 'running' });
   };
   const expectBoth = async () => {
@@ -274,11 +285,20 @@ describe('what older versions saved', () => {
   const expectAll = async () => {
     expect(await data.readDecks()).toEqual([
       { id: '1750000000000-x', name: 'Biology', cardCount: 1 },
-      { id: '1750000000001-y', name: "O'Neill; DROP TABLE decks", cardCount: 0 },
+      {
+        id: '1750000000001-y',
+        name: "O'Neill; DROP TABLE decks",
+        cardCount: 0,
+      },
     ]);
-    expect((await data.readDueCards('1750000000000-x')).cards).toEqual([oldCard]);
+    expect((await data.readDueCards('1750000000000-x')).cards).toEqual([
+      oldCard,
+    ]);
     expect(await data.readEvents('2026-12-28')).toEqual([biology]);
-    expect(await data.readQuiz('Cells')).toEqual({ summary: 's', quiz: ['q?'] });
+    expect(await data.readQuiz('Cells')).toEqual({
+      summary: 's',
+      quiz: ['q?'],
+    });
     expect(await data.readWeaknessesHere('cells')).toEqual(['light']);
     expect(await data.readWeaknessesHere('atoms')).toEqual(['ion']);
     expect(await data.readFocusMinutes()).toBe(175);
@@ -333,7 +353,8 @@ describe('what older versions saved', () => {
     await fill();
     const getItem = AsyncStorage.getItem.getMockImplementation();
     AsyncStorage.getItem.mockImplementation(async (key) => {
-      if (key === DECKS) throw new Error('Row too big to fit into CursorWindow');
+      if (key === DECKS)
+        throw new Error('Row too big to fit into CursorWindow');
       return getItem(key);
     });
     await openApp('ann');
@@ -358,7 +379,10 @@ describe('what older versions saved', () => {
     await fill();
     await AsyncStorage.multiSet([
       ['accountData.owner', 'ann'],
-      [`accountData.saved:bob:${DECKS}`, '[{"id":"b","name":"Law","cards":[]}]'],
+      [
+        `accountData.saved:bob:${DECKS}`,
+        '[{"id":"b","name":"Law","cards":[]}]',
+      ],
       ['accountData.saved:bob:pomodoroTotalMinutes', '10'],
     ]);
     await openApp('bob');
@@ -416,7 +440,10 @@ describe('topics', () => {
     await data.saveQuiz(' Cells', { summary: 's', quiz: ['q?'] });
     await data.saveWeaknessesHere('cells', ['light']);
     await data.saveQuiz('CELLS ', { summary: 't', quiz: ['r?'] });
-    expect(await data.readQuiz('cells')).toEqual({ summary: 't', quiz: ['r?'] });
+    expect(await data.readQuiz('cells')).toEqual({
+      summary: 't',
+      quiz: ['r?'],
+    });
     expect(await data.readWeaknessesHere('Cells')).toEqual(['light']);
     expect(await data.readQuiz('constructor')).toBeNull();
     expect(await data.readWeaknessesHere('constructor')).toEqual([]);
@@ -435,7 +462,9 @@ describe('topics', () => {
 describe('days', () => {
   const at = (...date) => new Date(...date).getTime();
   const noteOn = async (...date) => {
-    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    jest.useFakeTimers({
+      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+    });
     jest.setSystemTime(at(...date));
     await data.noteToday('ann');
   };
@@ -458,7 +487,11 @@ describe('days', () => {
   });
 
   test('share the time of an evening that goes past midnight', async () => {
-    await data.addTimeInApp('ann', at(2026, 11, 31, 23, 50), at(2027, 0, 1, 0, 5));
+    await data.addTimeInApp(
+      'ann',
+      at(2026, 11, 31, 23, 50),
+      at(2027, 0, 1, 0, 5),
+    );
     await data.addTimeInApp('ann', at(2027, 0, 1, 8), at(2027, 0, 1, 8, 1));
     expect(await data.readTimeInApp()).toEqual({
       '2026-12-31': 600,
@@ -476,7 +509,7 @@ test('no screen or feature uses the old storage for study data', () => {
     'components/data/database.ts',
     'components/data/oldData.ts',
     // The addresses that were invited, kept for each account.
-    'app/pomodoro.tsx',
+    'components/together/recentInvites.ts',
   ];
   const using = ['app', 'components']
     .flatMap((folder) =>

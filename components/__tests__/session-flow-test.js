@@ -6,7 +6,7 @@ import { setDoc } from 'firebase/firestore';
 import { auth } from '@/firebase/firebaseConfig';
 import { phone } from 'expo-sqlite';
 import { currentPerson, switchTo } from '../data/database';
-import { addFocusSession, readFocusMinutes } from '../data/activity';
+import { saveTimer, readFocusMinutes } from '../data/activity';
 import {
   expectNewEmail,
   followFirebase,
@@ -129,7 +129,7 @@ describe('signing in and out', () => {
 
   test('a deleted account is not written to again', async () => {
     await firebaseSays(person('sam'));
-    await addFocusSession(25);
+    await saveTimer(null, [{ id: 'one-25', endedAt: Date.now(), minutes: 25 }]);
     expect([...phone.files.keys()]).toContain('person-sam.db');
     await forgetDeletedAccount();
     expect(setDoc).not.toHaveBeenCalled();
@@ -179,7 +179,7 @@ describe('signing in and out', () => {
   test('a guest who signs in is no longer a guest', async () => {
     await startGuest();
     expect(getSession().stage).toBe('guest');
-    await addFocusSession(25);
+    await saveTimer(null, [{ id: 'one-25', endedAt: Date.now(), minutes: 25 }]);
     await firebaseSays(person('kay'));
     expect(await readFocusMinutes()).toBe(25);
     await signOutHere();

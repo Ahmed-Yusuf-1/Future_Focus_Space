@@ -162,7 +162,7 @@ export function Choices<Value extends string | number>({
   onChange,
 }: {
   label: string;
-  options: { value: Value; title: string }[];
+  options: { value: Value; title: string; about?: string }[];
   value: Value;
   onChange: (value: Value) => void;
 }) {
@@ -180,7 +180,9 @@ export function Choices<Value extends string | number>({
             key={option.value}
             onPress={() => onChange(option.value)}
             accessibilityRole="radio"
-            accessibilityLabel={option.title}
+            accessibilityLabel={[option.title, option.about]
+              .filter(Boolean)
+              .join('. ')}
             accessibilityState={{ checked: isPicked }}
             style={({ pressed }) => [
               styles.choice,
@@ -194,6 +196,13 @@ export function Choices<Value extends string | number>({
             <Text style={[styles.choiceText, { color: colors.text }]}>
               {option.title}
             </Text>
+            {option.about && (
+              <Text
+                style={[styles.choiceAbout, { color: colors.textSecondary }]}
+              >
+                {option.about}
+              </Text>
+            )}
           </Pressable>
         );
       })}
@@ -235,7 +244,7 @@ function Label({
             </Text>
           )}
         </View>
-        {children}
+        {children && <View style={styles.below}>{children}</View>}
       </View>
     </>
   );
@@ -267,13 +276,13 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     marginTop: 1,
   },
+  below: { marginTop: 10 },
   more: {
     fontFamily: 'Lato_400Regular',
     fontSize: 15,
     lineHeight: 22,
-    marginTop: 8,
   },
-  choices: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  choices: { flexDirection: 'row', gap: 10, alignSelf: 'stretch' },
   choice: {
     flex: 1,
     minHeight: 48,
@@ -282,6 +291,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  choiceAbout: {
+    fontFamily: 'Lato_400Regular',
+    fontSize: 14,
+    lineHeight: 19,
+    textAlign: 'center',
   },
   choiceText: { fontFamily: 'Lato_400Regular', fontSize: 15, lineHeight: 21 },
 });

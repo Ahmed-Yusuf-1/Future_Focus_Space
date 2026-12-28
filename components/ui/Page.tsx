@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSession } from '../session/session';
 import { useTheme } from '../ThemeContext';
 
 /** The menu button floats over the top right corner of every page. */
@@ -25,6 +26,8 @@ export function Page({ tag, title, accent, about, hero, children }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [isScrolled, setIsScrolled] = useState(false);
+  // The way to an account is there instead, and needs more room than the menu.
+  const isGuest = useSession().stage === 'guest';
 
   return (
     <LinearGradient
@@ -45,11 +48,13 @@ export function Page({ tag, title, accent, about, hero, children }: Props) {
       >
         <View style={styles.column}>
           <View style={styles.top}>
-            <View style={[styles.tag, { borderColor: colors.tagBorder }]}>
-              <Text style={[styles.tagText, { color: colors.text }]}>
-                {tag}
-              </Text>
-            </View>
+            {!isGuest && (
+              <View style={[styles.tag, { borderColor: colors.tagBorder }]}>
+                <Text style={[styles.tagText, { color: colors.text }]}>
+                  {tag}
+                </Text>
+              </View>
+            )}
           </View>
           {hero ?? (
             <Text

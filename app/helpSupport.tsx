@@ -15,11 +15,11 @@ const QUESTIONS = [
   },
   {
     title: 'Why did my timer stop?',
-    more: 'If the app was backgrounded, paused in a shared session, or your session ended, the timer may appear to stop. The app now reconciles elapsed time when you return so it stays accurate.',
+    more: 'It goes on when you leave the app, lock your phone or close the app. It only waits when you or a friend paused it, after a long break, and when you turned off that sessions or breaks start by themselves in Settings.',
   },
   {
     title: 'Can I use Pomodoro without internet?',
-    more: 'Yes. Solo Pomodoro timers run locally. Collaborative sync needs internet and shows a warning when unavailable.',
+    more: 'Yes. Only studying with a friend needs a connection. If it is lost, both timers go on by themselves and agree again as soon as it is back.',
   },
   {
     title: 'Does Active Recall work offline?',

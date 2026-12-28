@@ -11,18 +11,23 @@ import { whereToOpen } from './session/openedLink';
 import { getSession, type Session } from './session/session';
 import { getSettings, onSettingChange } from './settings';
 import { getTechniqueRoute } from './studyTechniqueRoutes';
+import { isTimerOnScreen, isTimerSignal } from './timer/signals';
 
 const INVITE_NOTIFICATION_CHANNEL_ID = 'focus-alerts-invites';
 const LEGACY_EAS_PROJECT_IDS = ['61e1ae1b-2078-4c34-ad5f-6ff41a019a7b'];
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => {
-    const { notifications, sound } = await getSettings();
+  handleNotification: async ({ request }) => {
+    const settings = await getSettings();
+    // The timer page shows and plays the end of a session itself.
+    const isWanted =
+      settings.notifications &&
+      !(isTimerSignal(request.content.data) && isTimerOnScreen());
     return {
-      shouldPlaySound: notifications && sound,
+      shouldPlaySound: isWanted && settings.sound,
       shouldSetBadge: false,
-      shouldShowBanner: notifications,
-      shouldShowList: notifications,
+      shouldShowBanner: isWanted,
+      shouldShowList: isWanted,
     };
   },
 });
@@ -36,6 +41,8 @@ function textIn(data: unknown, name: string): string | undefined {
 export function routeForNotification(data: unknown): string | null {
   const invite = textIn(data, 'inviteId');
   if (invite) return `/pomodoro?invite=${encodeURIComponent(invite)}`;
+
+  if (isTimerSignal(data)) return '/pomodoro';
 
   const technique = textIn(data, 'technique');
   const techniqueRoute = technique ? getTechniqueRoute(technique) : null;

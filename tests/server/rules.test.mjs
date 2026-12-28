@@ -282,6 +282,16 @@ describe('invitations', () => {
         },
       ],
       [ADA, { syncedTimeLeft: 1_500_000, syncTimestamp: now }],
+      // Versions after 1.0.4 also say which phase they mean.
+      [
+        ADA,
+        {
+          syncedTimeLeft: 300_000,
+          syncTimestamp: now,
+          phase: 'break',
+          points: 1,
+        },
+      ],
       [
         BEN,
         { isPaused: true, pausedBy: BEN.email, pausedAt: now, resumedBy: null },
@@ -355,6 +365,8 @@ describe('invitations', () => {
       { status: 'whatever' },
       { pausedBy: ADA.email },
       { syncedTimeLeft: 'soon' },
+      { phase: 'holiday' },
+      { points: 4 },
       { startTime: Date.now() },
     ])
       await assertFails(updateDoc(of(BEN), change));
