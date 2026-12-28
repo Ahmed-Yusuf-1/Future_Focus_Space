@@ -87,8 +87,10 @@ describe('decks', () => {
     const [deck] = await data.addDeck('Biology');
     await data.addCard(deck.id, 'q', 'a');
     const [card] = (await data.readDueCards(deck.id)).cards;
+    expect(await data.countDueCards()).toBe(1);
     await data.reviewCard(card.id, 4);
     expect((await data.readDueCards(deck.id)).cards).toEqual([]);
+    expect(await data.countDueCards()).toBe(0);
 
     const inTwoMonths = Date.now() + 60 * 24 * 60 * 60 * 1000;
     jest.spyOn(Date, 'now').mockReturnValue(inTwoMonths);
