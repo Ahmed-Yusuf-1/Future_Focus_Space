@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { dateKeyOf } from './data/dates';
 import { useTheme } from './ThemeContext';
 
 type HistogramEvent = {
@@ -18,15 +18,7 @@ type ReviewHorizonHistogramProps = {
     events: HistogramEvent[];
 };
 
-const STORAGE_KEY = '@focus_space_review_horizon_histogram_v1';
 const HORIZON_DAYS = 14;
-
-const formatDateKey = (date: Date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-};
 
 const buildHorizonDates = () => {
     const today = new Date();
@@ -35,7 +27,7 @@ const buildHorizonDates = () => {
     for (let offset = 0; offset < HORIZON_DAYS; offset += 1) {
         const next = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
         points.push({
-            dateKey: formatDateKey(next),
+            dateKey: dateKeyOf(next),
             label: `${next.getMonth() + 1}/${next.getDate()}`,
         });
     }
@@ -43,98 +35,19 @@ const buildHorizonDates = () => {
     return points;
 };
 
-/**
- * ReviewHorizonHistogram
- *
- * Displays a persistent 14-day workload preview.
- * Persistence is used as a safety net: if events are not yet loaded, we still
- * render the last known workload so users do not see an empty reset every time.
- */
+/** The planned minutes of the next 14 days. */
 export default function ReviewHorizonHistogram({ events }: ReviewHorizonHistogramProps) {
     const { colors, isDark } = useTheme();
-    const [storedPoints, setStoredPoints] = useState<HistogramPoint[]>([]);
-    const [hydrated, setHydrated] = useState(false);
 
-    // Step 1 of persistence: read the last snapshot once on mount.
-    useEffect(() => {
-        let isMounted = true;
-
-        const loadStoredPoints = async () => {
-            try {
-                const raw = await AsyncStorage.getItem(STORAGE_KEY);
-                if (!raw || !isMounted) {
-                    return;
-                }
-
-                const parsed = JSON.parse(raw);
-                if (!Array.isArray(parsed)) {
-                    return;
-                }
-
-                const safePoints: HistogramPoint[] = parsed
-                    .filter((item) => item && typeof item.dateKey === 'string' && typeof item.label === 'string')
-                    .map((item) => ({
-                        dateKey: item.dateKey,
-                        label: item.label,
-                        totalMinutes: Number(item.totalMinutes) > 0 ? Number(item.totalMinutes) : 0,
-                    }));
-
-                setStoredPoints(safePoints);
-            } catch {
-                // Ignore malformed storage. We can recover with fresh calculations.
-            } finally {
-                if (isMounted) {
-                    setHydrated(true);
-                }
-            }
-        };
-
-        loadStoredPoints();
-
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-
-    const histogramPoints = useMemo(() => {
-        const horizonDates = buildHorizonDates();
-
-        // Fast lookup tables keep the transformation readable and inexpensive.
-        const storedMap = new Map(storedPoints.map((point) => [point.dateKey, point.totalMinutes]));
-        const incomingMap = new Map<string, number>();
-
-        for (const event of events) {
-            if (!event?.dateKey || !Number.isFinite(event.durationMinutes)) {
-                continue;
-            }
-            const current = incomingMap.get(event.dateKey) ?? 0;
-            incomingMap.set(event.dateKey, current + Math.max(0, event.durationMinutes));
-        }
-
-        const hasIncomingEvents = events.length > 0;
-
-        // Simple rule:
-        // - If we have event data, trust fresh totals.
-        // - If we do not, fall back to persisted totals to keep the chart stable.
-        return horizonDates.map(({ dateKey, label }) => ({
-            dateKey,
-            label,
-            totalMinutes: hasIncomingEvents
-                ? incomingMap.get(dateKey) ?? 0
-                : storedMap.get(dateKey) ?? 0,
+    const histogramPoints = useMemo<HistogramPoint[]>(() => {
+        const minutes = new Map<string, number>();
+        for (const { dateKey, durationMinutes } of events)
+            minutes.set(dateKey, (minutes.get(dateKey) ?? 0) + Math.max(0, durationMinutes || 0));
+        return buildHorizonDates().map((point) => ({
+            ...point,
+            totalMinutes: minutes.get(point.dateKey) ?? 0,
         }));
-    }, [events, storedPoints]);
-
-    // Step 2 of persistence: save current horizon after hydration.
-    useEffect(() => {
-        if (!hydrated) {
-            return;
-        }
-
-        AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(histogramPoints)).catch(() => {
-            // Ignore write failures; chart remains functional in-memory.
-        });
-    }, [histogramPoints, hydrated]);
+    }, [events]);
 
     const maxMinutes = useMemo(() => {
         const maxValue = Math.max(...histogramPoints.map((point) => point.totalMinutes), 0);

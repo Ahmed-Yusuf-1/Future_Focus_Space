@@ -16,7 +16,7 @@ These are never sent to us:
 
 - your flashcards, calendar and reminders
 - your timer settings, study time and streak
-- your last quiz and the addresses you invited recently
+- your quizzes and the addresses you invited recently
 
 If you back up your phone with Google or Apple, that backup may contain them.
 Uninstalling the app removes them from the phone.

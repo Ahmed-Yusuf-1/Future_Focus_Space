@@ -17,12 +17,9 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../components/ThemeContext';
 import { useNavigationGuard } from '../components/useNavigationGuard';
-import {
-  readSpacedRepetitionBlocks,
-  appendSpacedRepetitionBlock,
-  deleteSpacedRepetitionBlock,
-  SpacedRepetitionBlock,
-} from '../components/spacedRepetitionStorage';
+import { CouldNotRead } from '../components/data/CouldNotRead';
+import { addDeck, deleteDeck, readDecks, type Deck } from '../components/data/decks';
+import { tellNotSaved } from '../components/data/problem';
 import { Ionicons } from '@expo/vector-icons';
 
 
@@ -32,15 +29,19 @@ export default function SpacedRepetitionPage() {
   const runGuardedNavigation = useNavigationGuard();
   const { colors } = useTheme();
 
-  const [blocks, setBlocks] = useState<SpacedRepetitionBlock[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [blocks, setBlocks] = useState<Deck[]>([]);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [isCreateBlockOpen, setIsCreateBlockOpen] = useState(false);
   const [newBlockName, setNewBlockName] = useState('');
 
   const loadBlocks = useCallback(async () => {
-    const storedBlocks = await readSpacedRepetitionBlocks();
-    setBlocks(storedBlocks);
-    setIsLoading(false);
+    try {
+      setBlocks(await readDecks());
+      setStatus('ready');
+    } catch (error) {
+      console.warn('Could not read the blocks', error);
+      setStatus('failed');
+    }
   }, []);
 
   useFocusEffect(
@@ -57,9 +58,13 @@ export default function SpacedRepetitionPage() {
   const handleCreateBlock = async () => {
     if (!newBlockName.trim()) return;
 
-    const updatedBlocks = await appendSpacedRepetitionBlock(newBlockName);
-    setBlocks(updatedBlocks);
-    setIsCreateBlockOpen(false);
+    try {
+      setBlocks(await addDeck(newBlockName));
+      setIsCreateBlockOpen(false);
+    } catch (error) {
+      // The dialog stays open, so that the name is not lost.
+      tellNotSaved('The block', error);
+    }
   };
 
   const handleDeleteBlock = async (blockId: string) => {
@@ -72,8 +77,11 @@ export default function SpacedRepetitionPage() {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
-            const updatedBlocks = await deleteSpacedRepetitionBlock(blockId);
-            setBlocks(updatedBlocks);
+            try {
+              setBlocks(await deleteDeck(blockId));
+            } catch (error) {
+              tellNotSaved('The change', error);
+            }
           },
         },
       ],
@@ -108,7 +116,9 @@ export default function SpacedRepetitionPage() {
         <View style={styles.sectionContainer}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Blocks</Text>
 
-          {isLoading ? (
+          {status === 'failed' ? (
+            <CouldNotRead what="Your blocks" onRetry={() => void loadBlocks()} />
+          ) : status === 'loading' ? (
             <View style={styles.loaderState}>
               <ActivityIndicator size="large" color={colors.text} />
             </View>
@@ -134,7 +144,7 @@ export default function SpacedRepetitionPage() {
                         {block.name}
                       </Text>
                       <Text style={[styles.blockMeta, { color: colors.textSecondary }]}>
-                        {block.cards.length} {block.cards.length === 1 ? 'card' : 'cards'}
+                        {block.cardCount} {block.cardCount === 1 ? 'card' : 'cards'}
                       </Text>
                     </Pressable>
 

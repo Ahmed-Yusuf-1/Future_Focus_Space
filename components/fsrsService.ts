@@ -11,7 +11,7 @@ import {
   FSRS, 
   State
 } from 'ts-fsrs';
-import { SpacedRepetitionCard, CardState } from './spacedRepetitionStorage';
+import type { Card as SavedCard } from './data/decks';
 
 /**
  * Initialize FSRS with default v6 parameters.
@@ -28,7 +28,7 @@ const f: FSRS = fsrs(params);
  * Maps our Storage Card format to the ts-fsrs Card format
  * Using high-resolution Unix timestamps (ms) for precision.
  */
-const mapToFSRSCard = (card: SpacedRepetitionCard): Card => {
+const mapToFSRSCard = (card: SavedCard): Card => {
   return {
     due: new Date(card.due),
     stability: card.stability,
@@ -37,7 +37,7 @@ const mapToFSRSCard = (card: SpacedRepetitionCard): Card => {
     scheduled_days: card.scheduled_days,
     reps: card.reps,
     lapses: card.lapses,
-    state: card.state as number as State,
+    state: card.state as State,
     last_review: card.last_review ? new Date(card.last_review) : undefined,
     learning_steps: card.learning_steps,
   };
@@ -48,9 +48,9 @@ const mapToFSRSCard = (card: SpacedRepetitionCard): Card => {
  * Returns timestamps as high-resolution Unix epoch milliseconds.
  */
 const mapFromFSRSCard = (
-  originalCard: SpacedRepetitionCard, 
+  originalCard: SavedCard, 
   updatedFSRSCard: Card
-): SpacedRepetitionCard => {
+): SavedCard => {
   return {
     ...originalCard,
     due: updatedFSRSCard.due.getTime(), // Unix Milliseconds
@@ -60,8 +60,8 @@ const mapFromFSRSCard = (
     scheduled_days: updatedFSRSCard.scheduled_days,
     reps: updatedFSRSCard.reps,
     lapses: updatedFSRSCard.lapses,
-    state: updatedFSRSCard.state as number as CardState,
-    last_review: updatedFSRSCard.last_review?.getTime(), // Unix Milliseconds
+    state: updatedFSRSCard.state,
+    last_review: updatedFSRSCard.last_review?.getTime() ?? null,
     learning_steps: updatedFSRSCard.learning_steps,
   };
 };
@@ -70,9 +70,9 @@ const mapFromFSRSCard = (
  * Calculates the next review state for a card based on the user's rating.
  */
 export const calculateNextReviewState = (
-  card: SpacedRepetitionCard, 
+  card: SavedCard, 
   grade: Rating
-): SpacedRepetitionCard => {
+): SavedCard => {
 
   if (grade === Rating.Manual){
     throw new Error("Manual is not supported for this review calculation")
@@ -89,7 +89,7 @@ export const calculateNextReviewState = (
 /**
  * Predicts the next review intervals for all 4 ratings with Fuzzing enabled.
  */
-export const getNextReviewIntervals = (card: SpacedRepetitionCard) => {
+export const getNextReviewIntervals = (card: SavedCard) => {
   const fsrsCard = mapToFSRSCard(card);
   const now = new Date();
   const schedulingCards = f.repeat(fsrsCard, now);

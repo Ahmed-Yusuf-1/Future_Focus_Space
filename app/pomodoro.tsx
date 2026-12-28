@@ -7,7 +7,8 @@ import { Ionicons, AntDesign } from '@expo/vector-icons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { db } from '@/firebase/firebaseConfig';
-import { onAccountDataSwitched } from '@/components/session/accountData';
+import { onPersonChanged } from '@/components/data/database';
+import { forget, readSaved, save } from '@/components/data/saved';
 import { useSessionUser } from '@/components/session/session';
 import { withAccount } from '@/components/session/withAccount';
 import { askToNotify } from '@/components/usePushNotifications';
@@ -25,8 +26,8 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../components/ThemeContext';
-import { scheduleNotificationIfEnabled } from '@/components/notificationSettings';
-import { getAutoStartBreakEnabled, getAutoStartSessionEnabled } from '@/components/autoStartSettings';
+import { scheduleNotificationIfEnabled } from '@/components/scheduleNotification';
+import { useSettings } from '@/components/settings';
 import { useIsFocused } from 'expo-router/react-navigation';
 
 const SYNC_THRESHOLD = 2000; // 2 seconds threshold for sync correction
@@ -83,11 +84,18 @@ const pomodoroRuntimeCache: { todoNotes: string; planSteps: string[]; completedP
 };
 
 // Notes and plans belong to the person who wrote them.
-onAccountDataSwitched(() => {
+onPersonChanged(() => {
     pomodoroRuntimeCache.todoNotes = '';
     pomodoroRuntimeCache.planSteps = [];
     pomodoroRuntimeCache.completedPlanSteps = [];
 });
+
+// Brings a shared session back after leaving the page. It goes on without this.
+const reportConnection = (error: unknown) => console.warn('Shared session is not noted', error);
+const noteConnection = (inviteId: string, userRole: 'host' | 'guest') =>
+    save({ activeSessionId: inviteId, userRole }).catch(reportConnection);
+const forgetConnection = () =>
+    forget('activeSessionId', 'userRole', 'pauseTimeStamp').catch(reportConnection);
 
 const LoopingLottie = memo(function LoopingLottie({ source }: { source: any }) {
     return (
@@ -174,8 +182,7 @@ export default function Pomodoro(){
 
     const [currentAnimation, setCurrentAnimation] = useState<any>(undefined);
     const [currentBreakAnimation, setCurrentBreakAnimation] = useState<any>(undefined);
-    const [autoStartSessionEnabled, setAutoStartSessionEnabled] = useState(true);
-    const [autoStartBreakEnabled, setAutoStartBreakEnabled] = useState(true);
+    const { startFocus, startBreak } = useSettings();
     const [isTodoModalOpen, setIsTodoModalOpen] = useState(false);
     const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
     const [todoNotes, setTodoNotes] = useState(() => pomodoroRuntimeCache.todoNotes);
@@ -223,7 +230,7 @@ export default function Pomodoro(){
         lastStatus.current = null;
         lastIsPausedRef.current = false;
         lastSyncedTime.current = null;
-        await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+        await forgetConnection();
     }, [clearInviteRouteParam]);
 
     // The server deletes a session after a day, and together with an account.
@@ -575,11 +582,11 @@ export default function Pomodoro(){
                     return;
                 }
                 
-                const activeSessionId = await AsyncStorage.getItem('activeSessionId');
-                const userRole = await AsyncStorage.getItem('userRole');
+                const activeSessionId = await readSaved('activeSessionId');
+                const userRole = await readSaved('userRole');
 
                 if (!activeSessionId || !userRole) {
-                    await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                    await forgetConnection();
                     return;
                 }
                 
@@ -624,11 +631,11 @@ export default function Pomodoro(){
                             }
                         } else {
                             // Session ended or invalid - clean up
-                            await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                            await forgetConnection();
                         }
                     } else {
                         // Session doesn't exist - clean up
-                        await AsyncStorage.multiRemove(['activeSessionId', 'userRole', 'pauseTimeStamp']);
+                        await forgetConnection();
                     }
                 }
             } catch (error) {
@@ -657,25 +664,10 @@ export default function Pomodoro(){
         }
     }, [status]);
 
-    useEffect(() => {
-        if (!isFocused) return;
-
-        const loadAutoStartSettings = async () => {
-            const [autoSession, autoBreak] = await Promise.all([
-                getAutoStartSessionEnabled(),
-                getAutoStartBreakEnabled(),
-            ]);
-            setAutoStartSessionEnabled(autoSession);
-            setAutoStartBreakEnabled(autoBreak);
-        };
-
-        loadAutoStartSettings();
-    }, [isFocused]);
-
     const showManualTransitionButton =
         timeLeft === 0 &&
-        ((status === 'session' && !autoStartBreakEnabled) ||
-            (status === 'break' && !autoStartSessionEnabled));
+        ((status === 'session' && !startBreak) ||
+            (status === 'break' && !startFocus));
 
     const manualTransitionLabel = status === 'session' ? 'Take a break' : 'Start a session';
 
@@ -710,12 +702,12 @@ export default function Pomodoro(){
                 ...recentInviteEmails.filter(inviteEmail => inviteEmail !== friend),
             ].slice(0, MAX_RECENT_INVITE_EMAILS);
             setRecentInviteEmails(nextRecentInviteEmails);
-            // Saved immediately, so that it can be restored after leaving the screen.
-            await AsyncStorage.multiSet([
-                [getRecentInviteEmailsStorageKey(email), JSON.stringify(nextRecentInviteEmails)],
-                ['activeSessionId', inviteId],
-                ['userRole', 'host'],
-            ]);
+            await noteConnection(inviteId, 'host');
+            // Only suggestions, so the invitation counts without them.
+            AsyncStorage.setItem(
+                getRecentInviteEmailsStorageKey(email),
+                JSON.stringify(nextRecentInviteEmails),
+            ).catch(() => {});
         } catch (err) {
             setError(explainServerProblem(err, 'Failed to send invite. Please try again.'));
         } finally {
@@ -766,8 +758,7 @@ export default function Pomodoro(){
             status: 'accepted',
             receiverName: (user?.displayName)?.split(" ")[0] || "A Friend"
         });
-        await AsyncStorage.setItem('activeSessionId', currentInviteId as string);
-        await AsyncStorage.setItem('userRole', 'guest');
+        await noteConnection(currentInviteId as string, 'guest');
         setInvitationData(null);
         setHasJoined(true);
     } catch (inviteErr) {
@@ -1157,8 +1148,7 @@ export default function Pomodoro(){
                     syncedTimeLeft: timerDurationMs,
                     syncTimestamp: now
                 });
-                await AsyncStorage.setItem('activeSessionId', pendingInviteId);
-                await AsyncStorage.setItem('userRole', 'host');
+                await noteConnection(pendingInviteId, 'host');
             } catch (startError) {
                 setNetworkError(explainSessionProblem(startError, 'Collaboration failed to start. Running local timer only.'));
             }
@@ -1240,7 +1230,7 @@ export default function Pomodoro(){
                 const InviteId = pendingInviteId || (typeof currentInviteId === 'string' ? currentInviteId : null);
                 
                 if (InviteId && (isFriendReady || hasJoined)) {
-                    await AsyncStorage.setItem('pauseTimeStamp', Date.now().toString());
+                    await save({ pauseTimeStamp: Date.now().toString() }).catch(reportConnection);
 
                     // UI Cleanup
                     setIsFriendReady(false);
@@ -1259,7 +1249,7 @@ export default function Pomodoro(){
             // 🟢 CASE 2: Coming Back (Resume)
             // Only trigger if we're actually coming from background to active
             else if (previousState?.match(/inactive|background/) && nextAppState === 'active') {
-                const savedStr = await AsyncStorage.getItem('pauseTimeStamp');
+                const savedStr = await readSaved('pauseTimeStamp').catch(() => null);
                 const InviteId = pendingInviteId || (typeof currentInviteId === 'string' ? currentInviteId : null);
                 
                 // Only process if we have both a pause timestamp AND an active session
@@ -1296,10 +1286,10 @@ export default function Pomodoro(){
                         if (currentInviteId) setHasJoined(true);
                     }
                     
-                    await AsyncStorage.removeItem('pauseTimeStamp');
+                    await forget('pauseTimeStamp').catch(reportConnection);
                 } else if (savedStr && !InviteId) {
                     // Clean up stale pause timestamp from previous session
-                    await AsyncStorage.removeItem('pauseTimeStamp');
+                    await forget('pauseTimeStamp').catch(reportConnection);
                 }
             }
         });

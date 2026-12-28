@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   addDoc,
   collection,
@@ -9,6 +8,11 @@ import {
   where,
 } from 'firebase/firestore';
 import { db } from '@/firebase/firebaseConfig';
+import {
+  readWeaknessesHere,
+  saveWeaknessesHere,
+  topicKey,
+} from './data/topics';
 import { getSession } from './session/session';
 
 /**
@@ -16,34 +20,13 @@ import { getSession } from './session/session';
  * it. Kept with their account, and on the phone for times without a connection.
  */
 
-const PHONE_KEY = 'activeRecallWeaknessesCacheV1';
 const MOST = 20;
-
-type OnPhone = Record<string, { weaknesses: string[]; updatedAt: number }>;
-
-/** One entry for "Cells" and "cells ". */
-export const topicKey = (topic: string) => topic.trim().toLowerCase();
 
 const tidy = (weaknesses: unknown[]): string[] =>
   [...new Set(weaknesses.filter((name) => typeof name === 'string'))].slice(
     0,
     MOST,
   );
-
-async function readPhone(): Promise<OnPhone> {
-  try {
-    const saved = await AsyncStorage.getItem(PHONE_KEY);
-    return (saved && (JSON.parse(saved) as OnPhone)) || {};
-  } catch {
-    return {};
-  }
-}
-
-async function saveOnPhone(key: string, weaknesses: string[]): Promise<void> {
-  const all = await readPhone();
-  all[key] = { weaknesses, updatedAt: Date.now() };
-  await AsyncStorage.setItem(PHONE_KEY, JSON.stringify(all));
-}
 
 const entriesFor = (uid: string, key: string) =>
   getDocs(
@@ -56,7 +39,10 @@ const entriesFor = (uid: string, key: string) =>
 
 export async function loadWeaknesses(topic: string): Promise<string[]> {
   const key = topicKey(topic);
-  const onPhone = (await readPhone())[key]?.weaknesses ?? [];
+  const onPhone = await readWeaknessesHere(key).catch((error) => {
+    console.warn('Could not read what was hard before', error);
+    return [];
+  });
   const uid = getSession().user?.uid;
   if (!uid) return onPhone;
   try {
@@ -78,9 +64,11 @@ export async function saveWeaknesses(
   const key = topicKey(topic);
   const weaknesses = tidy(found);
   const uid = getSession().user?.uid;
+  await saveWeaknessesHere(key, weaknesses).catch((error) =>
+    console.warn('Could not save what was hard on this phone', error),
+  );
+  if (!uid) return;
   try {
-    await saveOnPhone(key, weaknesses);
-    if (!uid) return;
     const timestamp = Timestamp.now();
     const { docs } = await entriesFor(uid, key);
     if (docs.length > 0)

@@ -30,6 +30,7 @@ export type SavedLaunch = {
   theme: string | null;
   user: SessionUser | null;
   onboardingDue: boolean;
+  /** Chose to try the timer, and has not finished signing in since. */
   isGuest: boolean;
   signUpDraft: SignUpDraft | null;
 };
@@ -67,7 +68,7 @@ export async function readSavedLaunch(apiKey: string): Promise<SavedLaunch> {
       theme,
       user,
       onboardingDue: user ? await readOnboardingDue(user) : false,
-      isGuest: !user && guest === '1',
+      isGuest: guest === '1',
       signUpDraft: user ? null : parseDraft(draft),
     };
   } catch {
@@ -89,6 +90,22 @@ export async function markOnboardingSeen(uid: string): Promise<void> {
 export async function saveGuestMode(isGuest: boolean): Promise<void> {
   if (isGuest) await AsyncStorage.setItem(GUEST_KEY, '1');
   else await AsyncStorage.removeItem(GUEST_KEY);
+}
+
+/** Forgets what is noted about an account that was deleted. */
+export async function deleteKeysOf(
+  uid: string,
+  email: string | null,
+): Promise<void> {
+  const all = await AsyncStorage.getAllKeys();
+  await AsyncStorage.multiRemove(
+    all.filter(
+      (key) =>
+        key.endsWith(`:${uid}`) ||
+        // The addresses they invited are kept under their own address.
+        (email !== null && key.endsWith(`:${email.toLowerCase()}`)),
+    ),
+  );
 }
 
 function parseDraft(saved: string | null): SignUpDraft | null {

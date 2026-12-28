@@ -4,11 +4,9 @@ import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { onIdTokenChanged, signOut } from 'firebase/auth';
 import { setDoc } from 'firebase/firestore';
 import { auth } from '@/firebase/firebaseConfig';
-import {
-  CALENDAR_EVENTS_STORAGE_KEY,
-  restoreEventReminders,
-} from '../calendarReminders';
-import { setNotificationsEnabled } from '../notificationSettings';
+import { phone } from 'expo-sqlite';
+import { currentPerson, switchTo } from '../data/database';
+import { addFocusSession, readFocusMinutes } from '../data/activity';
 import {
   expectNewEmail,
   followFirebase,
@@ -89,6 +87,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await signOutHere();
+  await switchTo(null);
   await AsyncStorage.clear();
   jest.clearAllMocks();
 });
@@ -101,7 +100,7 @@ describe('signing in and out', () => {
       user: { uid: 'sam' },
       notice: null,
     });
-    expect(await AsyncStorage.getItem('accountData.owner')).toBe('sam');
+    expect(currentPerson()).toBe('sam');
   });
 
   test('signing out changes the screens before anything else', async () => {
@@ -130,10 +129,11 @@ describe('signing in and out', () => {
 
   test('a deleted account is not written to again', async () => {
     await firebaseSays(person('sam'));
-    await AsyncStorage.setItem(CALENDAR_EVENTS_STORAGE_KEY, '[]');
+    await addFocusSession(25);
+    expect([...phone.files.keys()]).toContain('person-sam.db');
     await forgetDeletedAccount();
     expect(setDoc).not.toHaveBeenCalled();
-    expect(await AsyncStorage.getItem(CALENDAR_EVENTS_STORAGE_KEY)).toBeNull();
+    expect([...phone.files.keys()]).not.toContain('person-sam.db');
     expect(getSession().stage).toBe('signedOut');
   });
 
@@ -179,58 +179,12 @@ describe('signing in and out', () => {
   test('a guest who signs in is no longer a guest', async () => {
     await startGuest();
     expect(getSession().stage).toBe('guest');
-    await firebaseSays(person('sam'));
+    await addFocusSession(25);
+    await firebaseSays(person('kay'));
+    expect(await readFocusMinutes()).toBe(25);
     await signOutHere();
+    expect(currentPerson()).toBeNull();
     expect(getSession().stage).toBe('signedOut');
-  });
-});
-
-describe('reminders after signing in again', () => {
-  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  const event = {
-    id: 'a',
-    title: 'Biology',
-    dateKey: `${tomorrow.getFullYear()}-${tomorrow.getMonth() + 1}-${tomorrow.getDate()}`,
-    time: '10:00',
-    durationMinutes: 45,
-    technique: 'Active Recall',
-    reminderNotificationId: 'old-id',
-  };
-  const store = (events) =>
-    AsyncStorage.setItem(CALENDAR_EVENTS_STORAGE_KEY, JSON.stringify(events));
-  const stored = async () =>
-    JSON.parse(await AsyncStorage.getItem(CALENDAR_EVENTS_STORAGE_KEY));
-
-  afterEach(() => setNotificationsEnabled(true));
-
-  test('come back for what is still ahead', async () => {
-    const past = { ...event, id: 'b', dateKey: '2020-01-01' };
-    const silent = { ...event, id: 'c', reminderNotificationId: undefined };
-    await store([event, past, silent]);
-    await restoreEventReminders();
-    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
-    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ identifier: 'old-id' }),
-    );
-  });
-
-  test('never undo what is added to the calendar meanwhile', async () => {
-    const added = { ...event, id: 'new', title: 'Chemistry' };
-    await store([event]);
-    Notifications.scheduleNotificationAsync.mockImplementationOnce(async () => {
-      await store([event, added]);
-      return 'old-id';
-    });
-    await restoreEventReminders();
-    expect(await stored()).toEqual([event, added]);
-  });
-
-  test('stay away when notifications are turned off in the app', async () => {
-    await setNotificationsEnabled(false);
-    await store([event]);
-    await restoreEventReminders();
-    expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
-    expect(await stored()).toEqual([event]);
   });
 });
 

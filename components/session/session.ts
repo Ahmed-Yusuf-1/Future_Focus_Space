@@ -5,9 +5,10 @@ import * as Notifications from 'expo-notifications';
 import { onIdTokenChanged, signOut, type User } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { auth, authApiKey, db } from '@/firebase/firebaseConfig';
-import { restoreEventReminders } from '../calendarReminders';
-import { deleteDataOf, GUEST, switchDataTo } from './accountData';
+import { updateEventReminders } from '../calendarReminders';
+import { deletePerson, GUEST, switchTo } from '../data/database';
 import {
+  deleteKeysOf,
   markOnboardingDue,
   markOnboardingSeen,
   readOnboardingDue,
@@ -98,8 +99,12 @@ export function loadSession(): Promise<SavedLaunch> {
 
 async function startFromPhone(): Promise<SavedLaunch> {
   const saved = await readSavedLaunch(authApiKey);
-  const owner = saved.user?.uid ?? (saved.isGuest ? GUEST : null);
-  if (owner) await switchDataTo(owner).catch(() => false);
+  if (saved.isGuest) await switchTo(GUEST);
+  if (saved.user) {
+    // Both, when the app was closed while a guest was signing in.
+    await switchTo(saved.user.uid).catch(report);
+    if (saved.isGuest) void saveGuestMode(false).catch(() => {});
+  }
   signUpDraft = saved.signUpDraft;
   update({
     user: saved.user,
@@ -146,8 +151,12 @@ function noticeForDropped(): SessionNotice {
   return email ? { kind: 'emailConfirmed', email } : { kind: 'ended' };
 }
 
-/** Reminders name what someone studies, so they leave with that person. */
-function clearReminders(): void {
+const report = (error: unknown) => console.warn('Session', error);
+
+/** Nobody can read or save study data until somebody signs in again. */
+function closeData(): void {
+  void switchTo(null).catch(report);
+  // Reminders name what someone studies, so they leave with that person.
   void Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
 }
 
@@ -158,7 +167,7 @@ async function onFirebaseUser(firebaseUser: User | null): Promise<void> {
     // Firebase dropped someone we thought was signed in: the account was
     // deleted, disabled, or its password was changed on another device.
     const wasDropped = state.user !== null && leaving === null;
-    if (wasDropped) clearReminders();
+    if (wasDropped) closeData();
     update({
       user: null,
       onboardingDue: false,
@@ -175,8 +184,8 @@ async function onFirebaseUser(firebaseUser: User | null): Promise<void> {
   }
 
   // Somebody new. Their data must be in place before any screen can read it.
-  await switchDataTo(firebaseUser.uid).catch(() => false);
-  void restoreEventReminders().catch(() => {});
+  await switchTo(firebaseUser.uid).catch(report);
+  void updateEventReminders();
   const user = fromFirebaseUser(firebaseUser);
   const onboardingDue = await readOnboardingDue(user).catch(() => false);
   if (turn !== latest) return;
@@ -196,7 +205,7 @@ export function refreshUser(): void {
 }
 
 export async function startGuest(): Promise<void> {
-  await switchDataTo(GUEST).catch(() => false);
+  await switchTo(GUEST);
   void saveGuestMode(true).catch(() => {});
   update({ isGuest: true, notice: null });
 }
@@ -243,7 +252,7 @@ export function signOutHere(
   newEmail = null;
   if (user) {
     leaving = user.uid;
-    clearReminders();
+    closeData();
   }
   update({ user: null, onboardingDue: false, isGuest: false, notice });
   if (user) hasLeft = leave(user, isAccountGone);
@@ -277,5 +286,7 @@ async function leave(user: SessionUser, isAccountGone: boolean): Promise<void> {
 export async function forgetDeletedAccount(): Promise<void> {
   const { user } = state;
   await signOutHere(null, { isAccountGone: true });
-  if (user) await deleteDataOf(user.uid, user.email);
+  if (!user) return;
+  await deletePerson(user.uid);
+  await deleteKeysOf(user.uid, user.email);
 }

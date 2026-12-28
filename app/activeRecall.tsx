@@ -10,7 +10,8 @@ import { readAsStringAsync } from 'expo-file-system/legacy';
 import { deleteRecordings } from '@/components/recordings';
 import { createQuiz, gradeExplanation } from '@/components/server/calls';
 import { explainServerProblem } from '@/components/server/serverProblem';
-import { loadWeaknesses, saveWeaknesses, topicKey } from '@/components/studyHistory';
+import { readQuiz, saveQuiz } from '@/components/data/topics';
+import { loadWeaknesses, saveWeaknesses } from '@/components/studyHistory';
 
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,35 +24,8 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
 import { useTheme } from '../components/ThemeContext';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const STUDY_MATERIALS_CACHE_KEY = 'activeRecallStudyMaterialsCacheV1';
 const RECORD_FOR_SECONDS = 59;
-
-type StudyMaterialCacheEntry = {
-    summary: string;
-    quiz: string[];
-    updatedAt: number;
-};
-
-// Safe AsyncStorage JSON reader that returns null on missing/invalid payloads.
-const readJsonFromStorage = async <T,>(key: string): Promise<T | null> => {
-    try {
-        const raw = await AsyncStorage.getItem(key);
-        if (!raw) return null;
-        return JSON.parse(raw) as T;
-    } catch {
-        return null;
-    }
-};
-
-// Safe AsyncStorage JSON writer. Failures are intentionally swallowed to avoid UX interruption.
-const writeJsonToStorage = async <T,>(key: string, value: T) => {
-    try {
-        await AsyncStorage.setItem(key, JSON.stringify(value));
-    } catch {
-    }
-};
 
 /**
  * Active Recall workflow screen.
@@ -101,32 +75,6 @@ export default function ActiveRecall(){
     // Kept until it has been graded, so that a lost connection does not cost it.
     const [audioBase64String, setAudioBase64String] = useState('');
     const [isFromLastTime, setIsFromLastTime] = useState(false);
-
-    // Stores generated summary + quiz per normalized topic for offline reuse.
-    const saveStudyMaterialToCache = async (topic: string, summary: string, quiz: string[]) => {
-        const normalizedTopic = topicKey(topic);
-        if (!normalizedTopic || !summary || !Array.isArray(quiz) || quiz.length === 0) return;
-
-        const cache =
-            (await readJsonFromStorage<Record<string, StudyMaterialCacheEntry>>(STUDY_MATERIALS_CACHE_KEY)) || {};
-
-        cache[normalizedTopic] = {
-            summary,
-            quiz,
-            updatedAt: Date.now(),
-        };
-
-        await writeJsonToStorage(STUDY_MATERIALS_CACHE_KEY, cache);
-    };
-
-    // What was made for this topic last time, for when the server cannot help.
-    const getCachedStudyMaterial = async (topic: string) => {
-        const cache =
-            (await readJsonFromStorage<Record<string, StudyMaterialCacheEntry>>(STUDY_MATERIALS_CACHE_KEY)) || {};
-        const lastTime = cache[topicKey(topic)];
-        // Every object has a "constructor", which is also a topic to learn.
-        return Array.isArray(lastTime?.quiz) ? lastTime : null;
-    };
 
 const [isKeyboardVisible, setKeyboardVisible] = useState(false);
 
@@ -222,9 +170,10 @@ const overallScore = ((finalScores.clarity + finalScores.detail + finalScores.ke
             setSummaryText(made.summary);
             setQuestions(made.quiz);
             setStep(1);
-            await saveStudyMaterialToCache(topic, made.summary, made.quiz);
+            // Only for times without a connection, so this one goes on without it.
+            saveQuiz(topic, made).catch((problem) => console.warn('Quiz not kept', problem));
         } catch (err) {
-            const lastTime = await getCachedStudyMaterial(topic);
+            const lastTime = await readQuiz(topic).catch(() => null);
             if (lastTime) {
                 setIsFromLastTime(true);
                 setSummaryText(lastTime.summary);

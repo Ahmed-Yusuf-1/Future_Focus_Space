@@ -1,53 +1,32 @@
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router/react-navigation';
-import { 
-  readSpacedRepetitionBlocks, 
-  SpacedRepetitionCard
-} from './spacedRepetitionStorage';
+import { readDueCards, type Card } from './data/decks';
 
-/**
- * Custom hook to filter and provide cards that are due for review.
- */
-export const useDueCards = (blockId: string) => {
-  const [dueCards, setDueCards] = useState<SpacedRepetitionCard[]>([]);
+/** The cards of a deck that should be reviewed now. */
+export function useDueCards(deckId: string) {
+  const [dueCards, setDueCards] = useState<Card[]>([]);
   const [blockName, setBlockName] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>(
+    'loading',
+  );
 
-  const loadDueCards = useCallback(async (silent = false) => {
-    if (!silent) setIsLoading(true);
+  const refetch = useCallback(async () => {
     try {
-      const blocks = await readSpacedRepetitionBlocks();
-      const block = blocks.find((b) => b.id === blockId);
-
-      if (block) {
-        setBlockName(block.name);
-        
-        // A card is due if its due timestamp (ms) is <= now (ms).
-        const now = Date.now();
-        const filtered = block.cards.filter((card) => card.due <= now);
-
-        // Sort by due date (oldest first)
-        filtered.sort((a, b) => a.due - b.due);
-
-        setDueCards(filtered);
-      }
+      const deck = await readDueCards(deckId);
+      setBlockName(deck?.name ?? '');
+      setDueCards(deck?.cards ?? []);
+      setStatus('ready');
     } catch (error) {
-      console.error('Error loading due cards:', error);
-    } finally {
-      if (!silent) setIsLoading(false);
+      console.warn('Could not read the due cards', error);
+      setStatus('failed');
     }
-  }, [blockId]);
+  }, [deckId]);
 
   useFocusEffect(
     useCallback(() => {
-      loadDueCards();
-    }, [loadDueCards])
+      void refetch();
+    }, [refetch]),
   );
 
-  return { 
-    dueCards, 
-    isLoading, 
-    refetch: (silent?: boolean) => loadDueCards(silent),
-    blockName
-  };
-};
+  return { dueCards, blockName, status, refetch };
+}

@@ -61,6 +61,7 @@ already enforces.
 ## Always check in this app
 
 - A failed or corrupt storage read never becomes an empty value that is saved.
+- A database step that was released is not changed; a new one is added.
 - Anything stored per person includes the user id, and sign-out leaves nothing
   behind for the next person.
 - Timers are derived from an end timestamp, never from counting ticks.

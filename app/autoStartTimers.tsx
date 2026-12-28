@@ -5,26 +5,16 @@
  *  - Whether sessions auto-start when a break ends (and vice-versa)
  *  - The default Pomodoro session duration (25 or 50 minutes)
  *
- * Preferences are loaded from and written to AsyncStorage via the
- * autoStartSettings and pomodoroSettings modules.
+ * They are settings of the phone, see components/settings.ts.
  */
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Switch, StatusBar, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '@/components/ThemeContext';
-import {
-  getAutoStartBreakEnabled,
-  getAutoStartSessionEnabled,
-  setAutoStartBreakEnabled,
-  setAutoStartSessionEnabled,
-} from '@/components/autoStartSettings';
-import {
-  getDefaultPomodoroDuration,
-  setDefaultPomodoroDuration,
-  PomodoroDefaultDuration,
-} from '@/components/pomodoroSettings';
+import { tellNotSaved } from '@/components/data/problem';
+import { changeSetting, useSettings, type Settings } from '@/components/settings';
 import { organicTheme } from '@/components/OrganicCard';
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
@@ -32,9 +22,11 @@ import { Lato_400Regular } from '@expo-google-fonts/lato';
 export default function AutoStartTimers() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const [autoSessionEnabled, setAutoSessionEnabled] = useState(true);
-  const [autoBreakEnabled, setAutoBreakEnabledState] = useState(true);
-  const [defaultDuration, setDefaultDuration] = useState<PomodoroDefaultDuration>(25);
+  const {
+    startFocus: autoSessionEnabled,
+    startBreak: autoBreakEnabled,
+    focusMinutes: defaultDuration,
+  } = useSettings();
 
   const [fontsLoaded] = useFonts({
     PlayfairDisplay_400Regular,
@@ -42,36 +34,13 @@ export default function AutoStartTimers() {
     Lato_400Regular,
   });
 
-  useEffect(() => {
-    const loadSettings = async () => {
-      const [sessionEnabled, breakEnabled] = await Promise.all([
-        getAutoStartSessionEnabled(),
-        getAutoStartBreakEnabled(),
-      ]);
-      const duration = await getDefaultPomodoroDuration();
-
-      setAutoSessionEnabled(sessionEnabled);
-      setAutoBreakEnabledState(breakEnabled);
-      setDefaultDuration(duration);
-    };
-
-    loadSettings();
-  }, []);
-
-  const handleSessionToggle = async (enabled: boolean) => {
-    setAutoSessionEnabled(enabled);
-    await setAutoStartSessionEnabled(enabled);
+  const change = <Name extends keyof Settings>(name: Name, value: Settings[Name]) => {
+    changeSetting(name, value).catch((error) => tellNotSaved('This setting', error));
   };
-
-  const handleBreakToggle = async (enabled: boolean) => {
-    setAutoBreakEnabledState(enabled);
-    await setAutoStartBreakEnabled(enabled);
-  };
-
-  const handleDefaultDurationSelect = async (duration: PomodoroDefaultDuration) => {
-    const normalized = await setDefaultPomodoroDuration(duration);
-    setDefaultDuration(normalized);
-  };
+  const handleSessionToggle = (enabled: boolean) => change('startFocus', enabled);
+  const handleBreakToggle = (enabled: boolean) => change('startBreak', enabled);
+  const handleDefaultDurationSelect = (duration: Settings['focusMinutes']) =>
+    change('focusMinutes', duration);
 
   if (!fontsLoaded) {
     return <View style={{ flex: 1, backgroundColor: colors.gradientStart }} />;

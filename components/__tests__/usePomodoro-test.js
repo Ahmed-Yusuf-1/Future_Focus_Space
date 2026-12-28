@@ -1,9 +1,11 @@
 import React from 'react';
 import renderer from 'react-test-renderer';
 import { AppState } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { usePomodoro } from '../usePomodoro';
-import { getAutoStartBreakEnabled } from '../autoStartSettings';
+import { readFocusMinutes } from '../data/activity';
+import { switchTo } from '../data/database';
+import { forget, readSaved } from '../data/saved';
+import { getSettings } from '../settings';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -18,18 +20,18 @@ jest.mock('expo-notifications', () => ({
   AndroidImportance: { HIGH: 4 },
   SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval' },
 }));
-jest.mock('../notificationSettings', () => ({
-  getNotificationsEnabled: jest.fn().mockResolvedValue(false),
-  getSoundEffectsEnabled: jest.fn().mockResolvedValue(false),
+jest.mock('../scheduleNotification', () => ({
   scheduleNotificationIfEnabled: jest.fn().mockResolvedValue(null),
 }));
-jest.mock('../autoStartSettings', () => ({
-  getAutoStartBreakEnabled: jest.fn().mockResolvedValue(true),
-  getAutoStartSessionEnabled: jest.fn().mockResolvedValue(true),
-}));
-jest.mock('../pomodoroSettings', () => ({
-  getDefaultPomodoroDuration: jest.fn().mockResolvedValue(25),
-}));
+jest.mock('../settings', () => ({ getSettings: jest.fn() }));
+
+const SETTINGS = {
+  notifications: false,
+  sound: false,
+  startFocus: true,
+  startBreak: true,
+  focusMinutes: 25,
+};
 
 let timer;
 let tree;
@@ -46,8 +48,9 @@ function TimerProbe() {
 beforeEach(async () => {
   jest.useFakeTimers();
   jest.setSystemTime(new Date('2026-09-19T12:00:00Z'));
-  await AsyncStorage.clear();
-  getAutoStartBreakEnabled.mockResolvedValue(true);
+  await switchTo('ann');
+  await forget('pomodoroTimerState');
+  getSettings.mockResolvedValue(SETTINGS);
   listeners = new Set();
   jest.spyOn(AppState, 'addEventListener').mockImplementation((event, listener) => {
     listeners.add(listener);
@@ -101,12 +104,12 @@ it('starts with the current selection and resets persisted state', async () => {
   await renderer.act(async () => timer.startTimer());
   expect(timer.timeLeft).toBe(50 * 60 * 1000);
   await advanceTime(500);
-  expect(await AsyncStorage.getItem('pomodoroTimerState')).not.toBeNull();
+  expect(await readSaved('pomodoroTimerState')).not.toBeNull();
   await renderer.act(async () => timer.resetTimer());
   expect(timer.status).toBe('setup');
   expect(timer.timeLeft).toBeNull();
   expect(timer.points).toBe(0);
-  expect(await AsyncStorage.getItem('pomodoroTimerState')).toBeNull();
+  expect(await readSaved('pomodoroTimerState')).toBeNull();
 });
 
 it('accounts for time in the background exactly once', async () => {
@@ -138,15 +141,15 @@ it('transitions through a short break and records completed minutes once', async
   expect(timer.status).toBe('break');
   expect(timer.timeLeft).toBe(5 * 60 * 1000);
   expect(timer.points).toBe(1);
-  expect(await AsyncStorage.getItem('pomodoroTotalMinutes')).toBe('25');
+  expect(await readFocusMinutes()).toBe(25);
   await renderer.act(async () => timer.setTimeLeft(0));
   expect(timer.status).toBe('session');
   expect(timer.timeLeft).toBe(25 * 60 * 1000);
-  expect(await AsyncStorage.getItem('pomodoroTotalMinutes')).toBe('25');
+  expect(await readFocusMinutes()).toBe(25);
 });
 
 it('waits for manual advance when automatic breaks are disabled', async () => {
-  getAutoStartBreakEnabled.mockResolvedValue(false);
+  getSettings.mockResolvedValue({ ...SETTINGS, startBreak: false });
   await renderer.act(async () => timer.startTimer());
   await renderer.act(async () => timer.setTimeLeft(0));
   expect(timer.status).toBe('session');

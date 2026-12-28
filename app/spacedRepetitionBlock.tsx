@@ -18,11 +18,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../components/ThemeContext';
-import {
-  appendCardToBlock,
-  submitCardReview,
-  SpacedRepetitionCard,
-} from '../components/spacedRepetitionStorage';
+import { CouldNotRead } from '../components/data/CouldNotRead';
+import { addCard, reviewCard, type Card } from '../components/data/decks';
+import { tellNotSaved } from '../components/data/problem';
 import { useDueCards } from '../components/useDueCards';
 import { Rating, getNextReviewIntervals } from '../components/fsrsService';
 
@@ -39,10 +37,10 @@ export default function SpacedRepetitionBlockPage() {
   const blockId = typeof params.blockId === 'string' ? params.blockId : '';
 
   // --- FSRS Integration ---
-  const { dueCards, isLoading, refetch, blockName } = useDueCards(blockId);
-  
+  const { dueCards, status, refetch, blockName } = useDueCards(blockId);
+
   // Local session queue to allow cycling/shuffling without immediate storage writes
-  const [sessionCards, setSessionCards] = useState<SpacedRepetitionCard[]>(dueCards);
+  const [sessionCards, setSessionCards] = useState<Card[]>(dueCards);
 
   // Reconcile when storage supplies a new queue, before rendering a stale card.
   const [previousDueCards, setPreviousDueCards] = useState(dueCards);
@@ -76,7 +74,7 @@ export default function SpacedRepetitionBlockPage() {
     return getNextReviewIntervals(currentCard);
   }, [currentCard]);
 
-  const getCardColor = (card: SpacedRepetitionCard | null, isBack: boolean) => {
+  const getCardColor = (card: Card | null, isBack: boolean) => {
     // Backend: The Answer part (back) should ALWAYS be the dark blue theme
     if (isBack) return colors.drawerBg;
     
@@ -92,13 +90,13 @@ export default function SpacedRepetitionBlockPage() {
     }
   };
 
-  const getCardTextColor = (card: SpacedRepetitionCard | null, isBack: boolean) => {
+  const getCardTextColor = (card: Card | null, isBack: boolean) => {
     // If it's the back (Answer) OR the front was previously rated "Again/Difficult" (dark bg)
     if (isBack || card?.last_rating === Rating.Again) return colors.white;
     return colors.text;
   };
 
-  const getCardLabelColor = (card: SpacedRepetitionCard | null, isBack: boolean) => {
+  const getCardLabelColor = (card: Card | null, isBack: boolean) => {
     if (isBack || card?.last_rating === Rating.Again) return 'rgba(255, 255, 255, 0.7)';
     return colors.textSecondary;
   };
@@ -145,7 +143,7 @@ export default function SpacedRepetitionBlockPage() {
         flipAnimatedValue.setValue(0);
         swipeAnimatedValue.setValue({ x: 0, y: 0 });
         if (callback) await callback();
-        refetch(true); // Silent refetch
+        void refetch();
       });
     },
     [refetch, swipeAnimatedValue, flipAnimatedValue],
@@ -155,17 +153,27 @@ export default function SpacedRepetitionBlockPage() {
     if (!currentCard || !blockId) return;
     const direction = grade === Rating.Again ? -1 : 1;
     animateCardAdvance(direction, async () => {
-      await submitCardReview(blockId, currentCard.id, grade);
+      try {
+        await reviewCard(currentCard.id, grade);
+      } catch (error) {
+        tellNotSaved('This review', error);
+      }
     });
   };
 
   const handleCreateCard = async () => {
     if (!blockId || !newQuestion.trim() || !newAnswer.trim()) return;
-    await appendCardToBlock(blockId, newQuestion, newAnswer);
+    try {
+      await addCard(blockId, newQuestion, newAnswer);
+    } catch (error) {
+      // The dialog stays open, so that nothing has to be typed again.
+      tellNotSaved('The card', error);
+      return;
+    }
     setNewQuestion('');
     setNewAnswer('');
     setIsCreateCardOpen(false);
-    refetch();
+    void refetch();
   };
 
   const handleCycle = useCallback((direction: 1 | -1) => {
@@ -224,7 +232,19 @@ export default function SpacedRepetitionBlockPage() {
     [handleCycle, swipeAnimatedValue],
   );
 
-  if (isLoading) {
+  if (status === 'failed') {
+    return (
+      <LinearGradient
+        colors={[colors.gradientStart, colors.gradientEnd]}
+        style={[styles.container, { justifyContent: 'center', padding: 24 }]}
+      >
+        <StatusBar barStyle={colors.statusBar} />
+        <CouldNotRead what="This block" onRetry={() => void refetch()} />
+      </LinearGradient>
+    );
+  }
+
+  if (status === 'loading') {
     return (
       <LinearGradient colors={[colors.gradientStart, colors.gradientEnd]} style={styles.container}>
         <View style={styles.loaderState}>

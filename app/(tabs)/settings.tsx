@@ -11,7 +11,7 @@
  * navigation arrows for different setting types.
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 // React Native core UI components
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Switch, StatusBar } from 'react-native';
 // Smooth gradient backgrounds
@@ -34,15 +34,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 // Custom Google Fonts
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 import { Lato_400Regular } from '@expo-google-fonts/lato';
-import * as Notifications from 'expo-notifications';
-import { doc, setDoc } from 'firebase/firestore';
-import { auth, db } from '../../firebase/firebaseConfig';
-import {
-    getNotificationsEnabled,
-    setNotificationsEnabled as persistNotificationsEnabled,
-    getSoundEffectsEnabled,
-    setSoundEffectsEnabled as persistSoundEffectsEnabled,
-} from '../../components/notificationSettings';
+import { tellNotSaved } from '../../components/data/problem';
+import { changeSetting, useSettings } from '../../components/settings';
 import { useNavigationGuard } from '../../components/useNavigationGuard';
 
 /**
@@ -61,12 +54,8 @@ export default function Settings() {
     // STATE MANAGEMENT FOR SETTINGS TOGGLES
     // ============================================
     
-    // Toggle state for push notifications (default: enabled)
-    const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-    
-    // Toggle state for sound effects on timers and notifications (default: enabled)
-    const [soundEnabled, setSoundEnabled] = useState(true);
-    
+    const { notifications: notificationsEnabled, sound: soundEnabled } = useSettings();
+
     // Dark mode from ThemeContext
     const { isDark, toggleTheme, colors } = useTheme();
     
@@ -77,38 +66,13 @@ export default function Settings() {
         Lato_400Regular,                   // Sans-serif for body
     });
 
-    React.useEffect(() => {
-        const loadPreferences = async () => {
-            const [notificationsPref, soundPref] = await Promise.all([
-                getNotificationsEnabled(),
-                getSoundEffectsEnabled(),
-            ]);
-            setNotificationsEnabled(notificationsPref);
-            setSoundEnabled(soundPref);
-        };
-        loadPreferences();
-    }, []);
-
-    const handleNotificationsToggle = async (enabled: boolean) => {
-        setNotificationsEnabled(enabled);
-        await persistNotificationsEnabled(enabled);
-
-        if (!enabled) {
-            await Notifications.cancelAllScheduledNotificationsAsync();
-            const currentUser = auth.currentUser;
-            if (currentUser) {
-                await setDoc(doc(db, 'users', currentUser.uid), { pushToken: null }, { merge: true });
-            }
-        }
+    // What follows from it, such as clearing reminders, happens where it belongs.
+    const handleNotificationsToggle = (enabled: boolean) => {
+        changeSetting('notifications', enabled).catch((error) => tellNotSaved('This setting', error));
     };
 
-    const handleSoundToggle = async (enabled: boolean) => {
-        setSoundEnabled(enabled);
-        await persistSoundEffectsEnabled(enabled);
-
-        if (!enabled) {
-            await Notifications.cancelAllScheduledNotificationsAsync();
-        }
+    const handleSoundToggle = (enabled: boolean) => {
+        changeSetting('sound', enabled).catch((error) => tellNotSaved('This setting', error));
     };
 
     /**

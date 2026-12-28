@@ -9,12 +9,11 @@ import {
   SafeAreaView,
 } from 'react-native-safe-area-context';
 import { appFonts } from '@/components/fonts';
-import { useDailyUsageTracker } from '@/components/dailyUsageHeatmap';
+import { GUEST } from '@/components/data/database';
 import HamburgerMenu from '@/components/HamburgerMenu';
 import { useBackToHome } from '@/components/launch/useBackToHome';
 import { useHeldLink } from '@/components/launch/useHeldLink';
 import { useHideSplash } from '@/components/launch/useHideSplash';
-import { recordDailyLaunch } from '@/components/launchStreak';
 import { AccountNudge } from '@/components/session/AccountNudge';
 import type { SavedLaunch } from '@/components/session/savedLaunch';
 import {
@@ -31,6 +30,7 @@ import {
 import { ThemeProvider, useTheme } from '@/components/ThemeContext';
 import { useInactivityReengagement } from '@/components/useInactivityReengagement';
 import { usePushNotifications } from '@/components/usePushNotifications';
+import { useTimeInApp } from '@/components/useTimeInApp';
 
 export { LaunchError as ErrorBoundary } from '@/components/launch/LaunchError';
 
@@ -90,12 +90,8 @@ function App() {
   useBackToHome(screen, home);
   useHeldLink(session, isLaunched);
   usePushNotifications(session, isLaunched);
-  useDailyUsageTracker(user?.uid);
+  useTimeInApp(user?.uid ?? (stage === 'guest' ? GUEST : null));
   useInactivityReengagement(open.app ? user : null, segments.join('/'));
-
-  useEffect(() => {
-    if (open.app) void recordDailyLaunch(user?.uid);
-  }, [open.app, user?.uid]);
 
   return (
     <>
