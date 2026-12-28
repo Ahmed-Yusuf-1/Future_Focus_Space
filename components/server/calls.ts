@@ -13,7 +13,15 @@ function call<In, Out>(name: string, seconds: number) {
   return async (data: In): Promise<Out> => (await run(data)).data;
 }
 
-export type Quiz = { summary: string; quiz: string[] };
+export type Question = {
+  question: string;
+  answer: string;
+  /** What a complete answer contains, to tick off. */
+  points: string[];
+  /** What it is about, in a word or three. */
+  concept: string;
+};
+export type Quiz = { summary: string; questions: Question[] };
 export type RecallScores = {
   quizscore: number;
   clarity: number;
@@ -32,6 +40,8 @@ export const createQuiz = call<
     questions: number;
     difficulty: string;
     weaknesses: string[];
+    /** Their own notes. Without them it is what the AI knows. */
+    notes: string;
   },
   Quiz
 >('createQuiz', AI_SECONDS);
@@ -51,6 +61,17 @@ export const planFocusSessions = call<{ notes: string }, { steps: string[] }>(
   'planFocusSessions',
   AI_SECONDS,
 );
+
+/** Tells the owner of the app that something the AI wrote is not right. */
+export const reportAiAnswer = call<
+  {
+    place: 'quiz' | 'grade' | 'plan';
+    reason: 'wrong' | 'offensive' | 'other';
+    content: string;
+    comment: string;
+  },
+  { success: true }
+>('reportAiAnswer', 30);
 
 export const inviteToSession = call<
   { receiverEmail: string; senderName: string },

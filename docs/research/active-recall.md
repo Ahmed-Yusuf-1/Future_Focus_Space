@@ -64,3 +64,21 @@ not doing its job and changes again.
 
 This comes after Spaced Repetition in the plan, because missed questions need a
 safe deck to land in.
+
+## What we built in Target 7 (2026-12-28), and where it differs
+
+- **People compare for themselves.** The server writes the right answer and its
+  one to four key points together with each question. After answering, people
+  tick what they had. That is there at once, works without a connection and costs
+  no AI call for each answer. In experiments with definitions, comparing with
+  such points made people less overconfident
+  ([Dunlosky and others, 2011](https://www.bohrium.com/paper-details/improving-college-students-evaluation-of-text-learning-using-idea-unit-standards/811757475983261697-5727)).
+  For examples that people made up themselves it did not help
+  ([Froese and Roelle, 2022](https://link.springer.com/10.1007/s11409-022-09293-z)).
+  Read from summaries, not in full.
+- **No question about how sure they are.** One more tap for each question, for a
+  small effect. Can be added later.
+- **The spoken explanation stays**, as something to do afterwards. The AI grades
+  only that.
+- **Not measured yet:** whether missed questions are known when they come back.
+  The numbers are in the flashcards (`reps`, `lapses`), but nothing shows them.

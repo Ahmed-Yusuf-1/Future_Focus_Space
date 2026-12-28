@@ -11,7 +11,7 @@ const SUPPORT_EMAIL = 'Ahmed.yusuf.6770@gmail.com';
 const QUESTIONS = [
   {
     title: 'How does the Spaced Repetition algorithm work?',
-    more: 'Spaced Repetition is being expanded in this app. The core idea is to review content right before you are likely to forget it, then increase intervals as your recall improves.',
+    more: 'You review each card just before you would forget it. After the answer you say how well you remembered it. A card you forgot comes back within minutes, one you knew after days, and later each time. The time is on each button.',
   },
   {
     title: 'Why did my timer stop?',
@@ -23,7 +23,7 @@ const QUESTIONS = [
   },
   {
     title: 'Does Active Recall work offline?',
-    more: 'Generating new AI summaries and grading needs internet, but cached study materials can load when you are offline.',
+    more: 'New questions and grading need a connection. A topic you have started goes on without one, and for a topic you had before you get the questions from last time.',
   },
   {
     title: 'Why are notifications not showing?',

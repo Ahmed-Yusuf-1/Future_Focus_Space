@@ -173,6 +173,22 @@ describe('decks', () => {
   });
 });
 
+test('missed questions go into one block for their topic', async () => {
+  await openApp('ann');
+  const due = Date.now() + 60_000;
+  const cards = [
+    { question: 'q1', answer: 'a1' },
+    { question: 'q2', answer: 'a2' },
+  ];
+  const deck = await data.keepAsCards(' Cells ', cards, due);
+  // Again the next day, with one more.
+  const again = [...cards, { question: 'q3', answer: 'a3' }];
+  expect(await data.keepAsCards('cells', again, due)).toBe(deck);
+  expect(await data.readDecks()).toMatchObject([
+    { id: deck, name: 'Cells', cardCount: 3, dueCount: 0, nextDue: due },
+  ]);
+});
+
 describe('when something goes wrong', () => {
   beforeEach(() => openApp('ann'));
 
@@ -342,10 +358,8 @@ describe('what older versions saved', () => {
     ]);
     expect(await data.readDueCards('1750000000000-x')).toEqual([oldCard]);
     expect(await data.readEvents('2026-12-28')).toEqual([biology]);
-    expect(await data.readQuiz('Cells')).toEqual({
-      summary: 's',
-      quiz: ['q?'],
-    });
+    // It has no answers, so nobody can study with it.
+    expect(await data.readQuiz('Cells')).toBeNull();
     expect(await data.readWeaknessesHere('cells')).toEqual(['light']);
     expect(await data.readWeaknessesHere('atoms')).toEqual(['ion']);
     expect(await data.readFocusMinutes()).toBe(175);
@@ -483,13 +497,20 @@ describe('deleting an account', () => {
 describe('topics', () => {
   beforeEach(() => openApp('ann'));
 
+  const question = (name) => ({
+    question: `${name}?`,
+    answer: `${name}!`,
+    points: ['p'],
+    concept: name,
+  });
+
   test('keep the quiz and what was hard apart', async () => {
-    await data.saveQuiz(' Cells', { summary: 's', quiz: ['q?'] });
+    await data.saveQuiz(' Cells', { summary: 's', questions: [question('q')] });
     await data.saveWeaknessesHere('cells', ['light']);
-    await data.saveQuiz('CELLS ', { summary: 't', quiz: ['r?'] });
+    await data.saveQuiz('CELLS ', { summary: 't', questions: [question('r')] });
     expect(await data.readQuiz('cells')).toEqual({
       summary: 't',
-      quiz: ['r?'],
+      questions: [question('r')],
     });
     expect(await data.readWeaknessesHere('Cells')).toEqual(['light']);
     expect(await data.readQuiz('constructor')).toBeNull();
@@ -499,7 +520,10 @@ describe('topics', () => {
   test('forget the oldest quizzes, but never what was hard', async () => {
     await data.saveWeaknessesHere('t0', ['light']);
     for (let i = 0; i <= 200; i += 1)
-      await data.saveQuiz(`t${i}`, { summary: 's', quiz: ['q?'] });
+      await data.saveQuiz(`t${i}`, {
+        summary: 's',
+        questions: [question('q')],
+      });
     expect(await data.readQuiz('t0')).toBeNull();
     expect(await data.readQuiz('t1')).not.toBeNull();
     expect(await data.readWeaknessesHere('t0')).toEqual(['light']);

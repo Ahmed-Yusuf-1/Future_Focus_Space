@@ -388,6 +388,7 @@ describe('everything else', () => {
       '_rate_limits/one',
       '_deleted_accounts/ada',
       '_push_receipts/ada',
+      '_ai_reports/one',
       'timers/one',
       'users/ada/notes/one',
     ]) {

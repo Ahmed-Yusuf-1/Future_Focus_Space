@@ -20,6 +20,12 @@
       "indexes": []
     },
     {
+      "collectionGroup": "_ai_reports",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "invitations",
       "fieldPath": "expiresAt",
       "ttl": true,

@@ -117,7 +117,7 @@ export default function Pomodoro() {
           )}
         </View>
         <PlanCard
-          steps={plan.steps}
+          plan={plan}
           onToggle={toggle}
           onEdit={() => setIsPlanning(true)}
           isRunning={timer !== null}

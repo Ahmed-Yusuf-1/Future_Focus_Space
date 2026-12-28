@@ -8,17 +8,20 @@ export type Plan = {
   /** What they wrote themself. */
   notes: string;
   steps: { text: string; isDone: boolean }[];
+  /** Whether AI made the steps of it. */
+  isFromAi: boolean;
 };
 const KEY = 'timerPlan';
-const NOTHING: Plan = { notes: '', steps: [] };
+const NOTHING: Plan = { notes: '', steps: [], isFromAi: false };
 
 function readPlan(text: string | null): Plan {
   try {
-    const { notes, steps } = JSON.parse(text ?? '');
+    const { notes, steps, isFromAi } = JSON.parse(text ?? '');
     if (typeof notes !== 'string' || !Array.isArray(steps)) return NOTHING;
     return {
       notes,
       steps: steps.filter((step) => typeof step?.text === 'string'),
+      isFromAi: isFromAi === true,
     };
   } catch {
     return NOTHING;
@@ -58,7 +61,7 @@ export function usePlan() {
     );
   };
   /** What was ticked off stays so while the rest of the list changes. */
-  const change = ({ notes, steps }: Partial<Plan>) => {
+  const change = ({ notes, steps, isFromAi }: Partial<Plan>) => {
     const done = plan.steps.filter((step) => step.isDone);
     put({
       notes: notes ?? plan.notes,
@@ -67,6 +70,7 @@ export function usePlan() {
           text,
           isDone: done.some((step) => step.text === text),
         })) ?? plan.steps,
+      isFromAi: isFromAi ?? plan.isFromAi,
     });
   };
   const toggle = (place: number) =>
