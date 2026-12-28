@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { useTheme } from '../ThemeContext';
+import { Appear } from '../ui/Appear';
 import { Button } from '../ui/Button';
 import { Notice } from '../ui/Notice';
 import { ProgressLine } from '../ui/ProgressLine';
@@ -34,7 +34,7 @@ export function Quiz({ recall, onStep }: { recall: Recall; onStep: Step }) {
             ? `Once more: ${left} ${left === 1 ? 'question' : 'questions'} left`
             : `Question ${done + 1} of ${done + left}`
         }
-        share={isAgain ? 1 : done / (done + left)}
+        share={isAgain ? undefined : done / (done + left)}
       />
       {given ? (
         <Compare
@@ -72,9 +72,9 @@ function Ask({
   };
   return (
     <>
-      <Animated.View entering={FadeIn.duration(200)}>
+      <Appear>
         <Panel label="Question" text={question} isLarge />
-      </Animated.View>
+      </Appear>
       <TextField
         label="Your answer, from memory"
         value={text}
@@ -120,9 +120,9 @@ function Compare({
     <>
       <Panel label="Question" text={question} />
       {text !== null && <Panel label="You said" text={text} />}
-      <Animated.View entering={FadeIn.duration(250)}>
+      <Appear>
         <Panel label="The answer" text={answer} isLarge tone="green" />
-      </Animated.View>
+      </Appear>
       {text !== null && (
         <View>
           <Text style={[styles.ask, { color: colors.text }]}>

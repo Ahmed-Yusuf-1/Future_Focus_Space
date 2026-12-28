@@ -11,6 +11,19 @@ export default defineConfig([
     rules: { 'import/namespace': 'off' },
   },
   {
+    files: ['**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXAttribute[name.name=/^(entering|exiting)$/]',
+          message:
+            'Leaves things invisible on phones with animations turned off. Use <Appear>.',
+        },
+      ],
+    },
+  },
+  {
     files: ['**/__tests__/**/*.{js,jsx,ts,tsx}'],
     languageOptions: {
       globals: globals.jest,

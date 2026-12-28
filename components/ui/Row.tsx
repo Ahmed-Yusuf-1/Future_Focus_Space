@@ -9,8 +9,8 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { useTheme } from '../ThemeContext';
+import { Appear } from './Appear';
 
 type Props = {
   icon: ReactNode;
@@ -138,12 +138,9 @@ export function FoldRow({
     >
       <Label icon={icon} title={title} about={about}>
         {isOpen && (
-          <Animated.Text
-            entering={FadeIn.duration(200)}
-            style={[styles.more, { color: colors.text }]}
-          >
-            {more}
-          </Animated.Text>
+          <Appear>
+            <Text style={[styles.more, { color: colors.text }]}>{more}</Text>
+          </Appear>
         )}
       </Label>
       <Feather

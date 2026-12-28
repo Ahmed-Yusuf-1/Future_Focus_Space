@@ -12,9 +12,11 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { Text: require('react-native').Text },
-  FadeIn: { duration: () => undefined },
+  default: { View: 'Animated.View', Text: 'Animated.Text' },
   useReducedMotion: () => false,
+  useSharedValue: () => ({ get: () => 1, set: () => {} }),
+  useAnimatedStyle: (look) => look(),
+  withTiming: (value) => value,
 }));
 const mockRouter = {
   dismissTo: jest.fn(),

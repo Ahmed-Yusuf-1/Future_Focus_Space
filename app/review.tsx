@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { CardDialog } from '@/components/cards/CardDialog';
 import { Flashcard, useCardMoves } from '@/components/cards/Flashcard';
 import { RatingButtons } from '@/components/cards/RatingButtons';
@@ -14,6 +14,7 @@ import { readDecks } from '@/components/data/decks';
 import { useReading } from '@/components/data/useReading';
 import { Rating, whenDue, type Grade } from '@/components/fsrsService';
 import { useTheme } from '@/components/ThemeContext';
+import { Appear } from '@/components/ui/Appear';
 import { BigButton } from '@/components/ui/BigButton';
 import { Button } from '@/components/ui/Button';
 import { Page } from '@/components/ui/Page';
@@ -156,13 +157,13 @@ function Finished({
         { backgroundColor: colors.card, borderColor: colors.cardBorder },
       ]}
     >
-      <Animated.View entering={ZoomIn.duration(350)}>
+      <Appear isGrowing duration={350}>
         <Ionicons
           name="checkmark-circle"
           size={64}
           color={colors.successText}
         />
-      </Animated.View>
+      </Appear>
       <Text
         accessibilityRole="header"
         style={[styles.title, { color: colors.text }]}

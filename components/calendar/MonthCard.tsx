@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { useTheme } from '../ThemeContext';
+import { Appear } from '../ui/Appear';
 import {
   dayName,
   fullDayName,
@@ -79,7 +79,7 @@ export function MonthCard({
           </Text>
         ))}
       </View>
-      <Animated.View key={month} entering={FadeIn.duration(180)}>
+      <Appear key={month}>
         {weeksOf(month).map((week, row) => (
           <View key={row} style={styles.week}>
             {week.map((dateKey, column) =>
@@ -99,7 +99,7 @@ export function MonthCard({
             )}
           </View>
         ))}
-      </Animated.View>
+      </Appear>
 
       <View style={styles.legend}>
         <View
@@ -191,6 +191,8 @@ function Day({
         ]}
       >
         <View
+          // Android forgets the round corners when a clear one gets a colour.
+          key={isSelected ? 'selected' : level}
           style={[
             styles.day,
             {
