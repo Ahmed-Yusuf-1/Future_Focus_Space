@@ -47,16 +47,20 @@ beforeEach(async () => {
   permission = { granted: true, canAskAgain: true };
   jest.clearAllMocks();
   Notifications.getPermissionsAsync.mockImplementation(async () => permission);
-  Notifications.getAllScheduledNotificationsAsync.mockImplementation(async () => [
-    ...planned.values(),
-  ]);
-  Notifications.scheduleNotificationAsync.mockImplementation(async (request) => {
-    planned.set(request.identifier, request);
-    return request.identifier;
-  });
-  Notifications.cancelScheduledNotificationAsync.mockImplementation(async (id) => {
-    planned.delete(id);
-  });
+  Notifications.getAllScheduledNotificationsAsync.mockImplementation(
+    async () => [...planned.values()],
+  );
+  Notifications.scheduleNotificationAsync.mockImplementation(
+    async (request) => {
+      planned.set(request.identifier, request);
+      return request.identifier;
+    },
+  );
+  Notifications.cancelScheduledNotificationAsync.mockImplementation(
+    async (id) => {
+      planned.delete(id);
+    },
+  );
   await switchTo(`person-${(people += 1)}`);
   await changeSetting('notifications', true);
   await changeSetting('sound', true);
@@ -121,11 +125,13 @@ test('go with notifications, and come back with them', async () => {
 test('leave with the person, also in the middle of being set', async () => {
   await addEvent(event('a'));
   await addEvent(event('b'));
-  Notifications.scheduleNotificationAsync.mockImplementationOnce(async (request) => {
-    planned.set(request.identifier, request);
-    await switchTo(null);
-    planned.clear();
-  });
+  Notifications.scheduleNotificationAsync.mockImplementationOnce(
+    async (request) => {
+      planned.set(request.identifier, request);
+      await switchTo(null);
+      planned.clear();
+    },
+  );
   await updateEventReminders();
   expect(ids()).toEqual([]);
 });

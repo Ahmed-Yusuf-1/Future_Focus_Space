@@ -11,8 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '../ThemeContext';
-import { Button } from '../ui/Button';
-import { Dialog } from '../ui/Dialog';
+import { Confirm } from '../ui/Confirm';
 
 const HOLD_MS = 1200;
 
@@ -96,28 +95,15 @@ export function HoldButton({
           </Text>
         </View>
       </Pressable>
-      <Dialog
+      <Confirm
         isOpen={isAsking}
-        onClose={() => setIsAsking(false)}
         title="End the session?"
-        actions={
-          <>
-            <Button title="Keep going" onPress={() => setIsAsking(false)} />
-            <Button
-              kind="plain"
-              title="End it"
-              onPress={() => {
-                setIsAsking(false);
-                onEnd();
-              }}
-            />
-          </>
-        }
-      >
-        <Text style={[styles.question, { color: colors.text }]}>
-          {question}
-        </Text>
-      </Dialog>
+        text={question}
+        yes="End it"
+        no="Keep going"
+        onYes={onEnd}
+        onClose={() => setIsAsking(false)}
+      />
     </>
   );
 }
@@ -133,7 +119,6 @@ const styles = StyleSheet.create({
   },
   fill: { ...StyleSheet.absoluteFill, transformOrigin: 'left' },
   text: { paddingHorizontal: 12, paddingVertical: 10 },
-  question: { fontFamily: 'Lato_400Regular', fontSize: 16, lineHeight: 23 },
   title: {
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
     fontSize: 17,

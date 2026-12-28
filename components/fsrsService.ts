@@ -1,116 +1,133 @@
-/**
- * FSRS (Free Spaced Repetition Scheduler) Service
- * This service implements the FSRS v6 algorithm logic.
- */
-
-import { 
-  fsrs, 
-  Rating, 
-  generatorParameters, 
-  Card, 
-  FSRS, 
-  State
+import {
+  fsrs,
+  generatorParameters,
+  Rating,
+  State,
+  type Card as FsrsCard,
+  type Grade,
 } from 'ts-fsrs';
-import type { Card as SavedCard } from './data/decks';
+import type { Card } from './data/decks';
 
 /**
- * Initialize FSRS with default v6 parameters.
- * enable_fuzz: true - Scatters due dates slightly to prevent clumping.
+ * When a flashcard comes back, worked out by FSRS (Free Spaced Repetition
+ * Scheduler). A new card, or one that was forgotten, comes back within minutes.
+ * After that it is days, more each time.
  */
-const params = generatorParameters({
-  enable_fuzz: true, 
-  request_retention: 0.9,
-});
+export { Rating, type Grade };
 
-const f: FSRS = fsrs(params);
+const scheduler = fsrs(
+  generatorParameters({
+    // Cards that were made together do not all come back on the same day.
+    enable_fuzz: true,
+    request_retention: 0.9,
+  }),
+);
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+/** A day of studying ends at four in the morning, not at midnight. */
+const DAY_STARTS = 4 * 60 * MINUTE;
 
 /**
- * Maps our Storage Card format to the ts-fsrs Card format
- * Using high-resolution Unix timestamps (ms) for precision.
+ * The scheduler counts days in UTC. Moved like this, a new day begins for it
+ * when it does for the person. Otherwise an evening in New York and the next
+ * morning would be the same day.
  */
-const mapToFSRSCard = (card: SavedCard): Card => {
-  return {
-    due: new Date(card.due),
-    stability: card.stability,
-    difficulty: card.difficulty,
+const toStudyTime = (time: number) =>
+  time - new Date(time).getTimezoneOffset() * MINUTE - DAY_STARTS;
+/** The number of the day this moment belongs to. */
+export const studyDay = (time: number) => Math.floor(toStudyTime(time) / DAY);
+
+/** When the day begins that is so many days after this moment. */
+function startOfDay(time: number, daysLater: number): number {
+  const day = new Date(time - DAY_STARTS);
+  day.setDate(day.getDate() + daysLater);
+  day.setHours(4, 0, 0, 0);
+  return day.getTime();
+}
+
+const isKnown = (card: Card) => card.state === State.Review;
+/** New or forgotten, and still coming back within minutes. */
+export const isLearning = (card: Card) =>
+  card.state === State.Learning || card.state === State.Relearning;
+
+/** What becomes of a card, for each of the four answers. */
+export type Outcomes = Record<Grade, Card>;
+
+/**
+ * The outcomes hold for as long as the card is on the screen. What is shown
+ * and what is saved are the same object, so they cannot differ.
+ */
+export function outcomesOf(card: Card, now: number): Outcomes {
+  const { learning_steps, stability, difficulty, reps, lapses, state } = card;
+  const known: FsrsCard = {
+    due: new Date(toStudyTime(card.due)),
+    last_review:
+      card.last_review === null
+        ? undefined
+        : new Date(toStudyTime(card.last_review)),
     elapsed_days: card.elapsed_days,
     scheduled_days: card.scheduled_days,
-    reps: card.reps,
-    lapses: card.lapses,
-    state: card.state as State,
-    last_review: card.last_review ? new Date(card.last_review) : undefined,
-    learning_steps: card.learning_steps,
+    ...{ learning_steps, stability, difficulty, reps, lapses, state },
   };
-};
+  const all = scheduler.repeat(known, new Date(toStudyTime(now)));
 
-/**
- * Maps the ts-fsrs Card result back to our Storage Card format.
- * Returns timestamps as high-resolution Unix epoch milliseconds.
- */
-const mapFromFSRSCard = (
-  originalCard: SavedCard, 
-  updatedFSRSCard: Card
-): SavedCard => {
+  const outcome = (grade: Grade): Card => {
+    const next = all[grade].card;
+    const waits = next.due.getTime() - toStudyTime(now);
+    return {
+      ...card,
+      // Ready when the day begins, not at the hour of the last review.
+      due:
+        next.scheduled_days > 0
+          ? startOfDay(now, next.scheduled_days)
+          : now + waits,
+      stability: next.stability,
+      difficulty: next.difficulty,
+      elapsed_days: next.elapsed_days,
+      scheduled_days: next.scheduled_days,
+      reps: next.reps,
+      lapses: next.lapses,
+      state: next.state,
+      learning_steps: next.learning_steps,
+      last_review: now,
+      last_rating: grade,
+    };
+  };
   return {
-    ...originalCard,
-    due: updatedFSRSCard.due.getTime(), // Unix Milliseconds
-    stability: updatedFSRSCard.stability,
-    difficulty: updatedFSRSCard.difficulty,
-    elapsed_days: updatedFSRSCard.elapsed_days,
-    scheduled_days: updatedFSRSCard.scheduled_days,
-    reps: updatedFSRSCard.reps,
-    lapses: updatedFSRSCard.lapses,
-    state: updatedFSRSCard.state,
-    last_review: updatedFSRSCard.last_review?.getTime() ?? null,
-    learning_steps: updatedFSRSCard.learning_steps,
+    [Rating.Again]: outcome(Rating.Again),
+    [Rating.Hard]: outcome(Rating.Hard),
+    [Rating.Good]: outcome(Rating.Good),
+    [Rating.Easy]: outcome(Rating.Easy),
   };
-};
+}
 
-/**
- * Calculates the next review state for a card based on the user's rating.
- */
-export const calculateNextReviewState = (
-  card: SavedCard, 
-  grade: Rating
-): SavedCard => {
+const count = (number: number, unit: string) =>
+  `${number} ${unit}${number === 1 ? '' : 's'}`;
 
-  if (grade === Rating.Manual){
-    throw new Error("Manual is not supported for this review calculation")
+/** How long a card waits, short enough for a button. */
+export function waitOf(card: Card, now: number): string {
+  if (!isKnown(card) || card.scheduled_days < 1) {
+    const minutes = Math.max(1, Math.round((card.due - now) / MINUTE));
+    return minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60)} h`;
   }
+  return daysInWords(card.scheduled_days);
+}
 
-  const fsrsCard = mapToFSRSCard(card);
-  const now = new Date();
-  const schedulingCards = f.repeat(fsrsCard, now);
-  const result = schedulingCards[grade];
-  
-  return mapFromFSRSCard(card, result.card);
-};
+export function daysInWords(days: number): string {
+  if (days < 60) return count(days, 'day');
+  if (days < 365) return count(Math.round(days / 30.4), 'month');
+  return count(Math.round((days / 365) * 10) / 10, 'year');
+}
 
-/**
- * Predicts the next review intervals for all 4 ratings with Fuzzing enabled.
- */
-export const getNextReviewIntervals = (card: SavedCard) => {
-  const fsrsCard = mapToFSRSCard(card);
-  const now = new Date();
-  const schedulingCards = f.repeat(fsrsCard, now);
-
-  const formatInterval = (date: Date) => {
-    const diffMs = date.getTime() - now.getTime();
-    const diffMins = Math.round(diffMs / (1000 * 60));
-    
-    if (diffMins < 60) return `${Math.max(1, diffMins)}m`;
-    if (diffMins < 1440) return `${Math.round(diffMins / 60)}h`;
-    
-    const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
-    return `${Math.max(1, diffDays)}d`;
-  };
-
-  return {
-    [Rating.Again]: formatInterval(schedulingCards[Rating.Again].card.due),
-    [Rating.Hard]: formatInterval(schedulingCards[Rating.Hard].card.due),
-    [Rating.Good]: formatInterval(schedulingCards[Rating.Good].card.due),
-    [Rating.Easy]: formatInterval(schedulingCards[Rating.Easy].card.due),
-  };
-};
-
-export { Rating };
+/** When something is due, in a sentence: "comes back tomorrow". */
+export function whenDue(due: number, now: number): string {
+  if (due <= now) return 'now';
+  const days = studyDay(due) - studyDay(now);
+  if (days === 1) return 'tomorrow';
+  if (days > 1) return `in ${daysInWords(days)}`;
+  const minutes = Math.ceil((due - now) / MINUTE);
+  return minutes < 60
+    ? `in ${count(minutes, 'minute')}`
+    : `in ${count(Math.round(minutes / 60), 'hour')}`;
+}

@@ -4,7 +4,6 @@ import LottieView from 'lottie-react-native';
 import { AntDesign, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { useFocusEffect, useIsFocused } from 'expo-router/react-navigation';
-import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import { useSession } from '@/components/session/session';
 import { withAccount } from '@/components/session/withAccount';
 import { useSettings } from '@/components/settings';
@@ -36,6 +35,7 @@ import {
   waitForFriend,
 } from '@/components/together/session';
 import { TogetherCard } from '@/components/together/TogetherCard';
+import { BigButton } from '@/components/ui/BigButton';
 import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
 import { Choices } from '@/components/ui/Row';
@@ -194,23 +194,19 @@ function Beginning() {
         />
       )}
       {!together && (
-        <OrganicCard
+        <BigButton
           title="Invite a Friend"
+          tone="blue"
           onPress={() =>
             withAccount('Studying with a friend', () => setIsInviting(true))
           }
-          color={colors.blue}
-          height={56}
-          borderRadius={20}
-          fontSize={17}
-          showArrow={false}
-          icon={
+          icon={(color) => (
             <MaterialCommunityIcons
               name="account-multiple-plus"
               size={20}
-              color={colors.text}
+              color={color}
             />
-          }
+          )}
         />
       )}
       <InviteDialog
@@ -226,26 +222,11 @@ function Beginning() {
   );
 }
 
-function StartButton({
-  title,
-  onPress,
-}: {
-  title: string;
-  onPress: () => void;
-}) {
-  const { isDark, colors } = useTheme();
-  const onButton = isDark ? colors.text : organicTheme.bone;
+function StartButton(props: { title: string; onPress: () => void }) {
   return (
-    <OrganicCard
-      title={title}
-      onPress={onPress}
-      color={isDark ? '#4A5568' : organicTheme.charcoal}
-      textColor={onButton}
-      height={56}
-      borderRadius={20}
-      fontSize={17}
-      showArrow={false}
-      icon={<AntDesign name="hourglass" size={18} color={onButton} />}
+    <BigButton
+      {...props}
+      icon={(color) => <AntDesign name="hourglass" size={18} color={color} />}
     />
   );
 }

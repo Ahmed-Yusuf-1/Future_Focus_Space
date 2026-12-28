@@ -146,6 +146,7 @@ function App() {
             <Stack.Screen name="activeRecall" />
             <Stack.Screen name="spacedRepetition" />
             <Stack.Screen name="spacedRepetitionBlock" />
+            <Stack.Screen name="review" />
             <Stack.Screen name="deepWork" />
             <Stack.Screen name="editProfile" />
             <Stack.Screen name="autoStartTimers" />

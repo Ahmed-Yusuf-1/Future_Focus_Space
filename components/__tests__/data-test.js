@@ -70,15 +70,13 @@ describe('decks', () => {
   beforeEach(() => openApp('ann'));
 
   test('keep their cards, also after the app was closed', async () => {
-    const [deck] = await data.addDeck('  Biology ');
-    await data.addCard(deck.id, ' What is ATP? ', 'Energy');
+    const deck = await data.addDeck('  Biology ');
+    await data.addCard(deck, ' What is ATP? ', 'Energy');
     await openApp('ann');
-    expect(await data.readDecks()).toEqual([
-      { id: deck.id, name: 'Biology', cardCount: 1 },
+    expect(await data.readDecks()).toMatchObject([
+      { id: deck, name: 'Biology', cardCount: 1, dueCount: 1 },
     ]);
-    const due = await data.readDueCards(deck.id);
-    expect(due.name).toBe('Biology');
-    expect(due.cards).toMatchObject([
+    expect(await data.readDueCards(deck)).toMatchObject([
       {
         question: 'What is ATP?',
         answer: 'Energy',
@@ -88,39 +86,90 @@ describe('decks', () => {
     ]);
   });
 
-  test('take a card away until it is due again', async () => {
-    const [deck] = await data.addDeck('Biology');
-    await data.addCard(deck.id, 'q', 'a');
-    const [card] = (await data.readDueCards(deck.id)).cards;
+  test('take a card away until it is due again, and can take that back', async () => {
+    const deck = await data.addDeck('Biology');
+    await data.addCard(deck, 'q', 'a');
+    const [card] = await data.readDueCards(deck);
     expect(await data.countDueCards()).toBe(1);
-    await data.reviewCard(card.id, 4);
-    expect((await data.readDueCards(deck.id)).cards).toEqual([]);
+    // Changed while the review was open: the new text stays.
+    await data.editCard(card.id, 'better', ' answer ');
+    const due = Date.now() + 60_000;
+    await data.saveReview({ ...card, due, reps: 1, last_rating: 4 });
+    expect(await data.readDueCards(deck)).toEqual([]);
     expect(await data.countDueCards()).toBe(0);
+    expect(await data.readDeck(deck)).toMatchObject({
+      cardCount: 1,
+      dueCount: 0,
+      nextDue: due,
+    });
+    expect(await data.readDueCards(deck, due)).toMatchObject([
+      { question: 'better', answer: 'answer', reps: 1, last_rating: 4 },
+    ]);
 
-    const inTwoMonths = Date.now() + 60 * 24 * 60 * 60 * 1000;
-    jest.spyOn(Date, 'now').mockReturnValue(inTwoMonths);
-    const [again] = (await data.readDueCards(deck.id)).cards;
-    expect(again).toMatchObject({ id: card.id, reps: 1, last_rating: 4 });
-    expect(again.due).toBeGreaterThan(card.due);
+    await data.saveReview(card);
+    expect(await data.readDueCards(null)).toMatchObject([
+      { id: card.id, question: 'better', reps: 0, last_rating: null },
+    ]);
   });
 
   test('take their cards with them when they are deleted', async () => {
-    const [deck] = await data.addDeck('Biology');
-    await data.addCard(deck.id, 'q', 'a');
-    expect(await data.deleteDeck(deck.id)).toEqual([]);
+    const deck = await data.addDeck('Biology');
+    await data.addCard(deck, 'q', 'a');
+    await data.deleteDeck(deck);
+    expect(await data.readDecks()).toEqual([]);
     const left = await data.read((db) => db.getAllAsync('SELECT * FROM cards'));
     expect(left).toEqual([]);
-    expect(await data.readDueCards(deck.id)).toBeNull();
+    expect(await data.readDeck(deck)).toBeNull();
     // A card for a deck that is gone is an error, not a lost card.
-    await expect(data.addCard(deck.id, 'q', 'a')).rejects.toThrow();
+    await expect(data.addCard(deck, 'q', 'a')).rejects.toThrow();
   });
 
   test('do not lose anything when many changes come at once', async () => {
-    const [deck] = await data.addDeck('Biology');
+    const deck = await data.addDeck('Biology');
     await Promise.all(
-      Array.from({ length: 50 }, (_, i) => data.addCard(deck.id, `q${i}`, 'a')),
+      Array.from({ length: 50 }, (_, i) => data.addCard(deck, `q${i}`, 'a')),
     );
     expect((await data.readDecks())[0].cardCount).toBe(50);
+  });
+
+  test('are reviewed one by one or all together', async () => {
+    const biology = await data.addDeck('Biology');
+    const law = await data.addDeck('Law');
+    await data.addCard(biology, 'cell', 'a');
+    await data.addCard(law, 'contract', 'a');
+    const questions = async (deck) =>
+      (await data.readDueCards(deck)).map((card) => card.question);
+    expect(await questions(law)).toEqual(['contract']);
+    expect(await questions(null)).toEqual(['cell', 'contract']);
+  });
+
+  test('find, change and delete their cards', async () => {
+    const deck = await data.addDeck('Biology');
+    await data.renameDeck(deck, ' Maths ');
+    expect((await data.readDeck(deck)).name).toBe('Maths');
+    await data.addCard(deck, 'What is 50% of 4?', 'Two');
+    await data.addCard(deck, 'What is 5000 : 2?', '2500');
+    await data.addCard(deck, 'a_b', 'back\\slash');
+    const find = async (search, limit = 10) =>
+      (await data.readCards(deck, { search, limit })).map(
+        (card) => card.question,
+      );
+    expect(await find('')).toEqual([
+      'a_b',
+      'What is 5000 : 2?',
+      'What is 50% of 4?',
+    ]);
+    expect(await find('', 2)).toHaveLength(2);
+    expect(await find(' two ')).toEqual(['What is 50% of 4?']);
+    // Signs that mean something in a search are only signs.
+    expect(await find('50%')).toEqual(['What is 50% of 4?']);
+    expect(await find('_')).toEqual(['a_b']);
+    expect(await find('\\')).toEqual(['a_b']);
+    expect(await find("'")).toEqual([]);
+
+    const [card] = await data.readCards(deck, { search: 'two', limit: 1 });
+    await data.deleteCard(card.id);
+    expect(await find('two')).toEqual([]);
   });
 });
 
@@ -283,7 +332,7 @@ describe('what older versions saved', () => {
     ]);
   };
   const expectAll = async () => {
-    expect(await data.readDecks()).toEqual([
+    expect(await data.readDecks()).toMatchObject([
       { id: '1750000000000-x', name: 'Biology', cardCount: 1 },
       {
         id: '1750000000001-y',
@@ -291,9 +340,7 @@ describe('what older versions saved', () => {
         cardCount: 0,
       },
     ]);
-    expect((await data.readDueCards('1750000000000-x')).cards).toEqual([
-      oldCard,
-    ]);
+    expect(await data.readDueCards('1750000000000-x')).toEqual([oldCard]);
     expect(await data.readEvents('2026-12-28')).toEqual([biology]);
     expect(await data.readQuiz('Cells')).toEqual({
       summary: 's',
@@ -406,9 +453,9 @@ describe('what older versions saved', () => {
     );
     await openApp('ann');
     const due = await data.readDueCards('d');
-    expect(due.cards).toHaveLength(5000);
-    expect(due.cards[4999].question).toBe(`ما هي 4999? 日本 "'`);
-    expect(due.cards[0].due).toBe(Date.UTC(2025, 0, 1));
+    expect(due).toHaveLength(5000);
+    expect(due[4999].question).toBe(`ما هي 4999? 日本 "'`);
+    expect(due[0].due).toBe(Date.UTC(2025, 0, 1));
   });
 });
 
