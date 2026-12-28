@@ -1,18 +1,32 @@
 import { change, read, withDataOf } from './database';
 import { addDays, dateKeyOf } from './dates';
-import { newId } from './newId';
 
 /** How much someone has studied, and on which days they were here. */
 
-export const addFocusSession = (minutes: number) =>
-  change((db) =>
-    db.runAsync(
-      'INSERT INTO focus_sessions (id, ended_at, minutes) VALUES (?, ?, ?)',
-      newId(),
-      Date.now(),
-      minutes,
-    ),
-  );
+/**
+ * Saves the timer together with the sessions that it has finished. In one step,
+ * so that a session counts once and only once, whatever happens in between.
+ */
+export const saveTimer = (
+  timer: string | null,
+  finished: { id: string; endedAt: number; minutes: number }[],
+) =>
+  change(async (db) => {
+    for (const { id, endedAt, minutes } of finished)
+      await db.runAsync(
+        'INSERT OR IGNORE INTO focus_sessions (id, ended_at, minutes) VALUES (?, ?, ?)',
+        id,
+        endedAt,
+        minutes,
+      );
+    if (timer === null)
+      await db.runAsync("DELETE FROM saved WHERE key = 'timer'");
+    else
+      await db.runAsync(
+        "INSERT OR REPLACE INTO saved (key, value) VALUES ('timer', ?)",
+        timer,
+      );
+  });
 
 export const readFocusMinutes = () =>
   read(async (db) => {

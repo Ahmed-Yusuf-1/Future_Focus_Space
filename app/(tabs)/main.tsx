@@ -12,6 +12,8 @@ import { ChangingWord, HERO_SCALE } from '@/components/home/ChangingWord';
 import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import { useSessionUser } from '@/components/session/session';
 import { useTheme } from '@/components/ThemeContext';
+import { describeTimer } from '@/components/timer/describe';
+import { useMinutesLeft, useTimer } from '@/components/timer/timer';
 import { Page, Section } from '@/components/ui/Page';
 import { useNavigationGuard } from '@/components/useNavigationGuard';
 
@@ -46,15 +48,7 @@ export default function Home() {
             />
           }
         />
-        <OrganicCard
-          title="Pomodoro Flow"
-          subtitle="Balanced cycles of focus and rest."
-          color={colors.beige}
-          height={120}
-          paddingVertical={13}
-          onPress={open('/pomodoro')}
-          icon={<AntDesign name="hourglass" size={20} color={colors.text} />}
-        />
+        <PomodoroCard onPress={open('/pomodoro')} />
         <OrganicCard
           title="Spaced Repetition"
           subtitle={
@@ -120,6 +114,28 @@ function Hero() {
 }
 
 /** How many flashcards wait, counted again each time Home is shown. */
+/** Shows the timer while it runs, so that nobody has to open it to look. */
+function PomodoroCard({ onPress }: { onPress: () => void }) {
+  const { colors } = useTheme();
+  const timer = useTimer();
+  const minutes = useMinutesLeft();
+  return (
+    <OrganicCard
+      title="Pomodoro Flow"
+      subtitle={
+        timer
+          ? describeTimer(timer, minutes)
+          : 'Balanced cycles of focus and rest.'
+      }
+      color={colors.beige}
+      height={120}
+      paddingVertical={13}
+      onPress={onPress}
+      icon={<AntDesign name="hourglass" size={20} color={colors.text} />}
+    />
+  );
+}
+
 function useDueCount() {
   const [count, setCount] = useState(0);
   useFocusEffect(

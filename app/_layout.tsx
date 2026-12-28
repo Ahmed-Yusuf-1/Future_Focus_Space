@@ -28,6 +28,8 @@ import {
   type HomeRoute,
 } from '@/components/session/stage';
 import { ThemeProvider, useTheme } from '@/components/ThemeContext';
+import { useIsTimerKnown, useTimerOf } from '@/components/timer/timer';
+import { useTogetherAs } from '@/components/together/session';
 import { useInactivityReengagement } from '@/components/useInactivityReengagement';
 import { usePushNotifications } from '@/components/usePushNotifications';
 import { useTimeInApp } from '@/components/useTimeInApp';
@@ -90,7 +92,13 @@ function App() {
   useBackToHome(screen, home);
   useHeldLink(session, isLaunched);
   usePushNotifications(session, isLaunched);
-  useTimeInApp(user?.uid ?? (stage === 'guest' ? GUEST : null));
+  const person = user?.uid ?? (stage === 'guest' ? GUEST : null);
+  useTimeInApp(person);
+  useTimerOf(person);
+  useTogetherAs(
+    stage === 'ready' ? (user?.email ?? null) : null,
+    useIsTimerKnown(),
+  );
   useInactivityReengagement(open.app ? user : null, segments.join('/'));
 
   return (
