@@ -1,3 +1,4 @@
 <resources>
   <color name="splashscreen_background">#1A1D21</color>
+  <color name="accent">#A9C1CF</color>
 </resources>

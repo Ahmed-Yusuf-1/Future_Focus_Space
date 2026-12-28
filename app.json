@@ -76,6 +76,10 @@
       "./plugins/withStateKeptOnTextSize",
       "./plugins/withExactAlarms",
       [
+        "./plugins/withAccentColor",
+        { "light": "#34495E", "dark": "#A9C1CF" }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {

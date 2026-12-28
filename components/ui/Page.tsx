@@ -122,6 +122,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: 'PlayfairDisplay_400Regular',
+    fontVariant: ['lining-nums'],
     fontSize: 34,
     lineHeight: 44,
   },
@@ -135,6 +136,7 @@ const styles = StyleSheet.create({
   section: { marginTop: 28, gap: 12 },
   sectionTitle: {
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
+    fontVariant: ['lining-nums'],
     fontSize: 19,
     lineHeight: 26,
   },

@@ -79,6 +79,8 @@ const styles = StyleSheet.create({
   label: { fontFamily: 'Lato_400Regular', fontSize: 15, lineHeight: 20 },
   picker: { alignSelf: 'flex-start' },
   button: {
+    // As high as the other one, when that has two lines.
+    flexGrow: 1,
     minHeight: 52,
     borderWidth: 1.5,
     borderRadius: 14,
