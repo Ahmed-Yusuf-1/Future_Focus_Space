@@ -1,0 +1,488 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { phone } from 'expo-sqlite';
+import * as fs from 'fs';
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+const DECKS = '@focus_space_spaced_repetition_blocks_v1';
+const EVENTS = 'calendar.events.v1';
+const old = (key) => AsyncStorage.getItem(key);
+
+let data;
+/** Opens the app: every module starts again, only what was saved is left. */
+async function openApp(person = null) {
+  phone.closeApp();
+  jest.resetModules();
+  // The same storage as before, not a new one.
+  jest.doMock('@react-native-async-storage/async-storage', () => AsyncStorage);
+  data = {
+    ...require('../data/database'),
+    ...require('../data/decks'),
+    ...require('../data/events'),
+    ...require('../data/topics'),
+    ...require('../data/activity'),
+    ...require('../data/saved'),
+  };
+  if (person) await data.switchTo(person);
+}
+
+const biology = {
+  id: 'e1',
+  title: 'Biology',
+  dateKey: '2026-12-30',
+  time: '14:30',
+  durationMinutes: 45,
+  technique: 'Active Recall',
+  techniqueSummary: null,
+  notes: 'Chapter 2',
+};
+const oldCard = {
+  id: '1760000000000-abc',
+  question: 'What is ATP?',
+  answer: 'Energy',
+  due: 1760000000000,
+  stability: 3.2,
+  difficulty: 5.1,
+  elapsed_days: 2,
+  scheduled_days: 3,
+  reps: 4,
+  lapses: 1,
+  state: 2,
+  learning_steps: 0,
+  last_review: 1759700000000,
+  last_rating: 3,
+};
+const oldDecks = JSON.stringify([
+  { id: '1750000000000-x', name: 'Biology', cards: [oldCard] },
+  { id: '1750000000001-y', name: "O'Neill; DROP TABLE decks", cards: [] },
+]);
+
+beforeEach(async () => {
+  phone.wipe();
+  jest.restoreAllMocks();
+  jest.spyOn(console, 'warn').mockImplementation(() => {});
+  await AsyncStorage.clear();
+});
+
+describe('decks', () => {
+  beforeEach(() => openApp('ann'));
+
+  test('keep their cards, also after the app was closed', async () => {
+    const [deck] = await data.addDeck('  Biology ');
+    await data.addCard(deck.id, ' What is ATP? ', 'Energy');
+    await openApp('ann');
+    expect(await data.readDecks()).toEqual([
+      { id: deck.id, name: 'Biology', cardCount: 1 },
+    ]);
+    const due = await data.readDueCards(deck.id);
+    expect(due.name).toBe('Biology');
+    expect(due.cards).toMatchObject([
+      { question: 'What is ATP?', answer: 'Energy', state: 0, last_review: null },
+    ]);
+  });
+
+  test('take a card away until it is due again', async () => {
+    const [deck] = await data.addDeck('Biology');
+    await data.addCard(deck.id, 'q', 'a');
+    const [card] = (await data.readDueCards(deck.id)).cards;
+    await data.reviewCard(card.id, 4);
+    expect((await data.readDueCards(deck.id)).cards).toEqual([]);
+
+    const inTwoMonths = Date.now() + 60 * 24 * 60 * 60 * 1000;
+    jest.spyOn(Date, 'now').mockReturnValue(inTwoMonths);
+    const [again] = (await data.readDueCards(deck.id)).cards;
+    expect(again).toMatchObject({ id: card.id, reps: 1, last_rating: 4 });
+    expect(again.due).toBeGreaterThan(card.due);
+  });
+
+  test('take their cards with them when they are deleted', async () => {
+    const [deck] = await data.addDeck('Biology');
+    await data.addCard(deck.id, 'q', 'a');
+    expect(await data.deleteDeck(deck.id)).toEqual([]);
+    const left = await data.read((db) => db.getAllAsync('SELECT * FROM cards'));
+    expect(left).toEqual([]);
+    expect(await data.readDueCards(deck.id)).toBeNull();
+    // A card for a deck that is gone is an error, not a lost card.
+    await expect(data.addCard(deck.id, 'q', 'a')).rejects.toThrow();
+  });
+
+  test('do not lose anything when many changes come at once', async () => {
+    const [deck] = await data.addDeck('Biology');
+    await Promise.all(
+      Array.from({ length: 50 }, (_, i) => data.addCard(deck.id, `q${i}`, 'a')),
+    );
+    expect((await data.readDecks())[0].cardCount).toBe(50);
+  });
+});
+
+describe('when something goes wrong', () => {
+  beforeEach(() => openApp('ann'));
+
+  test('reading fails instead of showing nothing', async () => {
+    await data.addDeck('Biology');
+    phone.failOn(/FROM decks/);
+    await expect(data.readDecks()).rejects.toThrow('full');
+    phone.failOn(null);
+    expect(await data.readDecks()).toHaveLength(1);
+  });
+
+  test('a change that fails halfway changes nothing', async () => {
+    await data.save({ a: '1', b: '1' });
+    await expect(
+      data.change(async (db) => {
+        await db.runAsync("UPDATE saved SET value = '2' WHERE key = 'a'");
+        throw new Error('closed');
+      }),
+    ).rejects.toThrow('closed');
+    expect(await data.readSaved('a')).toBe('1');
+    // And the next one works.
+    await data.save({ a: '3' });
+    expect(await data.readSaved('a')).toBe('3');
+  });
+
+  test('a database that does not open is tried again', async () => {
+    await openApp('ann');
+    phone.failOn(/OPEN/);
+    await expect(data.readDecks()).rejects.toThrow();
+    phone.failOn(null);
+    expect(await data.readDecks()).toEqual([]);
+  });
+
+  test('nobody reads or writes while nobody is signed in', async () => {
+    await data.switchTo(null);
+    await expect(data.readDecks()).rejects.toThrow('Nobody');
+    await expect(data.addDeck('Biology')).rejects.toThrow('Nobody');
+  });
+});
+
+describe('several people on one phone', () => {
+  test('never see what belongs to the other', async () => {
+    await openApp('ann');
+    await data.addDeck('Biology');
+    await data.addFocusSession(25);
+    await data.switchTo(null);
+    await data.switchTo('bob');
+    expect(await data.readDecks()).toEqual([]);
+    expect(await data.readFocusMinutes()).toBe(0);
+    await data.addDeck('Law');
+    await data.switchTo(null);
+    await data.switchTo('ann');
+    expect(await data.readDecks()).toMatchObject([{ name: 'Biology' }]);
+    expect(await data.readFocusMinutes()).toBe(25);
+  });
+
+  test('keep work with the person who started it', async () => {
+    await openApp('ann');
+    const adding = data.addDeck('Biology');
+    await data.switchTo(null);
+    await data.switchTo('bob');
+    await adding;
+    expect(await data.readDecks()).toEqual([]);
+    await data.switchTo('ann');
+    expect(await data.readDecks()).toHaveLength(1);
+  });
+
+  test('screens forget what they remember, except for a guest who signs in', async () => {
+    await openApp();
+    const forget = jest.fn();
+    data.onPersonChanged(forget);
+    await data.switchTo('guest');
+    forget.mockClear();
+    await data.switchTo('ann');
+    expect(forget).not.toHaveBeenCalled();
+    await data.switchTo(null);
+    await data.switchTo('bob');
+    expect(forget).toHaveBeenCalled();
+  });
+});
+
+describe('from trying the timer to an account', () => {
+  const asGuest = async () => {
+    await openApp('ann');
+    await data.addFocusSession(100);
+    await data.save({ timer: 'old' });
+    await openApp('guest');
+    await data.addFocusSession(25);
+    await data.save({ timer: 'running' });
+  };
+  const expectBoth = async () => {
+    expect(await data.readFocusMinutes()).toBe(125);
+    expect(await data.readSaved('timer')).toBe('running');
+    // A new guest starts with nothing.
+    await data.switchTo(null);
+    await data.switchTo('guest');
+    expect(await data.readFocusMinutes()).toBe(0);
+    // And it is not counted a second time.
+    await openApp('ann');
+    expect(await data.readFocusMinutes()).toBe(125);
+  };
+
+  test('takes the timer and the minutes along', async () => {
+    await asGuest();
+    await data.switchTo('ann');
+    await expectBoth();
+  });
+
+  test.each([
+    ['reading what the guest did', /SELECT \* FROM focus_sessions/],
+    ['copying it', /INTO focus_sessions/],
+    ['finishing the copy', /COMMIT/],
+  ])('loses nothing when it fails at %s', async (_, pattern) => {
+    await asGuest();
+    phone.failOn(pattern);
+    await data.switchTo('ann');
+    await data.readSaved('timer').catch(() => {});
+    phone.failOn(null);
+    await openApp('ann');
+    await expectBoth();
+  });
+
+  test('loses nothing when it closes before the guest was deleted', async () => {
+    await asGuest();
+    AsyncStorage.removeItem.mockRejectedValueOnce(new Error('closed'));
+    await data.switchTo('ann');
+    await data.readSaved('timer').catch(() => {});
+    await openApp('ann');
+    await expectBoth();
+  });
+});
+
+describe('what older versions saved', () => {
+  const fill = async () => {
+    await AsyncStorage.multiSet([
+      [DECKS, oldDecks],
+      [EVENTS, JSON.stringify([{ ...biology, reminderNotificationId: 'r' }])],
+      [
+        'activeRecallStudyMaterialsCacheV1',
+        '{"cells":{"summary":"s","quiz":["q?"],"updatedAt":5}}',
+      ],
+      [
+        'activeRecallWeaknessesCacheV1',
+        '{"cells":{"weaknesses":["light"],"updatedAt":5},"atoms":{"weaknesses":["ion"],"updatedAt":6}}',
+      ],
+      ['pomodoroTotalMinutes', '175'],
+      ['launchStreak:ann', '3'],
+      ['lastLaunchDate:ann', '2026-12-27'],
+      ['appUsageSecondsByDay:ann', '{"2026-12-27":600,"2026-12-01":60}'],
+      ['notificationsEnabled', 'false'],
+    ]);
+  };
+  const expectAll = async () => {
+    expect(await data.readDecks()).toEqual([
+      { id: '1750000000000-x', name: 'Biology', cardCount: 1 },
+      { id: '1750000000001-y', name: "O'Neill; DROP TABLE decks", cardCount: 0 },
+    ]);
+    expect((await data.readDueCards('1750000000000-x')).cards).toEqual([oldCard]);
+    expect(await data.readEvents('2026-12-28')).toEqual([biology]);
+    expect(await data.readQuiz('Cells')).toEqual({ summary: 's', quiz: ['q?'] });
+    expect(await data.readWeaknessesHere('cells')).toEqual(['light']);
+    expect(await data.readWeaknessesHere('atoms')).toEqual(['ion']);
+    expect(await data.readFocusMinutes()).toBe(175);
+    expect(await data.readTimeInApp()).toEqual({
+      '2026-12-01': 60,
+      '2026-12-25': 0,
+      '2026-12-26': 0,
+      '2026-12-27': 600,
+    });
+  };
+
+  test('is taken over once, and then removed', async () => {
+    await fill();
+    await openApp('ann');
+    await expectAll();
+    expect(await old(DECKS)).toBeNull();
+    expect(await old('launchStreak:ann')).toBeNull();
+    expect(await old('notificationsEnabled')).toBe('false');
+    // Deleting something is not undone by the next start.
+    await data.deleteDeck('1750000000000-x');
+    await openApp('ann');
+    expect(await data.readDecks()).toHaveLength(1);
+    // The next person does not get it as well.
+    await data.switchTo('bob');
+    expect(await data.readDecks()).toEqual([]);
+  });
+
+  test.each([
+    ['making the tables', /CREATE TABLE/],
+    ['saving the decks', /INTO decks/],
+    ['saving the days', /INTO days/],
+    ['noting that it is done', /REPLACE INTO saved/],
+  ])('is not lost or doubled when it fails at %s', async (_, pattern) => {
+    await fill();
+    phone.failOn(pattern);
+    await openApp('ann');
+    await expect(data.readDecks()).rejects.toThrow();
+    phone.failOn(null);
+    await openApp('ann');
+    await expectAll();
+  });
+
+  test('is not lost when the old storage fails for a moment', async () => {
+    await fill();
+    await openApp('ann');
+    AsyncStorage.getItem.mockRejectedValueOnce(new Error('locked'));
+    await expect(data.readDecks()).rejects.toThrow('locked');
+    await expectAll();
+  });
+
+  test('is not removed when it is too large for Android to read', async () => {
+    await fill();
+    const getItem = AsyncStorage.getItem.getMockImplementation();
+    AsyncStorage.getItem.mockImplementation(async (key) => {
+      if (key === DECKS) throw new Error('Row too big to fit into CursorWindow');
+      return getItem(key);
+    });
+    await openApp('ann');
+    expect(await data.readFocusMinutes()).toBe(175);
+    AsyncStorage.getItem.mockImplementation(getItem);
+    expect(await old(DECKS)).toBe(oldDecks);
+    expect(await old(EVENTS)).toBeNull();
+  });
+
+  test('is kept as it is when it is damaged', async () => {
+    await fill();
+    await AsyncStorage.setItem(DECKS, oldDecks.slice(0, 100));
+    await openApp('ann');
+    expect(await data.readDecks()).toEqual([]);
+    expect(await data.readSaved(`unreadable:${DECKS}`)).toBe(
+      oldDecks.slice(0, 100),
+    );
+    expect(await data.readFocusMinutes()).toBe(175);
+  });
+
+  test('goes to its owner when two people used the version before', async () => {
+    await fill();
+    await AsyncStorage.multiSet([
+      ['accountData.owner', 'ann'],
+      [`accountData.saved:bob:${DECKS}`, '[{"id":"b","name":"Law","cards":[]}]'],
+      ['accountData.saved:bob:pomodoroTotalMinutes', '10'],
+    ]);
+    await openApp('bob');
+    expect(await data.readDecks()).toMatchObject([{ name: 'Law' }]);
+    expect(await data.readFocusMinutes()).toBe(10);
+    expect(await old(DECKS)).toBe(oldDecks);
+    await openApp('ann');
+    await expectAll();
+  });
+
+  test('is complete with thousands of cards', async () => {
+    const cards = Array.from({ length: 5000 }, (_, i) => ({
+      ...oldCard,
+      id: `c${i}`,
+      question: `ما هي ${i}? 日本 "'`,
+      due: '2025-01-01T00:00:00.000Z',
+    }));
+    await AsyncStorage.setItem(
+      DECKS,
+      JSON.stringify([{ id: 'd', name: 'Big', cards }]),
+    );
+    await openApp('ann');
+    const due = await data.readDueCards('d');
+    expect(due.cards).toHaveLength(5000);
+    expect(due.cards[4999].question).toBe(`ما هي 4999? 日本 "'`);
+    expect(due.cards[0].due).toBe(Date.UTC(2025, 0, 1));
+  });
+});
+
+describe('deleting an account', () => {
+  test('leaves nothing, and late work does not bring it back', async () => {
+    await AsyncStorage.multiSet([
+      ['accountData.owner', 'ann'],
+      [DECKS, oldDecks],
+    ]);
+    await openApp('bob');
+    await data.addDeck('Law');
+    await openApp('ann');
+    // Never opened, so the old data was not taken over either.
+    await data.deletePerson('ann');
+    expect(await old(DECKS)).toBeNull();
+    expect([...phone.files.keys()]).toEqual(['person-bob.db']);
+    await expect(data.noteToday('ann')).rejects.toThrow('deleted');
+    await expect(data.readDecks()).rejects.toThrow('Nobody');
+    expect([...phone.files.keys()]).toEqual(['person-bob.db']);
+    await data.switchTo('bob');
+    expect(await data.readDecks()).toMatchObject([{ name: 'Law' }]);
+  });
+});
+
+describe('topics', () => {
+  beforeEach(() => openApp('ann'));
+
+  test('keep the quiz and what was hard apart', async () => {
+    await data.saveQuiz(' Cells', { summary: 's', quiz: ['q?'] });
+    await data.saveWeaknessesHere('cells', ['light']);
+    await data.saveQuiz('CELLS ', { summary: 't', quiz: ['r?'] });
+    expect(await data.readQuiz('cells')).toEqual({ summary: 't', quiz: ['r?'] });
+    expect(await data.readWeaknessesHere('Cells')).toEqual(['light']);
+    expect(await data.readQuiz('constructor')).toBeNull();
+    expect(await data.readWeaknessesHere('constructor')).toEqual([]);
+  });
+
+  test('forget the oldest quizzes, but never what was hard', async () => {
+    await data.saveWeaknessesHere('t0', ['light']);
+    for (let i = 0; i <= 200; i += 1)
+      await data.saveQuiz(`t${i}`, { summary: 's', quiz: ['q?'] });
+    expect(await data.readQuiz('t0')).toBeNull();
+    expect(await data.readQuiz('t1')).not.toBeNull();
+    expect(await data.readWeaknessesHere('t0')).toEqual(['light']);
+  });
+});
+
+describe('days', () => {
+  const at = (...date) => new Date(...date).getTime();
+  const noteOn = async (...date) => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    jest.setSystemTime(at(...date));
+    await data.noteToday('ann');
+  };
+  beforeEach(() => openApp('ann'));
+  afterEach(() => jest.useRealTimers());
+
+  test('in a row are counted across a change of the clocks', async () => {
+    // The clocks change on 8 March in America and on 29 March in Europe.
+    for (let day = 5; day <= 31; day += 1) await noteOn(2026, 2, day, 23, 30);
+    expect(await data.readStreak()).toBe(27);
+  });
+
+  test('may miss today, but not yesterday', async () => {
+    await noteOn(2026, 11, 26, 9);
+    await noteOn(2026, 11, 27, 9);
+    jest.setSystemTime(at(2026, 11, 28, 9));
+    expect(await data.readStreak()).toBe(2);
+    jest.setSystemTime(at(2026, 11, 29, 9));
+    expect(await data.readStreak()).toBe(0);
+  });
+
+  test('share the time of an evening that goes past midnight', async () => {
+    await data.addTimeInApp('ann', at(2026, 11, 31, 23, 50), at(2027, 0, 1, 0, 5));
+    await data.addTimeInApp('ann', at(2027, 0, 1, 8), at(2027, 0, 1, 8, 1));
+    expect(await data.readTimeInApp()).toEqual({
+      '2026-12-31': 600,
+      '2027-01-01': 360,
+    });
+  });
+});
+
+test('no screen or feature uses the old storage for study data', () => {
+  const allowed = [
+    'components/ThemeContext.tsx',
+    'components/settings.ts',
+    'components/session/savedLaunch.ts',
+    'components/session/session.ts',
+    'components/data/database.ts',
+    'components/data/oldData.ts',
+    // The addresses that were invited, kept for each account.
+    'app/pomodoro.tsx',
+  ];
+  const using = ['app', 'components']
+    .flatMap((folder) =>
+      fs
+        .readdirSync(folder, { recursive: true })
+        .map((file) => `${folder}/${String(file).replace(/\\/g, '/')}`),
+    )
+    .filter((file) => /\.tsx?$/.test(file))
+    .filter((file) => fs.readFileSync(file, 'utf8').includes('AsyncStorage'));
+  expect(using.filter((file) => !allowed.includes(file))).toEqual([]);
+});
