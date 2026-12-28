@@ -21,7 +21,7 @@ export type FieldRef = ComponentRef<typeof TextInput>;
 
 type Props = Omit<TextInputProps, 'style' | 'placeholderTextColor'> & {
   label: string;
-  icon: ComponentProps<typeof FontAwesome>['name'];
+  icon?: ComponentProps<typeof FontAwesome>['name'];
   /** What is wrong, under the field it is about. */
   problem?: string | null;
   /** False when the problem is not about this field, such as no connection. */
@@ -70,12 +70,14 @@ export function TextField({
           },
         ]}
       >
-        <FontAwesome
-          name={icon}
-          size={16}
-          color={colors.text}
-          style={styles.icon}
-        />
+        {icon && (
+          <FontAwesome
+            name={icon}
+            size={16}
+            color={colors.text}
+            style={styles.icon}
+          />
+        )}
         <TextInput
           {...input}
           ref={ref}
@@ -94,7 +96,11 @@ export function TextField({
             setIsFocused(false);
             onBlur?.(event);
           }}
-          style={[styles.input, { color: colors.text }]}
+          style={[
+            styles.input,
+            input.multiline && styles.lines,
+            { color: colors.text },
+          ]}
         />
         {isPassword && (
           <Pressable
@@ -150,6 +156,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingRight: 12,
   },
+  // Longer text scrolls inside the field.
+  lines: { maxHeight: 150, paddingVertical: 13, textAlignVertical: 'top' },
   toggle: {
     width: 48,
     alignSelf: 'stretch',

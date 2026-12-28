@@ -1,11 +1,8 @@
-import type { SQLiteDatabase } from 'expo-sqlite';
-import { calculateNextReviewState, type Rating } from '../fsrsService';
+import type { Rating } from '../fsrsService';
 import { change, read } from './database';
 import { newId } from './newId';
 
 /** Flashcards in decks. The app calls a deck a "block". */
-
-export type Deck = { id: string; name: string; cardCount: number };
 
 /** The numbers come from the FSRS algorithm, see fsrsService.ts. */
 export type Card = {
@@ -31,49 +28,73 @@ export type Card = {
 const CARD = `id, question, answer, due, stability, difficulty, elapsed_days,
   scheduled_days, reps, lapses, state, learning_steps, last_review, last_rating`;
 
-const allDecks = (db: SQLiteDatabase) =>
-  db.getAllAsync<Deck>(
-    `SELECT id, name,
-       (SELECT count(*) FROM cards WHERE deck_id = decks.id) AS cardCount
-     FROM decks ORDER BY created_at, rowid`,
+export type Deck = {
+  id: string;
+  name: string;
+  cardCount: number;
+  /** How many should be reviewed now. */
+  dueCount: number;
+  /** When the next one is due, or null without any cards. */
+  nextDue: number | null;
+};
+
+const DECK = `SELECT id, name,
+    (SELECT count(*) FROM cards WHERE deck_id = decks.id) AS cardCount,
+    (SELECT count(*) FROM cards WHERE deck_id = decks.id AND due <= ?)
+      AS dueCount,
+    (SELECT min(due) FROM cards WHERE deck_id = decks.id) AS nextDue
+  FROM decks`;
+
+export const readDecks = () =>
+  read((db) =>
+    db.getAllAsync<Deck>(`${DECK} ORDER BY created_at, rowid`, Date.now()),
   );
 
-export const readDecks = () => read(allDecks);
+/** Null when it does not exist any more. */
+export const readDeck = (id: string) =>
+  read((db) => db.getFirstAsync<Deck>(`${DECK} WHERE id = ?`, Date.now(), id));
 
 export const addDeck = (name: string) =>
   change(async (db) => {
+    const id = newId();
     await db.runAsync(
       'INSERT INTO decks (id, name, created_at) VALUES (?, ?, ?)',
-      newId(),
+      id,
       name.trim(),
       Date.now(),
     );
-    return allDecks(db);
+    return id;
+  });
+
+export const renameDeck = (id: string, name: string) =>
+  change(async (db) => {
+    await db.runAsync(
+      'UPDATE decks SET name = ? WHERE id = ?',
+      name.trim(),
+      id,
+    );
   });
 
 /** Its cards go with it. */
 export const deleteDeck = (id: string) =>
   change(async (db) => {
     await db.runAsync('DELETE FROM decks WHERE id = ?', id);
-    return allDecks(db);
   });
 
-/** The cards to review now, the longest waiting first. */
-export const readDueCards = (deckId: string) =>
-  read(async (db) => {
-    const deck = await db.getFirstAsync<{ name: string }>(
-      'SELECT name FROM decks WHERE id = ?',
+/**
+ * The cards for one sitting, the longest waiting first: from one deck, or from
+ * all of them. `until` also takes in those that are due a little later.
+ */
+export const readDueCards = (deckId: string | null, until = Date.now()) =>
+  read((db) =>
+    db.getAllAsync<Card>(
+      `SELECT ${CARD} FROM cards
+       WHERE due <= ? AND (? IS NULL OR deck_id = ?) ORDER BY due, rowid`,
+      until,
       deckId,
-    );
-    if (!deck) return null;
-    const cards = await db.getAllAsync<Card>(
-      `SELECT ${CARD} FROM cards WHERE deck_id = ? AND due <= ?
-       ORDER BY due, rowid`,
       deckId,
-      Date.now(),
-    );
-    return { name: deck.name, cards };
-  });
+    ),
+  );
 
 /** How many cards wait in all decks together. */
 export const countDueCards = () =>
@@ -83,6 +104,26 @@ export const countDueCards = () =>
       Date.now(),
     );
     return row?.count ?? 0;
+  });
+
+/** The cards of a deck, the newest first. */
+export const readCards = (
+  deckId: string,
+  { search, limit }: { search: string; limit: number },
+) =>
+  read((db) => {
+    // Signs with a meaning in a search are looked for like any other.
+    const wanted = `%${search.trim().replace(/[\\%_]/g, '\\$&')}%`;
+    return db.getAllAsync<Card>(
+      `SELECT ${CARD} FROM cards
+       WHERE deck_id = ?
+         AND (question LIKE ? ESCAPE '\\' OR answer LIKE ? ESCAPE '\\')
+       ORDER BY created_at DESC, rowid DESC LIMIT ?`,
+      deckId,
+      wanted,
+      wanted,
+      limit,
+    );
   });
 
 export const addCard = (deckId: string, question: string, answer: string) =>
@@ -100,31 +141,43 @@ export const addCard = (deckId: string, question: string, answer: string) =>
     );
   });
 
-/** Works out when the card comes back, from how well it was remembered. */
-export const reviewCard = (cardId: string, rating: Rating) =>
+/** What was learned about it stays. */
+export const editCard = (id: string, question: string, answer: string) =>
   change(async (db) => {
-    const card = await db.getFirstAsync<Card>(
-      `SELECT ${CARD} FROM cards WHERE id = ?`,
-      cardId,
+    await db.runAsync(
+      'UPDATE cards SET question = ?, answer = ? WHERE id = ?',
+      question.trim(),
+      answer.trim(),
+      id,
     );
-    // Deleted in the meantime.
-    if (!card) return;
-    const next = calculateNextReviewState(card, rating);
+  });
+
+export const deleteCard = (id: string) =>
+  change(async (db) => {
+    await db.runAsync('DELETE FROM cards WHERE id = ?', id);
+  });
+
+/**
+ * Saves when a card comes back, or takes that back with the card as it was
+ * before. Never its text, which may have been changed in the meantime.
+ */
+export const saveReview = (card: Card) =>
+  change(async (db) => {
     await db.runAsync(
       `UPDATE cards SET due = ?, stability = ?, difficulty = ?,
          elapsed_days = ?, scheduled_days = ?, reps = ?, lapses = ?, state = ?,
          learning_steps = ?, last_review = ?, last_rating = ? WHERE id = ?`,
-      next.due,
-      next.stability,
-      next.difficulty,
-      next.elapsed_days,
-      next.scheduled_days,
-      next.reps,
-      next.lapses,
-      next.state,
-      next.learning_steps,
-      next.last_review,
-      rating,
-      cardId,
+      card.due,
+      card.stability,
+      card.difficulty,
+      card.elapsed_days,
+      card.scheduled_days,
+      card.reps,
+      card.lapses,
+      card.state,
+      card.learning_steps,
+      card.last_review,
+      card.last_rating,
+      card.id,
     );
   });

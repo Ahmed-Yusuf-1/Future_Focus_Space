@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { FontAwesome, MaterialCommunityIcons } from '@expo/vector-icons';
-import { OrganicCard, organicTheme } from '../OrganicCard';
 import { useTheme } from '../ThemeContext';
+import { BigButton } from '../ui/BigButton';
 import { Button } from '../ui/Button';
 import {
   isLongBreak,
@@ -29,9 +29,8 @@ export function RunningTimer({
   onEnd: () => void;
   isTogether: boolean;
 }) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const isFocus = timer.phase === 'focus';
-  const onButton = isDark ? colors.text : organicTheme.bone;
   const isStill = isPaused(timer);
 
   return (
@@ -65,35 +64,25 @@ export function RunningTimer({
       </View>
 
       {isWaiting(timer) && (
-        <OrganicCard
+        <BigButton
           title={isFocus ? 'Take a break' : 'Start a session'}
-          color={colors.green}
-          height={56}
-          borderRadius={20}
-          fontSize={17}
-          showArrow={false}
+          tone="green"
           onPress={onNext}
         />
       )}
       <View style={styles.buttons}>
         {!isWaiting(timer) && (
           <View style={styles.half}>
-            <OrganicCard
+            <BigButton
               title={isStill ? 'Resume' : 'Pause'}
-              color={isDark ? '#4A5568' : organicTheme.charcoal}
-              textColor={onButton}
-              height={56}
-              borderRadius={20}
-              fontSize={17}
-              showArrow={false}
               onPress={onPause}
-              icon={
+              icon={(color) => (
                 <FontAwesome
                   name={isStill ? 'play' : 'pause'}
                   size={16}
-                  color={onButton}
+                  color={color}
                 />
-              }
+              )}
             />
           </View>
         )}
