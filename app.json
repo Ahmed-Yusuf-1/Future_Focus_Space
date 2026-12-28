@@ -74,6 +74,7 @@
       "@react-native-firebase/app-check",
       "./plugins/withShortNativeBuildPath",
       "./plugins/withStateKeptOnTextSize",
+      "./plugins/withExactAlarms",
       [
         "expo-build-properties",
         {
