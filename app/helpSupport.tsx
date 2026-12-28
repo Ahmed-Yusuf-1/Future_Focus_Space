@@ -1,82 +1,52 @@
-import React, { useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, StatusBar, TouchableOpacity, Linking, Alert, Share } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '../components/ThemeContext';
-import { organicTheme } from '@/components/OrganicCard';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import Feather from '@expo/vector-icons/Feather';
+import { Alert, Linking, Share, StyleSheet, Text } from 'react-native';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
-import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
-import { Lato_400Regular } from '@expo-google-fonts/lato';
+import { Feather, MaterialIcons } from '@expo/vector-icons';
+import { useTheme } from '@/components/ThemeContext';
+import { Page, Section } from '@/components/ui/Page';
+import { FoldRow, LinkRow } from '@/components/ui/Row';
 
 const SUPPORT_EMAIL = 'Ahmed.yusuf.6770@gmail.com';
-const INITIAL_FAQ_VISIBLE_COUNT = 4;
 
-// Static FAQ content shown in the support section.
-const FAQ_ITEMS = [
+const QUESTIONS = [
   {
-    question: 'How does the Spaced Repetition algorithm work?',
-    answer:
-      'Spaced Repetition is being expanded in this app. The core idea is to review content right before you are likely to forget it, then increase intervals as your recall improves.',
+    title: 'How does the Spaced Repetition algorithm work?',
+    more: 'Spaced Repetition is being expanded in this app. The core idea is to review content right before you are likely to forget it, then increase intervals as your recall improves.',
   },
   {
-    question: 'Why did my timer stop?',
-    answer:
-      'If the app was backgrounded, paused in a shared session, or your session ended, the timer may appear to stop. The app now reconciles elapsed time when you return so it stays accurate.',
+    title: 'Why did my timer stop?',
+    more: 'If the app was backgrounded, paused in a shared session, or your session ended, the timer may appear to stop. The app now reconciles elapsed time when you return so it stays accurate.',
   },
   {
-    question: 'Can I use Pomodoro without internet?',
-    answer:
-      'Yes. Solo Pomodoro timers run locally. Collaborative sync needs internet and shows a warning when unavailable.',
+    title: 'Can I use Pomodoro without internet?',
+    more: 'Yes. Solo Pomodoro timers run locally. Collaborative sync needs internet and shows a warning when unavailable.',
   },
   {
-    question: 'Does Active Recall work offline?',
-    answer:
-      'Generating new AI summaries and grading needs internet, but cached study materials can load when you are offline.',
+    title: 'Does Active Recall work offline?',
+    more: 'Generating new AI summaries and grading needs internet, but cached study materials can load when you are offline.',
   },
   {
-    question: 'Why are notifications not showing?',
-    answer:
-      'Check device notification permissions, in-app notification settings, and battery optimization restrictions.',
+    title: 'Why are notifications not showing?',
+    more: 'Check device notification permissions, in-app notification settings, and battery optimization restrictions.',
   },
   {
-    question: 'How can I report a glitch quickly?',
-    answer:
-      'Use “Report a Bug” below. It pre-fills reproducible context and device details to speed up diagnosis.',
+    title: 'How can I report a glitch quickly?',
+    more: 'Use “Report a Bug” below. It pre-fills reproducible context and device details to speed up diagnosis.',
   },
   {
-    question: 'Where can I update Pomodoro behavior?',
-    answer:
-      'Open Settings → Study Settings → Pomodoro Settings to configure session duration and auto-start behavior.',
+    title: 'Where can I update Pomodoro behavior?',
+    more: 'Open Settings → Study Settings → Pomodoro Settings to configure session duration and auto-start behavior.',
   },
   {
-    question: 'What should I include in a bug report?',
-    answer:
-      'Include exact steps, expected behavior, actual behavior, and whether issue happens every time.',
+    title: 'What should I include in a bug report?',
+    more: 'Include exact steps, expected behavior, actual behavior, and whether issue happens every time.',
   },
 ];
 
-/**
- * Help and Support screen.
- * Shows FAQs and provides quick contact/report flows.
- */
+/** Common questions, and a way to reach the developer. */
 export default function HelpSupport() {
-  const insets = useSafeAreaInsets();
   const { isDark, colors } = useTheme();
-  const [showAllFaq, setShowAllFaq] = useState(false);
-
-  const visibleFaqItems = useMemo(
-    () => (showAllFaq ? FAQ_ITEMS : FAQ_ITEMS.slice(0, INITIAL_FAQ_VISIBLE_COUNT)),
-    [showAllFaq],
-  );
-
-  const [fontsLoaded] = useFonts({
-    PlayfairDisplay_400Regular,
-    PlayfairDisplay_400Regular_Italic,
-    Lato_400Regular,
-  });
+  const icon = { size: 20, color: colors.text };
 
   /**
    * Launches default mail client with prefilled support content.
@@ -98,7 +68,10 @@ export default function HelpSupport() {
       `Theme: ${isDark ? 'Dark' : 'Light'}`,
     ].join('\n');
 
-    const subject = mode === 'bug' ? 'Focus Space - Bug Report' : 'Focus Space - Help Request';
+    const subject =
+      mode === 'bug'
+        ? 'Focus Space - Bug Report'
+        : 'Focus Space - Help Request';
 
     const plainBody =
       mode === 'bug'
@@ -118,201 +91,49 @@ export default function HelpSupport() {
       } catch {
         Alert.alert(
           'Email App Not Available',
-          `No default email client is set on this device. Install/configure one and use: ${SUPPORT_EMAIL}`
+          `No default email client is set on this device. Install/configure one and use: ${SUPPORT_EMAIL}`,
         );
       }
     }
   };
 
-  if (!fontsLoaded) {
-    return <View style={{ flex: 1, backgroundColor: colors.gradientStart }} />;
-  }
-
   return (
-    <LinearGradient colors={[colors.gradientStart, colors.gradientEnd]} style={styles.container}>
-      <StatusBar barStyle={colors.statusBar} />
-      <ScrollView
-        style={styles.scrollView}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 40 }}
-      >
-        <View style={[styles.headerSection, { paddingTop: insets.top + 20 }]}>
-          <View style={[styles.tagContainer, { borderColor: colors.tagBorder }]}>
-            <Text style={[styles.tagText, { color: colors.text }]}>Support</Text>
-          </View>
-          <Text style={[styles.heroTitle, { color: colors.text }]}>Help <Text style={styles.heroTitleItalic}>& Support</Text></Text>
-          <Text style={[styles.heroSubtitle, { color: colors.text }]}>Find quick answers or contact support.</Text>
-        </View>
+    <Page
+      tag="Support"
+      title="Help"
+      accent="& Support"
+      about="Find quick answers or contact support."
+    >
+      <Section title="Get in Touch">
+        <LinkRow
+          icon={<MaterialIcons name="mail-outline" {...icon} />}
+          title="Contact Developer"
+          about="Ask a question or share an idea"
+          onPress={() => void openSupportEmail('general')}
+        />
+        <LinkRow
+          icon={<Feather name="alert-circle" {...icon} />}
+          title="Report a Bug"
+          about="Starts an email with the details of your phone filled in"
+          onPress={() => void openSupportEmail('bug')}
+        />
+        <Text
+          selectable
+          style={[styles.email, { color: colors.textSecondary }]}
+        >
+          Support email: {SUPPORT_EMAIL}
+        </Text>
+      </Section>
 
-        <View style={styles.sectionContainer}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Frequently Asked Questions</Text>
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}> 
-            {visibleFaqItems.map((item, index) => (
-              <View key={index} style={styles.faqItem}>
-                <Text style={[styles.faqQuestion, { color: colors.text }]}>{item.question}</Text>
-                <Text style={[styles.faqAnswer, { color: colors.text }]}>{item.answer}</Text>
-              </View>
-            ))}
-
-            {FAQ_ITEMS.length > INITIAL_FAQ_VISIBLE_COUNT && (
-              <TouchableOpacity
-                style={[styles.faqToggleButton, { borderColor: colors.cardBorder }]}
-                onPress={() => setShowAllFaq((previous) => !previous)}
-              >
-                <Text style={[styles.faqToggleText, { color: colors.text }]}>
-                  {showAllFaq ? 'Show less FAQs' : 'Show all FAQs'}
-                </Text>
-                <MaterialIcons
-                  name={showAllFaq ? 'keyboard-arrow-up' : 'keyboard-arrow-down'}
-                  size={20}
-                  color={colors.text}
-                />
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-
-        <View style={styles.sectionContainer}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Get in Touch</Text>
-
-          <TouchableOpacity
-            style={[styles.actionButton, { backgroundColor: colors.blue }]}
-            onPress={() => openSupportEmail('general')}
-          >
-            <MaterialIcons name="mail-outline" size={18} color={colors.text} />
-            <Text style={[styles.actionText, { color: colors.text }]}>Contact Developer</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.actionButton, { backgroundColor: colors.beige }]}
-            onPress={() => openSupportEmail('bug')}
-          >
-            <Feather name="alert-circle" size={18} color={colors.text} />
-            <Text style={[styles.actionText, { color: colors.text }]}>Report a Bug</Text>
-          </TouchableOpacity>
-
-          <Text style={[styles.noteText, { color: colors.text }]}>Support email: {SUPPORT_EMAIL}</Text>
-        </View>
-      </ScrollView>
-    </LinearGradient>
+      <Section title="Frequently Asked Questions">
+        {QUESTIONS.map((question) => (
+          <FoldRow key={question.title} {...question} />
+        ))}
+      </Section>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  headerSection: {
-    paddingHorizontal: 24,
-    paddingBottom: 20,
-  },
-  tagContainer: {
-    borderWidth: 1,
-    alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 50,
-    marginBottom: 16,
-  },
-  tagText: {
-    fontSize: 12,
-    fontFamily: 'Lato_400Regular',
-    textTransform: 'uppercase',
-    letterSpacing: 1.5,
-    color: organicTheme.dark,
-  },
-  heroTitle: {
-    fontSize: 38,
-    fontFamily: 'PlayfairDisplay_400Regular',
-    color: organicTheme.dark,
-    lineHeight: 44,
-  },
-  heroTitleItalic: {
-    fontFamily: 'PlayfairDisplay_400Regular_Italic',
-    fontSize: 38,
-  },
-  heroSubtitle: {
-    fontSize: 15,
-    fontFamily: 'Lato_400Regular',
-    color: organicTheme.dark,
-    opacity: 0.65,
-    marginTop: 8,
-    lineHeight: 22,
-  },
-  sectionContainer: {
-    paddingHorizontal: 24,
-    paddingTop: 10,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontFamily: 'PlayfairDisplay_400Regular_Italic',
-    color: organicTheme.dark,
-    marginBottom: 12,
-  },
-  card: {
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: 14,
-    gap: 10,
-  },
-  faqItem: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(44, 62, 80, 0.12)',
-    paddingBottom: 10,
-    marginBottom: 2,
-  },
-  faqQuestion: {
-    fontSize: 14,
-    fontFamily: 'Lato_400Regular',
-    color: organicTheme.dark,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  faqAnswer: {
-    fontSize: 12,
-    fontFamily: 'Lato_400Regular',
-    color: organicTheme.dark,
-    opacity: 0.8,
-    lineHeight: 18,
-  },
-  faqToggleButton: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    marginTop: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  faqToggleText: {
-    fontSize: 13,
-    fontFamily: 'Lato_400Regular',
-    fontWeight: '600',
-    color: organicTheme.dark,
-  },
-  actionButton: {
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 10,
-  },
-  actionText: {
-    fontSize: 14,
-    fontFamily: 'Lato_400Regular',
-    color: organicTheme.dark,
-    fontWeight: '600',
-  },
-  noteText: {
-    fontSize: 12,
-    fontFamily: 'Lato_400Regular',
-    opacity: 0.65,
-    marginTop: 6,
-  },
+  email: { fontFamily: 'Lato_400Regular', fontSize: 14, lineHeight: 20 },
 });
