@@ -26,5 +26,7 @@ export function withAccount(what: string, open: () => void): void {
       { text: 'Not now', style: 'cancel' },
       { text: isGuest ? 'Create account' : 'Continue', onPress: goOn },
     ],
+    // On Android the back button would otherwise do nothing.
+    { cancelable: true },
   );
 }
