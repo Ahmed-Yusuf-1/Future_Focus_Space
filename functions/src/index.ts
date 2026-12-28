@@ -10,6 +10,7 @@ export {
   generateContentProxy,
   gradeExplanation,
   planFocusSessions,
+  reportAiAnswer,
 } from './ai/functions';
 export { deleteMyAccountAndData } from './deleteAccount';
 export { createPomodoroInvite, sendInviteNotification } from './invitations';

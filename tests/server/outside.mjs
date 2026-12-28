@@ -33,11 +33,17 @@ const SAMPLE = {
 function geminiAnswer(body) {
   const schema = body.generationConfig?.responseJsonSchema;
   const wanted = Object.keys(schema?.properties ?? {});
-  if (wanted.includes('quiz')) {
-    const count = schema.properties.quiz.maxItems ?? 10;
+  if (wanted.includes('questions')) {
+    const count = schema.properties.questions.maxItems ?? 10;
     return {
       summary: SAMPLE.summary,
-      quiz: Array.from({ length: count }, (_, i) => `Test question ${i + 1}?`),
+      questions: Array.from({ length: count }, (_, i) => ({
+        question: `Test question ${i + 1}: what do plants need to make sugar?`,
+        answer:
+          'They need light, water and carbon dioxide. Oxygen is what is left over.',
+        points: ['light', 'water and carbon dioxide', 'oxygen is left over'],
+        concept: i % 2 ? 'chlorophyll' : 'photosynthesis',
+      })),
     };
   }
   if (wanted.includes('quizscore')) return SAMPLE.scores;

@@ -12,6 +12,8 @@ export type QuizRequest = {
   difficulty: Difficulty;
   /** What this person found hard before. */
   weaknesses: string[];
+  /** Their own notes, which the questions are then taken from. Can be empty. */
+  notes: string;
 };
 
 export type RecallRequest = {
@@ -26,6 +28,8 @@ export type PlanRequest = { notes: string };
 
 const MAX_TOPIC = 200;
 const MAX_NOTES = 5000;
+/** About eight pages. */
+const MAX_SOURCE = 20_000;
 const MAX_QUESTIONS = 30;
 /** Around six minutes. The app records one. */
 const MAX_AUDIO = 8 * 1024 * 1024;
@@ -89,6 +93,7 @@ export function readQuizRequest(data: unknown): QuizRequest {
     questions,
     difficulty,
     weaknesses: cleanList(data.weaknesses, 20, 100),
+    notes: cleanLines(data.notes, MAX_SOURCE),
   };
 }
 
@@ -123,4 +128,25 @@ export function readRecallRequest(data: unknown): RecallRequest {
 export function readPlanRequest(data: unknown): PlanRequest {
   const notes = cleanLines(isRecord(data) ? data.notes : null, MAX_NOTES);
   return { notes: notes || refuse('Notes are needed.') };
+}
+
+export type Report = {
+  /** Where in the app it was. */
+  place: 'quiz' | 'grade' | 'plan';
+  reason: 'wrong' | 'offensive' | 'other';
+  /** What the AI wrote. */
+  content: string;
+  comment: string;
+};
+
+export function readReport(data: unknown): Report {
+  if (!isRecord(data)) return refuse('Nothing was sent.');
+  const places: Report['place'][] = ['quiz', 'grade', 'plan'];
+  const reasons: Report['reason'][] = ['wrong', 'offensive', 'other'];
+  return {
+    place: places.find((place) => place === data.place) ?? refuse('Where?'),
+    reason: reasons.find((reason) => reason === data.reason) ?? refuse('Why?'),
+    content: cleanLines(data.content, 4000) || refuse('What is it about?'),
+    comment: clean(data.comment, 500),
+  };
 }

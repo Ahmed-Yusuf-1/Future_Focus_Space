@@ -1,5 +1,8 @@
+import { Timestamp, getFirestore } from 'firebase-admin/firestore';
+import * as logger from 'firebase-functions/logger';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import {
+  callableOptions,
   confirmedCallerOf,
   countCall,
   perDay,
@@ -11,6 +14,7 @@ import {
   readPlanRequest,
   readQuizRequest,
   readRecallRequest,
+  readReport,
   type Difficulty,
 } from './input';
 import { aiOptions } from './model';
@@ -26,7 +30,7 @@ const countAiCall = (caller: Caller): Promise<void> =>
     perDayForAll('ai', DAILY_LIMIT_FOR_ALL),
   ]);
 
-/** Topic in, summary and questions out. */
+/** Topic in, summary and questions with their answers out. */
 export const createQuiz = onCall(aiOptions, async (request) => {
   const caller = await confirmedCallerOf(request);
   const wanted = readQuizRequest(request.data);
@@ -48,6 +52,35 @@ export const planFocusSessions = onCall(aiOptions, async (request) => {
   const wanted = readPlanRequest(request.data);
   await countAiCall(caller);
   return makePlan(wanted);
+});
+
+const HALF_A_YEAR = 182 * 24 * 60 * 60 * 1000;
+
+/**
+ * Somebody says that an answer of the AI is wrong or offensive. Google Play
+ * asks for this. It is kept without a name, for the owner to read in the
+ * console, and deletes itself.
+ */
+export const reportAiAnswer = onCall(callableOptions, async (request) => {
+  const caller = await confirmedCallerOf(request);
+  const report = readReport(request.data);
+  await countCall(caller, [
+    perDay('report', caller.uid, 20),
+    perDayForAll('report', 1000),
+  ]);
+  const now = Date.now();
+  await getFirestore()
+    .collection('_ai_reports')
+    .add({
+      ...report,
+      createdAt: Timestamp.fromMillis(now),
+      expiresAt: Timestamp.fromMillis(now + HALF_A_YEAR),
+    });
+  logger.warn('An answer of the AI was reported', {
+    place: report.place,
+    reason: report.reason,
+  });
+  return { success: true };
 });
 
 // ---------------------------------------------------------------------------
@@ -85,7 +118,9 @@ export const generateContentProxy = onCall(aiOptions, async (request) => {
       ),
     });
     await countAiCall(caller);
-    return { text: JSON.stringify(await makeQuiz(wanted)) };
+    const { summary, questions } = await makeQuiz(wanted);
+    const quiz = questions.map(({ question }) => question);
+    return { text: JSON.stringify({ summary, quiz }) };
   }
 
   const notes = after(prompt, 'Pomodoro to-do notes:\n');

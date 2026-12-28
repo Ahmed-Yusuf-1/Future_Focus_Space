@@ -5,7 +5,16 @@ import { ask } from './model';
  * The three things the app asks Gemini to do. The instructions live here and
  * nowhere else: the app only sends what the person typed or said.
  */
-export type Quiz = { summary: string; quiz: string[] };
+export type Question = {
+  question: string;
+  /** What a good answer says, in a sentence or three. */
+  answer: string;
+  /** The parts of it that somebody can tick off. */
+  points: string[];
+  /** What it is about, in a word or three. */
+  concept: string;
+};
+export type Quiz = { summary: string; questions: Question[] };
 export type RecallScores = {
   quizscore: number;
   clarity: number;
@@ -41,32 +50,76 @@ const object = (properties: Record<string, object>) => ({
 });
 
 export function makeQuiz(request: QuizRequest): Promise<Quiz> {
-  const { questions, difficulty, weaknesses } = request;
+  const { topic, questions, difficulty, weaknesses, notes } = request;
   const focus = weaknesses.length
     ? `"weaknesses" lists what this person found hard before. The summary explains these points.
 Odd-numbered questions (1, 3, 5) test general concepts of the topic, even-numbered ones (2, 4, 6) test the weaknesses.`
     : '';
+  const source = notes
+    ? `"notes" is what this person studies from. Take every question, answer and point only from the notes, never from elsewhere, also when you know better.`
+    : 'Only ask about things that are well established. Leave out what you are not sure of.';
   return ask({
     instructions: `You are a strict study assistant.
 ${UNTRUSTED}
 "topic" is what the person wants to learn. Write in the language of the topic.
+${source}
 "summary": a concise summary of the topic, about 100 words.
-"quiz": exactly ${questions} short-answer questions at the level "${difficulty}". Questions only, no answers.
+"questions": exactly ${questions} short-answer questions at the level "${difficulty}". Each one can be understood without the others. For each:
+- "question": the question only. It does not give the answer away.
+- "answer": the correct answer, one to three short sentences.
+- "points": the one to four separate facts that a complete answer contains, a few words each. The answer says all of them, and nothing is in two points.
+- "concept": what it is about, one to three words.
 ${focus}`,
-    input: [{ text: JSON.stringify({ topic: request.topic, weaknesses }) }],
+    input: [
+      {
+        text: JSON.stringify({
+          topic,
+          weaknesses,
+          ...(notes && { notes }),
+        }),
+      },
+    ],
     schema: object({
       summary: { type: 'string' },
-      quiz: strings(questions, questions),
+      questions: {
+        type: 'array',
+        items: object({
+          question: { type: 'string' },
+          answer: { type: 'string' },
+          points: strings(1, 4),
+          concept: { type: 'string' },
+        }),
+        minItems: questions,
+        maxItems: questions,
+      },
     }),
-    read: (answer) => {
-      const { summary, quiz } = answer as Record<string, unknown>;
+    read: (reply) => {
+      const { summary, questions: given } = reply as Record<string, unknown>;
       const result = {
         summary: text(summary, 4000),
-        quiz: list(quiz, questions, 500),
+        questions: (Array.isArray(given) ? given : [])
+          .map(readQuestion)
+          .filter((item) => item !== null)
+          .slice(0, questions),
       };
-      return result.summary && result.quiz.length ? result : null;
+      return result.summary && result.questions.length ? result : null;
     },
   });
+}
+
+/** Null without a question or an answer, which nobody could study with. */
+function readQuestion(given: unknown): Question | null {
+  const item = (given ?? {}) as Record<string, unknown>;
+  const question = text(item.question, 500);
+  const answer = text(item.answer, 1000);
+  if (!question || !answer) return null;
+  const points = list(item.points, 4, 200);
+  return {
+    question,
+    answer,
+    points: points.length ? points : [answer.slice(0, 200)],
+    concept: text(item.concept, 60),
+  };
 }
 
 export function gradeRecall(request: RecallRequest): Promise<RecallScores> {
