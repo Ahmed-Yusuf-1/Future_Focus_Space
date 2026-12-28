@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
     fontSize: 26,
-    lineHeight: 36,
+    includeFontPadding: false,
     fontVariant: ['lining-nums'],
     textAlign: 'center',
   },

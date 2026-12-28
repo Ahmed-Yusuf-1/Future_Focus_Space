@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
     fontSize: 24,
-    lineHeight: 32,
+    includeFontPadding: false,
   },
   text: {
     fontFamily: 'Lato_400Regular',

@@ -38,8 +38,9 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
 ### Supporting features
 - **Calendar** (`/(tabs)/calendar`) — a month that shows how long somebody studied on each day, and what is
   planned. Planned sessions can be changed, deleted and planned again, and remind on time. `components/calendar/`.
-- **Profile & Progress** (`/(tabs)/profile`, `/editProfile`) — display name, photo (Firebase
-  Storage), profile-strength meter, Pomodoro totals, **launch streak**, daily usage heatmap.
+- **Profile & Progress** (`/(tabs)/profile`, `/editProfile`) — name, picture (Firebase
+  Storage), daily goal, one next step, time of focus, days in a row, cards learned. Name, picture,
+  email and password are changed one at a time (`components/profile/`).
 - **Settings** (`/(tabs)/settings`) — theme (light/dark), notifications & sound toggles,
   auto-start timers, account management.
 - **Collaboration / Invites** — invite a friend by email to a shared Pomodoro session; backed by
@@ -128,6 +129,7 @@ Future_Focus_Space/
 │  └─ about/helpSupport/privacySecurity/editProfile/autoStartTimers.tsx
 ├─ components/             # ⚠️ Catch-all: real components + hooks + services + utils mixed
 │  ├─ session/     who is using the app and where they belong
+│  ├─ profile/     changes to the account, the next step, the words for the goal
 │  ├─ data/        what people save on the phone: one database for each person
 │  ├─ launch/      splash, held links, back button, error screen
 │  ├─ auth/        signing in, creating accounts, confirming email, messages
@@ -170,14 +172,15 @@ A page behind the menu is a `Page` with `Section`s from `components/ui/Page.tsx`
 `components/ui/Row.tsx`. Questions and small forms are a `Dialog`. Pages
 before Home use `FormPage`. Something new fades in with `Appear`, never with
 `entering` of Reanimated: with animations turned off, that leaves it invisible.
-The profile still has a frame of its own.
+Titles in Playfair have no `lineHeight`: with large text Android enlarges it less than the letters
+and cuts off their tails. Use `includeFontPadding: false` instead.
 
 | Route | Screen | Notes |
 |---|---|---|
 | `/` | `app/index.tsx` | Start; also handles the notification that opened the app |
 | `/(tabs)/main` | Home hub | Technique cards (`OrganicCard`) |
 | `/(tabs)/calendar` | Calendar | What was studied and what is planned, reminders |
-| `/(tabs)/profile` | Profile | Stats, streak, photo |
+| `/(tabs)/profile` | Profile | Goal, next step, progress |
 | `/(tabs)/settings` | Settings | Theme, notifications, account |
 | `/activeRecall` | Active Recall | With `topic` it is filled in already, for a planned session |
 | `/pomodoro` | Pomodoro | Timer + collaboration |
@@ -238,7 +241,7 @@ start finishes it.
 
 | Key | Purpose | File |
 |---|---|---|
-| `notificationsEnabled`, `soundEffectsEnabled`, `autoStart…Enabled`, `defaultPomodoroDuration` | Settings | `settings.ts` |
+| `notificationsEnabled`, `soundEffectsEnabled`, `autoStart…Enabled`, `defaultPomodoroDuration`, `dailyFocusGoal` | Settings | `settings.ts` |
 | `@focus_space_dark_mode` | Theme | `ThemeContext.tsx` |
 | `guestMode`, `signUpDraft` | Trying the timer, half-filled sign-up (never the password) | `session/savedLaunch.ts` |
 | `onboardingSeen:{uid}`, `forceOnboarding:{uid}` | Onboarding finished or still due | `session/savedLaunch.ts` |

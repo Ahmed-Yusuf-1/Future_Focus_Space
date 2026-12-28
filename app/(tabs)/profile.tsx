@@ -1,7 +1,6 @@
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
-import { minutesInWords } from '@/components/calendar/days';
 import { useMinute } from '@/components/calendar/useMinute';
 import {
   readFocusMinutes,
@@ -13,7 +12,11 @@ import { dateKeyOf } from '@/components/data/dates';
 import { countLearned, readDecks } from '@/components/data/decks';
 import { readEvents } from '@/components/data/events';
 import { useReading } from '@/components/data/useReading';
-import { nextStep, shortTime } from '@/components/profile/nextStep';
+import {
+  goalInWords,
+  nextStep,
+  shortTime,
+} from '@/components/profile/nextStep';
 import { Picture } from '@/components/profile/Picture';
 import { useSessionUser } from '@/components/session/session';
 import { useSettings } from '@/components/settings';
@@ -114,13 +117,9 @@ export default function Profile() {
               { backgroundColor: colors.card, borderColor: colors.cardBorder },
             ]}
           >
-            <Text style={text}>
-              {value.focusToday >= dailyGoal
-                ? 'You have reached your goal.'
-                : 'Your daily goal'}
-            </Text>
+            <Text style={text}>Your daily goal</Text>
             <ProgressLine
-              text={`${Math.round(value.focusToday)} of ${minutesInWords(dailyGoal)} of focus`}
+              text={goalInWords(value.focusToday, dailyGoal)}
               share={Math.min(1, value.focusToday / dailyGoal)}
             />
           </View>
@@ -243,7 +242,7 @@ const styles = StyleSheet.create({
   name: {
     fontFamily: 'PlayfairDisplay_400Regular',
     fontSize: 22,
-    lineHeight: 30,
+    includeFontPadding: false,
   },
   small: { fontFamily: 'Lato_400Regular', fontSize: 14, lineHeight: 19 },
   text: { fontFamily: 'Lato_400Regular', fontSize: 16, lineHeight: 22 },
@@ -259,7 +258,7 @@ const styles = StyleSheet.create({
   value: {
     fontFamily: 'PlayfairDisplay_400Regular',
     fontSize: 24,
-    lineHeight: 34,
+    includeFontPadding: false,
     fontVariant: ['lining-nums'],
   },
   label: {

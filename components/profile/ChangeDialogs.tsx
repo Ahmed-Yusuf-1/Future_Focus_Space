@@ -103,7 +103,8 @@ export function EmailDialog({
   email: old,
   isOpen,
   onClose,
-}: Props & { email: string }) {
+  onSent,
+}: Props & { email: string; onSent: () => void }) {
   const { colors } = useTheme();
   const passwordField = useRef<FieldRef>(null);
   const [email, setEmail] = useState('');
@@ -129,6 +130,7 @@ export function EmailDialog({
     try {
       await sendToNewAddress(cleanEmail(email), password);
       setSentTo(cleanEmail(email));
+      onSent();
     } catch (error) {
       const { field, text } = problemFor(error);
       setProblem(

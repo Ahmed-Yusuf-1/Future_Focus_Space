@@ -10,20 +10,20 @@ import { useNavigationGuard } from '@/components/useNavigationGuard';
 const HIGHLIGHTS = [
   {
     title: 'Study Together',
-    about: 'Collaborative Pomodoro sessions help you stay accountable.',
-    more: 'Invite a friend and run synchronized sessions so both of you stay aligned on work and break cycles.',
+    about: 'One timer for you and a friend.',
+    more: 'Invite a friend by email. You see the same time, and both of you can pause it or go on.',
     icon: 'users' as const,
   },
   {
-    title: 'Session Recovery',
-    about: 'Your progress is preserved when you return to the app.',
-    more: 'Active sessions restore state after interruptions, so you can continue without rebuilding your flow.',
+    title: 'Nothing is lost',
+    about: 'You can leave the app at any time.',
+    more: 'The timer goes on when the app is closed. A topic in Active Recall and a review of your flashcards wait where you left them.',
     icon: 'refresh-ccw' as const,
   },
   {
-    title: 'Personalized Flow',
-    about: 'Tune timers, reminders, and sound to match your routine.',
-    more: 'Customize your setup to reduce friction and make deep work easier to repeat day after day.',
+    title: 'The way you like it',
+    about: 'Session length, daily goal, reminders and sound.',
+    more: 'You find all of it in Settings. Nothing there has to be changed to begin.',
     icon: 'sliders' as const,
   },
 ];
@@ -46,12 +46,12 @@ export default function About() {
         <Row
           icon={<Ionicons name="sparkles-outline" {...icon} />}
           title="Clear, steady studying"
-          about="Focus Space combines timers, active recall, and spaced repetition to help you study with clarity and consistency."
+          about="A timer to stay with one thing, questions that make you remember, and flashcards that come back at the right time."
         />
         <Row
           icon={<Feather name="check-circle" {...icon} />}
-          title="Best practice"
-          about="Start with one realistic daily focus block, then increase duration gradually as consistency improves."
+          title="Start small"
+          about="One session a day is a good beginning. Add more once that has become a habit."
         />
       </Section>
 

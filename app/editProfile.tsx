@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, StyleSheet, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Feather, FontAwesome } from '@expo/vector-icons';
-import { changePicture } from '@/components/profile/account';
+import { changePicture, lookAgain } from '@/components/profile/account';
 import {
   EmailDialog,
   NameDialog,
@@ -27,6 +27,16 @@ export default function EditProfile() {
   const [opened, setOpened] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+
+  // Somebody comes back from their mail, where they have confirmed it.
+  const [isWaiting, setIsWaiting] = useState(false);
+  useEffect(() => {
+    if (!isWaiting) return;
+    const appState = AppState.addEventListener('change', (nowIn) => {
+      if (nowIn === 'active') void lookAgain();
+    });
+    return () => appState.remove();
+  }, [isWaiting]);
 
   const open = (which: Dialog) => () => {
     setOpened((count) => count + 1);
@@ -146,6 +156,7 @@ export default function EditProfile() {
         email={user.email ?? ''}
         isOpen={dialog === 'email'}
         onClose={close}
+        onSent={() => setIsWaiting(true)}
       />
       <PasswordDialog
         key={`password-${opened}`}

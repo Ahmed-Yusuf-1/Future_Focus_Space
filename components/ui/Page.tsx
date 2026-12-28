@@ -97,6 +97,8 @@ export function Section({
   );
 }
 
+// Titles have no line height: with large text Android enlarges it less than the
+// letters, and then cuts off their tails.
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 24, paddingBottom: 40 },
   // Wide screens get a readable column instead of stretched cards.
@@ -124,7 +126,7 @@ const styles = StyleSheet.create({
     fontFamily: 'PlayfairDisplay_400Regular',
     fontVariant: ['lining-nums'],
     fontSize: 34,
-    lineHeight: 44,
+    includeFontPadding: false,
   },
   accent: { fontFamily: 'PlayfairDisplay_400Regular_Italic' },
   about: {
@@ -138,6 +140,6 @@ const styles = StyleSheet.create({
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
     fontVariant: ['lining-nums'],
     fontSize: 19,
-    lineHeight: 26,
+    includeFontPadding: false,
   },
 });

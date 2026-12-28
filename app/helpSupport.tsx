@@ -1,4 +1,11 @@
-import { Alert, Linking, Share, StyleSheet, Text } from 'react-native';
+import {
+  Alert,
+  Linking,
+  Platform,
+  Share,
+  StyleSheet,
+  Text,
+} from 'react-native';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { Feather, MaterialIcons } from '@expo/vector-icons';
@@ -27,19 +34,23 @@ const QUESTIONS = [
   },
   {
     title: 'Why are notifications not showing?',
-    more: 'Check device notification permissions, in-app notification settings, and battery optimization restrictions.',
+    more: 'Two switches have to be on: Notifications in the Settings of this app, and notifications for Focus Space in the settings of your phone. If they come late, allow Focus Space to run in the background in the battery settings of your phone.',
   },
   {
-    title: 'How can I report a glitch quickly?',
-    more: 'Use “Report a Bug” below. It pre-fills reproducible context and device details to speed up diagnosis.',
+    title: 'What counts for my daily goal?',
+    more: 'Focus sessions that you finish with the timer. Breaks and sessions you end early do not count. You choose the goal in Settings, or turn it off there.',
   },
   {
-    title: 'Where can I update Pomodoro behavior?',
-    more: 'Open Settings → Study Settings → Pomodoro Settings to configure session duration and auto-start behavior.',
+    title: 'Can I use my flashcards on another phone?',
+    more: 'Not yet. Your flashcards, your calendar and your progress are kept on this phone only. They are gone when you remove the app, unless your phone makes backups.',
   },
   {
-    title: 'What should I include in a bug report?',
-    more: 'Include exact steps, expected behavior, actual behavior, and whether issue happens every time.',
+    title: 'How do I change my name, email or password?',
+    more: 'Open your profile and choose “Change your details”. If you sign in with Google, your email and password belong to your Google account.',
+  },
+  {
+    title: 'Something does not work. What should I write?',
+    more: 'Choose “Report a Bug” above. Tell us what you did, what you expected and what happened instead. The email already says which phone and version you have.',
   },
 ];
 
@@ -48,52 +59,42 @@ export default function HelpSupport() {
   const { isDark, colors } = useTheme();
   const icon = { size: 20, color: colors.text };
 
-  /**
-   * Launches default mail client with prefilled support content.
-   * Falls back to native share sheet when no mail app is available.
-   */
-  const openSupportEmail = async (mode: 'general' | 'bug') => {
-    const appVersion = Constants.expoConfig?.version || 'unknown';
-    const appBuild =
-      (Constants.expoConfig as any)?.ios?.buildNumber ||
-      (Constants.expoConfig as any)?.android?.versionCode ||
-      'unknown';
-
-    const deviceInfo = [
-      `Model: ${Device.modelName || 'unknown'}`,
-      `Brand: ${Device.brand || 'unknown'}`,
-      `OS: ${Device.osName || 'unknown'} ${Device.osVersion || ''}`.trim(),
-      `App Version: ${appVersion}`,
-      `App Build: ${String(appBuild)}`,
-      `Theme: ${isDark ? 'Dark' : 'Light'}`,
+  /** Opens the mail app with the details of the phone filled in. */
+  const write = async (isBug: boolean) => {
+    const { version, ios, android } = Constants.expoConfig ?? {};
+    const build =
+      Platform.OS === 'ios' ? ios?.buildNumber : android?.versionCode;
+    const phone = [
+      `Phone: ${Device.brand ?? ''} ${Device.modelName ?? 'unknown'}`,
+      `System: ${Device.osName ?? ''} ${Device.osVersion ?? 'unknown'}`,
+      `Focus Space: ${version ?? 'unknown'} (${build ?? 'unknown'})`,
+      `Look: ${isDark ? 'dark' : 'light'}`,
     ].join('\n');
-
-    const subject =
-      mode === 'bug'
-        ? 'Focus Space - Bug Report'
-        : 'Focus Space - Help Request';
-
-    const plainBody =
-      mode === 'bug'
-        ? `Hi Support,\n\nI found a bug.\n\nWhat happened:\n[Describe the issue]\n\nSteps to reproduce:\n1) \n2) \n3) \n\nExpected result:\n[What should happen]\n\nActual result:\n[What happened]\n\n${deviceInfo}\n`
-        : `Hi Support,\n\nI need help with:\n[Describe your question]\n\n${deviceInfo}\n`;
-
-    const mailtoUrl = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(plainBody)}`;
+    const subject = isBug ? 'Focus Space: something is wrong' : 'Focus Space';
+    const body = isBug
+      ? `What I did:\n\n\nWhat I expected:\n\n\nWhat happened instead:\n\n\n${phone}\n`
+      : `\n\n\n${phone}\n`;
 
     try {
-      await Linking.openURL(mailtoUrl);
+      await Linking.openURL(
+        `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+      );
     } catch {
-      try {
-        await Share.share({
-          title: subject,
-          message: `Send this to ${SUPPORT_EMAIL}\n\nSubject: ${subject}\n\n${plainBody}`,
-        });
-      } catch {
-        Alert.alert(
-          'Email App Not Available',
-          `No default email client is set on this device. Install/configure one and use: ${SUPPORT_EMAIL}`,
-        );
-      }
+      Alert.alert(
+        'No mail app',
+        `We could not open a mail app on this phone. You can write to ${SUPPORT_EMAIL} from anywhere.`,
+        [
+          { text: 'Close', style: 'cancel' },
+          {
+            text: 'Share the text',
+            onPress: () =>
+              void Share.share({
+                title: subject,
+                message: `To: ${SUPPORT_EMAIL}\n\n${body}`,
+              }).catch(() => {}),
+          },
+        ],
+      );
     }
   };
 
@@ -109,13 +110,13 @@ export default function HelpSupport() {
           icon={<MaterialIcons name="mail-outline" {...icon} />}
           title="Contact Developer"
           about="Ask a question or share an idea"
-          onPress={() => void openSupportEmail('general')}
+          onPress={() => void write(false)}
         />
         <LinkRow
           icon={<Feather name="alert-circle" {...icon} />}
           title="Report a Bug"
           about="Starts an email with the details of your phone filled in"
-          onPress={() => void openSupportEmail('bug')}
+          onPress={() => void write(true)}
         />
         <Text
           selectable

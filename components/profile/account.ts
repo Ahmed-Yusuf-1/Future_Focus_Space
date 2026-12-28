@@ -52,6 +52,20 @@ export async function changeName(name: string): Promise<string | null> {
   return null;
 }
 
+/**
+ * Reads the account again, after something may have happened to it elsewhere.
+ * If a new address was confirmed, Firebase signs out here, and the sign-in page
+ * says why.
+ */
+export async function lookAgain(): Promise<void> {
+  try {
+    await auth.currentUser?.reload();
+  } catch (error) {
+    console.warn('The account could not be read', errorCode(error));
+  }
+  refreshUser();
+}
+
 /** With a file on this phone, or null to have no picture. */
 export async function changePicture(
   file: { uri: string; type?: string } | null,
@@ -90,6 +104,8 @@ async function upload(
   const kind = contentType.split('/')[1].replace('jpeg', 'jpg');
   const path = `profilePictures/${uid}/${Date.now()}.${kind}`;
   const to = async (place: typeof storage) => {
+    // Without a connection it would go on trying for ten minutes.
+    place.maxUploadRetryTime = 30_000;
     const target = ref(place, path);
     await uploadBytes(target, picture, { contentType });
     return getDownloadURL(target);

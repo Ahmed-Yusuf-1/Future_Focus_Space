@@ -13,8 +13,8 @@ import { refreshUser } from '../session/session';
 jest.mock('@/firebase/firebaseConfig', () => ({
   auth: { currentUser: null },
   db: {},
-  storage: 'new',
-  storageAppspotFallback: 'old',
+  storage: { name: 'new' },
+  storageAppspotFallback: { name: 'old' },
 }));
 jest.mock('firebase/auth', () => ({
   EmailAuthProvider: { credential: (...parts) => parts },
@@ -28,7 +28,7 @@ jest.mock('firebase/firestore', () => ({
   setDoc: jest.fn(async () => {}),
 }));
 jest.mock('firebase/storage', () => ({
-  ref: (place, path) => `${place}:${path}`,
+  ref: ({ name }, path) => `${name}:${path}`,
   uploadBytes: jest.fn(async () => {}),
   getDownloadURL: jest.fn(async (at) => `https://${at}`),
 }));

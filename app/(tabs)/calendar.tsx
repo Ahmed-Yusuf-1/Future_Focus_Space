@@ -29,9 +29,11 @@ import { CouldNotRead } from '@/components/data/CouldNotRead';
 import { dateKeyOf } from '@/components/data/dates';
 import { readEvents, type StudyEvent } from '@/components/data/events';
 import { useReading } from '@/components/data/useReading';
-import { changeSetting } from '@/components/settings';
+import { goalInWords } from '@/components/profile/nextStep';
+import { changeSetting, useSettings } from '@/components/settings';
 import { useTheme } from '@/components/ThemeContext';
 import { Page, Section } from '@/components/ui/Page';
+import { ProgressLine } from '@/components/ui/ProgressLine';
 import { LinkRow, Row } from '@/components/ui/Row';
 
 const NEXT = 5;
@@ -39,6 +41,7 @@ const NEXT = 5;
 /** What somebody has planned, and how much they have studied. */
 export default function Calendar() {
   const { colors } = useTheme();
+  const { dailyGoal } = useSettings();
   const now = useMinute();
   const today = dateKeyOf(new Date(now));
   // Today moves on at midnight, a day that was picked stays.
@@ -114,7 +117,11 @@ export default function Calendar() {
           ) : (
             <>
               {selected <= today && (
-                <StudiedRow studied={value.studied[selected]} />
+                <StudiedRow
+                  studied={value.studied[selected]}
+                  // An earlier day may have had another goal, or none.
+                  goal={selected === today ? dailyGoal : 0}
+                />
               )}
               {eventsOn(selected).map((event) => eventRow(event))}
               {selected >= today && (
@@ -198,7 +205,14 @@ export default function Calendar() {
 const minutesOf = (studied: Studied | undefined) =>
   studied ? Math.max(studied.focusMinutes, studied.minutesInApp) : 0;
 
-function StudiedRow({ studied }: { studied: Studied | undefined }) {
+function StudiedRow({
+  studied,
+  goal,
+}: {
+  studied: Studied | undefined;
+  /** Minutes of focus. 0 is no goal. */
+  goal: number;
+}) {
   const { colors } = useTheme();
   const { sessions = 0, focusMinutes = 0, minutesInApp = 0 } = studied ?? {};
   const inApp =
@@ -218,7 +232,14 @@ function StudiedRow({ studied }: { studied: Studied | undefined }) {
               .join(', ')
           : undefined
       }
-    />
+    >
+      {goal > 0 && (
+        <ProgressLine
+          text={goalInWords(focusMinutes, goal)}
+          share={Math.min(1, focusMinutes / goal)}
+        />
+      )}
+    </Row>
   );
 }
 

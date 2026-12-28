@@ -1,4 +1,4 @@
-import { nextStep, shortTime } from '../profile/nextStep';
+import { goalInWords, nextStep, shortTime } from '../profile/nextStep';
 
 const NOW = new Date(2026, 11, 28, 12).getTime();
 const event = (time) => ({
@@ -21,7 +21,9 @@ test('cards that are due come first, then what is planned', () => {
 
 test('a goal counts until it is reached', () => {
   const step = nextStep({ ...nothing, goal: 50, focusToday: 24.6 }, NOW);
-  expect(step.title).toBe('26 minutes to your goal');
+  expect(step.about).toBe('26 minutes left to your goal');
+  expect(goalInWords(24.6, 50)).toBe('24 of 50 minutes of focus');
+  expect(goalInWords(50, 50)).toMatch(/reached/);
   expect(route({ goal: 50, focusToday: 50 })).toBe('/activeRecall');
   expect(route({})).toBe('/activeRecall');
 });

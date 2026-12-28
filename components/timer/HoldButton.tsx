@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
     fontSize: 17,
-    lineHeight: 24,
+    includeFontPadding: false,
     textAlign: 'center',
   },
 });

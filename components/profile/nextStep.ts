@@ -34,8 +34,8 @@ export function nextStep(known: Known, now: number): NextStep {
   const left = Math.ceil(goal - focusToday);
   if (goal > 0 && left > 0)
     return {
-      title: `${minutesInWords(left)} to your goal`,
-      about: 'Start the timer and stay with one thing.',
+      title: 'Start a focus session',
+      about: `${minutesInWords(left)} left to your goal`,
       route: '/pomodoro',
     };
   return {
@@ -44,6 +44,12 @@ export function nextStep(known: Known, now: number): NextStep {
     route: '/activeRecall',
   };
 }
+
+/** The same words wherever the goal is shown. */
+export const goalInWords = (focusToday: number, goal: number) =>
+  focusToday >= goal
+    ? `You have reached your goal of ${minutesInWords(goal)}`
+    : `${Math.floor(focusToday)} of ${minutesInWords(goal)} of focus`;
 
 /** Short enough for a tile: "45 min", "3.5 h", "120 h". */
 export function shortTime(minutes: number): string {

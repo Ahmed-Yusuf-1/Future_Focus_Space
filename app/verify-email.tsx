@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: 'PlayfairDisplay_400Regular',
     fontSize: 30,
-    lineHeight: 40,
+    includeFontPadding: false,
     textAlign: 'center',
   },
   body: {
