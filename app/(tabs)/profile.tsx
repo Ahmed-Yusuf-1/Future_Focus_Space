@@ -27,10 +27,8 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Feather from '@expo/vector-icons/Feather';
 import { useTheme } from '../../components/ThemeContext';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { POMODORO_TOTAL_MINUTES_KEY } from '../../components/usePomodoro';
 import { useIsFocused } from 'expo-router/react-navigation';
-import { getLaunchStreak } from '../../components/launchStreak';
+import { readFocusMinutes, readStreak } from '../../components/data/activity';
 import { useNavigationGuard } from '../../components/useNavigationGuard';
 // Custom Google Fonts for elegant typography
 import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
@@ -105,29 +103,25 @@ export default function Profile() {
         PlayfairDisplay_400Regular_Italic, // Italic variant for emphasis
         Lato_400Regular,                   // Clean sans-serif for body text
     });
-    const [pomodoroHours, setPomodoroHours] = useState(0);
-    const [dayStreak, setDayStreak] = useState(0);
+    // Unknown until they were read. That is not the same as none.
+    const [pomodoroHours, setPomodoroHours] = useState<number | null>(null);
+    const [dayStreak, setDayStreak] = useState<number | null>(null);
 
     useEffect(() => {
         if (!isFocused) return;
 
         const loadProfileStats = async () => {
+            setProfileOpenedAt(Date.now());
             try {
-                const [savedMinutes, storedStreak] = await Promise.all([
-                    AsyncStorage.getItem(POMODORO_TOTAL_MINUTES_KEY),
-                    getLaunchStreak(user?.uid),
-                ]);
-                setProfileOpenedAt(Date.now());
-                const totalMinutes = savedMinutes ? Number(savedMinutes) : 0;
-                setPomodoroHours(totalMinutes / 60);
-                setDayStreak(storedStreak);
-            } catch {
-                setPomodoroHours(0);
-                setDayStreak(0);
+                const [minutes, streak] = await Promise.all([readFocusMinutes(), readStreak()]);
+                setPomodoroHours(minutes / 60);
+                setDayStreak(streak);
+            } catch (error) {
+                console.warn('Could not read the numbers for the profile', error);
             }
         };
 
-        loadProfileStats();
+        void loadProfileStats();
     }, [isFocused, user?.uid]);
 
     // Don't render anything until fonts are loaded to prevent FOUT (Flash of Unstyled Text)
@@ -188,7 +182,7 @@ export default function Profile() {
                             <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
                                 <AntDesign name="clock-circle" size={15} color={colors.text} />
                             </View>
-                            <Text style={[styles.statNumber, { color: colors.text }]}>{pomodoroHours.toFixed(1)}</Text>
+                            <Text style={[styles.statNumber, { color: colors.text }]}>{pomodoroHours?.toFixed(1) ?? '–'}</Text>
                             <Text style={[styles.statLabel, { color: colors.text }]}>Pomodoro Hours</Text>
                         </View>
 
@@ -196,7 +190,7 @@ export default function Profile() {
                             <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
                                 <MaterialIcons name="local-fire-department" size={15} color={colors.text} />
                             </View>
-                            <Text style={[styles.statNumber, { color: colors.text }]}>{dayStreak}</Text>
+                            <Text style={[styles.statNumber, { color: colors.text }]}>{dayStreak ?? '–'}</Text>
                             <Text style={[styles.statLabel, { color: colors.text }]}>Day Streak</Text>
                         </View>
 

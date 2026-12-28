@@ -1,5 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { phone } from 'expo-sqlite';
 import { addDoc, getDocs, updateDoc } from 'firebase/firestore';
+import { switchTo } from '../data/database';
+import { saveWeaknessesHere } from '../data/topics';
 import { getSession } from '../session/session';
 import { loadWeaknesses, saveWeaknesses } from '../studyHistory';
 
@@ -29,6 +32,8 @@ const found = (...lists) => {
 beforeEach(async () => {
   jest.clearAllMocks();
   await AsyncStorage.clear();
+  await switchTo('ada');
+  await saveWeaknessesHere('cells', []);
   getSession.mockReturnValue({ user: { uid: 'ada' } });
   jest.spyOn(console, 'warn').mockImplementation(() => {});
 });
@@ -77,7 +82,11 @@ it('uses the phone without a connection, an account or a permission', async () =
 it('never fails in front of the person', async () => {
   getDocs.mockRejectedValueOnce(new Error('permission-denied'));
   await expect(saveWeaknesses('cells', ['light'])).resolves.toBeUndefined();
-  await AsyncStorage.setItem('activeRecallWeaknessesCacheV1', '{broken');
-  getDocs.mockResolvedValueOnce(found());
+  phone.failOn(/topics/);
+  getDocs.mockResolvedValueOnce(found()).mockResolvedValueOnce(found());
   await expect(loadWeaknesses('cells')).resolves.toEqual([]);
+  // The account still gets it when the phone is full.
+  await saveWeaknesses('cells', ['light']);
+  expect(addDoc).toHaveBeenCalledTimes(1);
+  phone.failOn(null);
 });

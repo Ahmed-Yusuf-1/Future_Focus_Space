@@ -1,15 +1,14 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { AppState } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAudioPlayer } from 'expo-audio';
 import * as Notifications from 'expo-notifications';
-import { getNotificationsEnabled, getSoundEffectsEnabled, scheduleNotificationIfEnabled } from './notificationSettings';
-import { getAutoStartBreakEnabled, getAutoStartSessionEnabled } from './autoStartSettings';
-import { getDefaultPomodoroDuration } from './pomodoroSettings';
+import { addFocusSession } from './data/activity';
+import { forget, readSaved, save } from './data/saved';
+import { scheduleNotificationIfEnabled } from './scheduleNotification';
+import { getSettings } from './settings';
 
 const TIMER_STATE_KEY = 'pomodoroTimerState';
 const SESSION_CONNECTION_KEYS = ['activeSessionId', 'userRole', 'pauseTimeStamp'];
-export const POMODORO_TOTAL_MINUTES_KEY = 'pomodoroTotalMinutes';
 
 // Global flag that lives in memory only - gets cleared when app is killed
 // This is used to distinguish between:
@@ -59,18 +58,14 @@ export function usePomodoro() {
 
     const addCompletedSessionMinutes = useCallback(async (minutesToAdd: number) => {
         try {
-            const savedMinutes = await AsyncStorage.getItem(POMODORO_TOTAL_MINUTES_KEY);
-            const currentTotalMinutes = savedMinutes ? Number(savedMinutes) : 0;
-            const nextTotalMinutes = currentTotalMinutes + minutesToAdd;
-            await AsyncStorage.setItem(POMODORO_TOTAL_MINUTES_KEY, nextTotalMinutes.toString());
+            await addFocusSession(minutesToAdd);
         } catch (e) {
             console.error('Error saving Pomodoro total minutes:', e);
         }
     }, []);
 
     const playIfSoundEnabled = useCallback(async (player: ReturnType<typeof useAudioPlayer>) => {
-        const soundEnabled = await getSoundEffectsEnabled();
-        if (!soundEnabled) return;
+        if (!(await getSettings()).sound) return;
         // Seek can fail when the player is not fully ready; still attempt playback.
         try {
             player.seekTo(0);
@@ -133,13 +128,11 @@ export function usePomodoro() {
         if (isPaused) return;
         if (timeLeft === null || timeLeft <= 0) return;
 
-        const notificationsEnabled = await getNotificationsEnabled();
-        if (!notificationsEnabled) {
+        const { notifications, sound: soundEnabled } = await getSettings();
+        if (!notifications) {
             await cancelCompletionNotification();
             return;
         }
-
-        const soundEnabled = await getSoundEffectsEnabled();
 
         const { status: permissionStatus } = await Notifications.getPermissionsAsync();
         if (permissionStatus !== 'granted') return;
@@ -196,17 +189,16 @@ export function usePomodoro() {
     useEffect(() => {
         const handleAppStart = async () => {
             try {
-                const defaultDuration = await getDefaultPomodoroDuration();
-                const savedState = await AsyncStorage.getItem(TIMER_STATE_KEY);
+                const { focusMinutes: defaultDuration } = await getSettings();
+                const savedState = await readSaved(TIMER_STATE_KEY);
                 
                 if (savedState) {
                     // Check if this is a fresh app start (killed) or navigation within app
                     if (!appSessionActive) {
                         // App was killed - clear persisted state and start fresh
                         console.log("🔄 App was killed - clearing persisted session.");
-                        await AsyncStorage.removeItem(TIMER_STATE_KEY);
                         // Also clear session connection data so pomodoro.tsx doesn't restore stale session
-                        await AsyncStorage.multiRemove(SESSION_CONNECTION_KEYS);
+                        await forget(TIMER_STATE_KEY, ...SESSION_CONNECTION_KEYS);
                         setChosenLength(defaultDuration);
                         appSessionActive = true; // Mark that app session is now active
                     } else {
@@ -235,7 +227,7 @@ export function usePomodoro() {
                     // No saved timer state
                     if (!appSessionActive) {
                         // App was killed - also clear any stale session connection data
-                        await AsyncStorage.multiRemove(SESSION_CONNECTION_KEYS);
+                        await forget(...SESSION_CONNECTION_KEYS);
                     }
                     setChosenLength(defaultDuration);
                     appSessionActive = true;
@@ -252,12 +244,6 @@ export function usePomodoro() {
 
     // Save timer state whenever it changes (debounced)
     const saveTimerState = useCallback(async () => {
-        // Don't save if in setup mode
-        if (status === 'setup') {
-            await AsyncStorage.removeItem(TIMER_STATE_KEY);
-            return;
-        }
-        
         const state: TimerState = {
             status,
             timeLeft,
@@ -268,7 +254,9 @@ export function usePomodoro() {
         };
         
         try {
-            await AsyncStorage.setItem(TIMER_STATE_KEY, JSON.stringify(state));
+            // Don't save if in setup mode
+            if (status === 'setup') await forget(TIMER_STATE_KEY);
+            else await save({ [TIMER_STATE_KEY]: JSON.stringify(state) });
         } catch (e) {
             console.error("Error saving timer state:", e);
         }
@@ -322,7 +310,7 @@ export function usePomodoro() {
                         addCompletedSessionMinutes(chosenLength);
                     }
 
-                    const autoStartBreak = await getAutoStartBreakEnabled();
+                    const { startBreak: autoStartBreak } = await getSettings();
                     if (cancelled) return;
 
                     if (autoStartBreak) {
@@ -331,7 +319,7 @@ export function usePomodoro() {
                         setIsPaused(true);
                     }
                 } else if (status === 'break') {
-                    const autoStartSession = await getAutoStartSessionEnabled();
+                    const { startFocus: autoStartSession } = await getSettings();
                     if (cancelled) return;
 
                     if (autoStartSession) {
@@ -466,7 +454,7 @@ export function usePomodoro() {
         setTimeLeft(null);
         setPoints(0);
         setIsPaused(false);
-        await AsyncStorage.removeItem(TIMER_STATE_KEY);
+        await forget(TIMER_STATE_KEY).catch((e) => console.error('Error clearing timer state:', e));
     }, [cancelCompletionNotification]);
 
     return { 
