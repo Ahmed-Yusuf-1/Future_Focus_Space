@@ -43,7 +43,8 @@ export function PlanDialog({
   const close = () => {
     if (!isPlanning) onClose({ notes });
   };
-  const useList = () => onClose({ notes, steps: stepsFrom(notes) });
+  const useList = () =>
+    onClose({ notes, steps: stepsFrom(notes), isFromAi: false });
 
   const planWithAi = async () => {
     if (getSession().stage !== 'ready') {
@@ -56,7 +57,7 @@ export function PlanDialog({
     setIsPlanning(true);
     try {
       const { steps } = await planFocusSessions({ notes: notes.trim() });
-      onClose({ notes, steps: toSteps(steps) });
+      onClose({ notes, steps: toSteps(steps), isFromAi: true });
     } catch (error) {
       setProblem(
         explainServerProblem(

@@ -34,10 +34,12 @@ const reply = async (grade) => {
 };
 const question = () => review.card?.question;
 
+let people = 0;
 beforeEach(async () => {
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   mockAlert.mockClear();
-  await switchTo('ann');
+  // Somebody new each time, so that nothing is left from the last test.
+  await switchTo(`person${++people}`);
   deck = await addDeck('Biology');
   for (const name of ['one', 'two', 'three']) await addCard(deck, name, 'a');
   await step(() => {

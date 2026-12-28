@@ -141,6 +141,47 @@ export const addCard = (deckId: string, question: string, answer: string) =>
     );
   });
 
+/**
+ * Puts questions from elsewhere into the deck with this name, which is made if
+ * there is none. Those that are there already are left out. Returns its id.
+ */
+export const keepAsCards = (
+  name: string,
+  cards: { question: string; answer: string }[],
+  due: number,
+) =>
+  change(async (db) => {
+    const now = Date.now();
+    const known = await db.getFirstAsync<{ id: string }>(
+      'SELECT id FROM decks WHERE lower(name) = lower(?) ORDER BY created_at',
+      name.trim(),
+    );
+    const deckId = known?.id ?? newId();
+    if (!known)
+      await db.runAsync(
+        'INSERT INTO decks (id, name, created_at) VALUES (?, ?, ?)',
+        deckId,
+        name.trim(),
+        now,
+      );
+    for (const { question, answer } of cards)
+      await db.runAsync(
+        `INSERT INTO cards (deck_id, created_at, ${CARD})
+         SELECT ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL
+         WHERE NOT EXISTS (
+           SELECT 1 FROM cards WHERE deck_id = ? AND question = ?)`,
+        deckId,
+        now,
+        newId(),
+        question.trim(),
+        answer.trim(),
+        due,
+        deckId,
+        question.trim(),
+      );
+    return deckId;
+  });
+
 /** What was learned about it stays. */
 export const editCard = (id: string, question: string, answer: string) =>
   change(async (db) => {

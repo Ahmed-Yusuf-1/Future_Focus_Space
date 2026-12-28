@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
+import { ReportLink } from '../recall/Report';
 import { useTheme } from '../ThemeContext';
 import { Section } from '../ui/Page';
 import { FoldRow, LinkRow } from '../ui/Row';
@@ -11,12 +12,12 @@ Take large projects apart into small steps that fit into a session, or put sever
 
 /** The steps to tick off, and the way to write some. */
 export function PlanCard({
-  steps,
+  plan: { steps, isFromAi },
   onToggle,
   onEdit,
   isRunning,
 }: {
-  steps: Plan['steps'];
+  plan: Plan;
   onToggle: (place: number) => void;
   onEdit: () => void;
   isRunning: boolean;
@@ -67,6 +68,13 @@ export function PlanCard({
         }
         onPress={onEdit}
       />
+      {hasPlan && isFromAi && (
+        <ReportLink
+          title="Something is wrong with this plan"
+          place="plan"
+          content={steps.map((step) => step.text).join('\n')}
+        />
+      )}
       {!isRunning && !hasPlan && (
         <FoldRow
           icon={

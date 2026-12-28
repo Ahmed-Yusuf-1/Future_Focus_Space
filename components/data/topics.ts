@@ -1,3 +1,4 @@
+import type { Question, Quiz } from '../server/calls';
 import { change, read } from './database';
 
 /** What was made for a topic in Active Recall, and what was hard about it. */
@@ -8,12 +9,10 @@ export const topicKey = (topic: string) => topic.trim().toLowerCase();
 /** Quizzes are only kept for times without a connection. */
 const QUIZZES_KEPT = 200;
 
-export type SavedQuiz = { summary: string; quiz: string[] };
-
 const list = (json: string | null | undefined): string[] =>
   json ? (JSON.parse(json) as string[]) : [];
 
-export const saveQuiz = (topic: string, { summary, quiz }: SavedQuiz) =>
+export const saveQuiz = (topic: string, { summary, questions }: Quiz) =>
   change(async (db) => {
     await db.runAsync(
       `INSERT INTO topics (topic, summary, quiz, updated_at) VALUES (?, ?, ?, ?)
@@ -21,7 +20,7 @@ export const saveQuiz = (topic: string, { summary, quiz }: SavedQuiz) =>
          quiz = excluded.quiz, updated_at = excluded.updated_at`,
       topicKey(topic),
       summary,
-      JSON.stringify(quiz),
+      JSON.stringify(questions),
       Date.now(),
     );
     await db.runAsync(
@@ -32,15 +31,27 @@ export const saveQuiz = (topic: string, { summary, quiz }: SavedQuiz) =>
     );
   });
 
+/** Whether it can be studied with. Up to version 1.0.4 there were no answers. */
+export const isQuestion = (value: unknown): value is Question => {
+  const item = value as Partial<Question> | null;
+  return (
+    typeof item?.question === 'string' &&
+    typeof item.answer === 'string' &&
+    typeof item.concept === 'string' &&
+    Array.isArray(item.points)
+  );
+};
+
 export const readQuiz = (topic: string) =>
-  read(async (db): Promise<SavedQuiz | null> => {
+  read(async (db): Promise<Quiz | null> => {
     const row = await db.getFirstAsync<{ summary: string; quiz: string }>(
       `SELECT summary, quiz FROM topics
        WHERE topic = ? AND summary IS NOT NULL AND quiz IS NOT NULL`,
       topicKey(topic),
     );
-    const quiz = list(row?.quiz);
-    return row && quiz.length > 0 ? { summary: row.summary, quiz } : null;
+    if (!row) return null;
+    const questions = (JSON.parse(row.quiz) as unknown[]).filter(isQuestion);
+    return questions.length ? { summary: row.summary, questions } : null;
   });
 
 export const saveWeaknessesHere = (topic: string, weaknesses: string[]) =>

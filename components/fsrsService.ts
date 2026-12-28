@@ -46,6 +46,9 @@ function startOfDay(time: number, daysLater: number): number {
   return day.getTime();
 }
 
+/** When the next day of studying begins. */
+export const tomorrow = (now: number) => startOfDay(now, 1);
+
 const isKnown = (card: Card) => card.state === State.Review;
 /** New or forgotten, and still coming back within minutes. */
 export const isLearning = (card: Card) =>
