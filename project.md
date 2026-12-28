@@ -30,9 +30,9 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
 ### Core study techniques (the heart of the app)
 | Technique | Route | What it does today | Key files |
 |---|---|---|---|
-| **Active Recall** | `/activeRecall` | User enters a topic → Gemini returns a **summary + quiz**; questions are asked **one at a time** (open-ended). User can **speak answers** (recorded audio) which are graded by AI. Tracks per-topic **weaknesses** to focus future quizzes. | `app/activeRecall.tsx` |
+| **Active Recall** | `/activeRecall` | A topic, or the person's own notes → Gemini writes a summary and questions with their answers. One question at a time: answer from memory, see the answer, tick what was in it. Missed ones come again at the end and become flashcards. Saved after every step. Afterwards, one minute of explaining out loud can be graded by AI. | `app/activeRecall.tsx`, `components/recall/` |
 | **Pomodoro Flow** | `/pomodoro` | Timer for 25 or 50 minutes with breaks. It goes on when the app is closed. a **to-do plan** that people write themselves or let AI make, and **real-time collaborative sessions** (study with a friend via invites). | `app/pomodoro.tsx`, `components/timer/`, `components/together/` |
-| **Spaced Repetition** | `/spacedRepetition` | Flashcard decks ("blocks") scheduled by the **FSRS** algorithm (`ts-fsrs`). Review with 4 ratings (Again/Hard/Good/Easy); shows predicted next intervals; flip animation. Cards are **created manually** today. | `app/spacedRepetition.tsx`, `app/spacedRepetitionBlock.tsx`, `components/fsrsService.ts`, `components/spacedRepetitionStorage.ts`, `components/useDueCards.ts` |
+| **Spaced Repetition** | `/spacedRepetition` | Flashcard decks ("blocks") scheduled by the **FSRS** algorithm (`ts-fsrs`). One sitting goes through one block or all: answer, then Forgot, Hard, Good or Easy, each with the time until the card comes back. Undo, skip, edit, delete, search. | `app/spacedRepetition.tsx`, `app/spacedRepetitionBlock.tsx`, `app/review.tsx`, `components/cards/`, `components/fsrsService.ts`, `components/data/decks.ts` |
 | **Deep Work** | `/deepWork` | **Placeholder only** ("Hello Deep Work"); shown as "Coming Soon" on the home screen. The intended concept (distraction-free deep focus) is described in `docs/archive/plan-2026-09.md`. | `app/deepWork.tsx` |
 
 ### Supporting features
@@ -119,9 +119,9 @@ Future_Focus_Space/
 │  │  ├─ calender.tsx      # Calendar (1880 lines — large)
 │  │  ├─ profile.tsx
 │  │  └─ settings.tsx
-│  ├─ activeRecall.tsx     # Active Recall (1312 lines — large)
+│  ├─ activeRecall.tsx     # Active Recall, put together from components/recall
 │  ├─ pomodoro.tsx         # The timer, put together from components/timer and /together
-│  ├─ spacedRepetition.tsx / spacedRepetitionBlock.tsx
+│  ├─ spacedRepetition.tsx / spacedRepetitionBlock.tsx / review.tsx  # all blocks, one block, one sitting
 │  ├─ deepWork.tsx         # Placeholder
 │  ├─ signin/signup/forgot-password/verify-email/onboarding.tsx
 │  └─ about/helpSupport/privacySecurity/editProfile/autoStartTimers.tsx
@@ -134,9 +134,11 @@ Future_Focus_Space/
 │  ├─ home/        the changing word in the title of Home
 │  ├─ timer/       clock.ts has the rules, timer.ts the timer that runs, signals.ts its notifications
 │  ├─ together/    protocol.ts has the rules of a shared session, session.ts the one that runs
+│  ├─ cards/       review.ts has the rules of a sitting with flashcards
+│  ├─ recall/      session.ts has the rules of studying a topic
 │  ├─ brand/       Logo and its moving rings
 │  ├─ (components) OrganicCard, HamburgerMenu, ReviewHorizonHistogram, ...
-│  ├─ (hooks)      usePushNotifications, useDueCards, useNavigationGuard,
+│  ├─ (hooks)      usePushNotifications, useNavigationGuard,
 │  │               useInactivityReengagement, ThemeContext (provider+hook)
 │  ├─ (services)   fsrsService, settings, calendarReminders, scheduleNotification, analytics, invitations, studyHistory, recordings, profilePicture
 │  └─ (utils/cfg)  regex
@@ -164,8 +166,8 @@ The menu goes back to a page that is already open (`dismissTo`) instead of openi
 
 A page behind the menu is a `Page` with `Section`s from `components/ui/Page.tsx`, filled with the rows of
 `components/ui/Row.tsx`. Questions and small forms are a `Dialog`. Pages
-before Home use `FormPage`. Active Recall, Spaced Repetition, the calendar and the profile still have
-frames of their own.
+before Home use `FormPage`. The calendar and the profile still have frames of
+their own.
 
 | Route | Screen | Notes |
 |---|---|---|
@@ -176,7 +178,8 @@ frames of their own.
 | `/(tabs)/settings` | Settings | Theme, notifications, account |
 | `/activeRecall` | Active Recall | AI quiz |
 | `/pomodoro` | Pomodoro | Timer + collaboration |
-| `/spacedRepetition` → `/spacedRepetitionBlock` | Decks → review | FSRS |
+| `/spacedRepetition` → `/spacedRepetitionBlock` | All blocks → one block | |
+| `/review` | Going through the cards that are due | With `blockId` only from one block |
 | `/deepWork` | Deep Work | Placeholder |
 | `/signin`, `/signup`, `/forgot-password`, `/verify-email`, `/onboarding` | Auth flow | Guarded in `_layout.tsx` |
 | `/editProfile`, `/about`, `/helpSupport`, `/privacySecurity`, `/autoStartTimers` | Secondary | — |
@@ -223,7 +226,7 @@ hidden or moved when somebody else signs in, and deleting an account deletes its
 | `topics` | Last quiz and weak spots of each Active Recall topic |
 | `focus_sessions` | Finished focus time |
 | `days` | Days on which the app was opened, and seconds. The streak is counted from them |
-| `saved` | Small values: the running timer, the to-do plan, the shared session, addresses invited lately |
+| `saved` | Small values: the running timer, the to-do plan, the shared session, the open recall session, addresses invited lately |
 
 What a guest did moves into the account they sign in to. If the app is closed in the middle, the next
 start finishes it.
@@ -246,6 +249,7 @@ start finishes it.
 | `study_history/{id}` | `userId`, `topic` (lower case), `weaknesses` | Its owner reads, creates and updates |
 | `invitations/{id}` | `senderEmail/Uid/Name`, `receiverEmail`, `status`, `expiresAt`, timer fields | Created by the server. The two people in it read it and move it on, step by step. Ends after a day |
 | `_rate_limits`, `_deleted_accounts`, `_push_receipts` | counters and markers with `expiresAt` | The server only. Firestore deletes them by itself |
+| `_ai_reports` | `place`, `reason`, `content`, `comment`, `expiresAt` | Answers of the AI that somebody reported, without a name. The server only. Read them in the console |
 
 `firestore.rules` names every collection. A new one is closed until a rule opens it. An address only
 counts as somebody's own when it is confirmed. Files are only profile pictures, see `storage.rules`.

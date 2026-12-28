@@ -43,7 +43,8 @@ address. Nobody else does.
 Active Recall and the to-do list use Gemini, an AI service from Google. Google
 receives only what the feature needs:
 
-- **Making a quiz:** your topic and what you found difficult about it before
+- **Making a quiz:** your topic, what you found difficult about it before, and
+  your own notes if you add them
 - **Grading:** the questions, your answers and the recording of your voice
 - **Making a plan:** the notes you typed
 
@@ -58,7 +59,9 @@ It keeps it for a limited time, up to 55 days, only to detect misuse. See the
 [Gemini API terms](https://ai.google.dev/gemini-api/terms) and the
 [rules on misuse](https://ai.google.dev/gemini-api/docs/usage-policies).
 
-AI makes mistakes. Do not rely on a grade or an answer without checking it.
+AI makes mistakes. Do not rely on a grade or an answer without checking it. If
+you report an answer, we keep what the AI wrote and what you say about it for
+half a year, without your name or address.
 
 ## Permissions
 
