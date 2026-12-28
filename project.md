@@ -33,7 +33,7 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
 | **Active Recall** | `/activeRecall` | A topic, or the person's own notes → Gemini writes a summary and questions with their answers. One question at a time: answer from memory, see the answer, tick what was in it. Missed ones come again at the end and become flashcards. Saved after every step. Afterwards, one minute of explaining out loud can be graded by AI. | `app/activeRecall.tsx`, `components/recall/` |
 | **Pomodoro Flow** | `/pomodoro` | Timer for 25 or 50 minutes with breaks. It goes on when the app is closed. A **to-do plan** that people write themselves or let AI make, and **real-time collaborative sessions** (study with a friend via invites). | `app/pomodoro.tsx`, `components/timer/`, `components/together/` |
 | **Spaced Repetition** | `/spacedRepetition` | Flashcard decks ("blocks") scheduled by the **FSRS** algorithm (`ts-fsrs`). One sitting goes through one block or all: answer, then Forgot, Hard, Good or Easy, each with the time until the card comes back. Undo, skip, edit, delete, search. | `app/spacedRepetition.tsx`, `app/spacedRepetitionBlock.tsx`, `app/review.tsx`, `components/cards/`, `components/fsrsService.ts`, `components/data/decks.ts` |
-| **Deep Work** | `/deepWork` | **Placeholder only** ("Hello Deep Work"); shown as "Coming Soon" on the home screen. The intended concept (distraction-free deep focus) is described in `docs/archive/plan-2026-09.md`. | `app/deepWork.tsx` |
+| **Deep Work** | `/deepWork` | One session of 60, 90 or 120 minutes on one thing, without breaks. Other thoughts are kept for later. Afterwards one question: did you get it done? Why: `docs/research/deep-work.md`. | `app/deepWork.tsx`, `components/deepWork/` |
 
 ### Supporting features
 - **Calendar** (`/(tabs)/calendar`) — a month that shows how long somebody studied on each day, and what is
@@ -124,7 +124,7 @@ Future_Focus_Space/
 │  ├─ activeRecall.tsx     # Active Recall, put together from components/recall
 │  ├─ pomodoro.tsx         # The timer, put together from components/timer and /together
 │  ├─ spacedRepetition.tsx / spacedRepetitionBlock.tsx / review.tsx  # all blocks, one block, one sitting
-│  ├─ deepWork.tsx         # Placeholder
+│  ├─ deepWork.tsx         # one long session
 │  ├─ signin/signup/forgot-password/verify-email/onboarding.tsx
 │  └─ about/helpSupport/privacySecurity/editProfile/autoStartTimers.tsx
 ├─ components/             # ⚠️ Catch-all: real components + hooks + services + utils mixed
@@ -135,7 +135,8 @@ Future_Focus_Space/
 │  ├─ auth/        signing in, creating accounts, confirming email, messages
 │  ├─ ui/          what pages are made of: Page, Section, Row, Dialog, Button, TextField, Notice, FormPage
 │  ├─ home/        the changing word in the title of Home
-│  ├─ timer/       clock.ts has the rules, timer.ts the timer that runs, signals.ts its notifications
+│  ├─ timer/       clock.ts has the rules, timer.ts the timer that runs, signals.ts its notifications. Also for Deep Work
+│  ├─ deepWork/    rules.ts has what it remembers, the rest shows it
 │  ├─ together/    protocol.ts has the rules of a shared session, session.ts the one that runs
 │  ├─ cards/       review.ts has the rules of a sitting with flashcards
 │  ├─ recall/      session.ts has the rules of studying a topic
@@ -186,7 +187,7 @@ and cuts off their tails. Use `includeFontPadding: false` instead.
 | `/pomodoro` | Pomodoro | Timer + collaboration |
 | `/spacedRepetition` → `/spacedRepetitionBlock` | All blocks → one block | |
 | `/review` | Going through the cards that are due | With `blockId` only from one block |
-| `/deepWork` | Deep Work | Placeholder |
+| `/deepWork` | Deep Work | Uses the timer of Pomodoro |
 | `/signin`, `/signup`, `/forgot-password`, `/verify-email`, `/onboarding` | Auth flow | Guarded in `_layout.tsx` |
 | `/editProfile`, `/about`, `/helpSupport`, `/privacySecurity`, `/autoStartTimers` | Secondary | — |
 
@@ -232,7 +233,7 @@ hidden or moved when somebody else signs in, and deleting an account deletes its
 | `topics` | Last quiz and weak spots of each Active Recall topic |
 | `focus_sessions` | Finished focus time |
 | `days` | Days on which the app was opened, and seconds. The streak is counted from them |
-| `saved` | Small values: the running timer, the to-do plan, the shared session, the open recall session, addresses invited lately |
+| `saved` | Small values: the running timer, the to-do plan, the shared session, the open recall session, Deep Work, addresses invited lately |
 
 What a guest did moves into the account they sign in to. If the app is closed in the middle, the next
 start finishes it.
@@ -355,7 +356,7 @@ Setup and commands are in `README.md`. Facts worth knowing:
   scheduling algorithm. Terms: **stability** (how long memory lasts), **difficulty** (1–10),
   **retention** (target recall probability, set to 0.9), **lapse** (a forgotten card),
   **ratings** (1 Again / 2 Hard / 3 Good / 4 Easy).
-- **Deep Work** — long, uninterrupted, distraction-free focus (the planned concept).
+- **Deep Work** — one long session on one thing, without breaks.
 - **Theme tokens** — colors come from `useTheme().colors` (`ThemeContext.tsx`); prefer tokens over
   hardcoded hex.
 - **Saving on the phone** — study data goes into `components/data/`, settings into

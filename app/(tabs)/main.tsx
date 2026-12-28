@@ -8,10 +8,12 @@ import {
   MaterialIcons,
 } from '@expo/vector-icons';
 import { countDueCards } from '@/components/data/decks';
+import { useDeepLook } from '@/components/deepWork/SessionCard';
 import { ChangingWord, HERO_SCALE } from '@/components/home/ChangingWord';
-import { OrganicCard, organicTheme } from '@/components/OrganicCard';
+import { OrganicCard } from '@/components/OrganicCard';
 import { useSessionUser } from '@/components/session/session';
 import { useTheme } from '@/components/ThemeContext';
+import { isDeep } from '@/components/timer/clock';
 import { describeTimer } from '@/components/timer/describe';
 import { useMinutesLeft, useTimer } from '@/components/timer/timer';
 import { Page, Section } from '@/components/ui/Page';
@@ -21,10 +23,9 @@ import { useNavigationGuard } from '@/components/useNavigationGuard';
 export default function Home() {
   const router = useRouter();
   const goOnce = useNavigationGuard();
-  const { isDark, colors } = useTheme();
+  const { colors } = useTheme();
   const dueCards = useDueCount();
   const open = (screen: Href) => () => goOnce(() => router.push(screen));
-  const onDark = isDark ? colors.text : organicTheme.bone;
 
   return (
     <Page
@@ -62,16 +63,7 @@ export default function Home() {
           onPress={open('/spacedRepetition')}
           icon={<MaterialIcons name="repeat" size={20} color={colors.text} />}
         />
-        <OrganicCard
-          title="Deep Work"
-          badge="Coming soon"
-          subtitle="Pure concentration for demanding tasks."
-          color={isDark ? '#4A5568' : organicTheme.charcoal}
-          height={120}
-          paddingVertical={13}
-          textColor={onDark}
-          icon={<MaterialIcons name="waves" size={20} color={onDark} />}
-        />
+        <DeepWorkCard onPress={open('/deepWork')} />
       </Section>
     </Page>
   );
@@ -113,7 +105,6 @@ function Hero() {
   );
 }
 
-/** How many flashcards wait, counted again each time Home is shown. */
 /** Shows the timer while it runs, so that nobody has to open it to look. */
 function PomodoroCard({ onPress }: { onPress: () => void }) {
   const { colors } = useTheme();
@@ -123,7 +114,7 @@ function PomodoroCard({ onPress }: { onPress: () => void }) {
     <OrganicCard
       title="Pomodoro Flow"
       subtitle={
-        timer
+        timer && !isDeep(timer)
           ? describeTimer(timer, minutes)
           : 'Balanced cycles of focus and rest.'
       }
@@ -136,6 +127,29 @@ function PomodoroCard({ onPress }: { onPress: () => void }) {
   );
 }
 
+function DeepWorkCard({ onPress }: { onPress: () => void }) {
+  const { back, text } = useDeepLook();
+  const timer = useTimer();
+  const minutes = useMinutesLeft();
+  return (
+    <OrganicCard
+      title="Deep Work"
+      subtitle={
+        timer && isDeep(timer)
+          ? describeTimer(timer, minutes)
+          : 'One thing, for a long time.'
+      }
+      color={back}
+      textColor={text}
+      height={120}
+      paddingVertical={13}
+      onPress={onPress}
+      icon={<MaterialIcons name="waves" size={20} color={text} />}
+    />
+  );
+}
+
+/** How many flashcards wait, counted again each time Home is shown. */
 function useDueCount() {
   const [count, setCount] = useState(0);
   useFocusEffect(

@@ -43,8 +43,6 @@ interface OrganicCardProps {
   borderRadius?: number;
   fontSize?: number;
   showArrow?: boolean;
-  /** A word in the corner where the arrow would be. */
-  badge?: string;
   accessibilityHint?: string;
 }
 
@@ -77,7 +75,6 @@ export const OrganicCard = ({
   borderRadius,
   fontSize,
   showArrow = true,
-  badge,
   accessibilityHint,
 }: OrganicCardProps) => {
   const { colors: themeColors } = useTheme();
@@ -109,7 +106,7 @@ export const OrganicCard = ({
         disabled={!onPress}
         accessible
         accessibilityRole={onPress ? 'button' : undefined}
-        accessibilityLabel={[title, badge, subtitle].filter(Boolean).join('. ')}
+        accessibilityLabel={[title, subtitle].filter(Boolean).join('. ')}
         accessibilityHint={accessibilityHint}
         style={({ pressed }) => [
           styles.cardContainer,
@@ -146,11 +143,7 @@ export const OrganicCard = ({
               {(icon || showArrow) && (
                 <View style={styles.cardHeader}>
                   {icon ? <View style={[styles.iconContainer, { backgroundColor: themeColors.iconContainerBg }]}>{icon}</View> : <View />}
-                  {badge ? (
-                    <View style={[styles.badge, { borderColor: resolvedTextColor }]}>
-                      <Text style={[styles.badgeText, { color: resolvedTextColor }]}>{badge}</Text>
-                    </View>
-                  ) : showArrow && onPress ? (
+                  {showArrow && onPress ? (
                     <Feather name="arrow-up-right" size={20} color={resolvedTextColor} style={{ opacity: 0.6 }} />
                   ) : null}
                 </View>
@@ -208,17 +201,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     columnGap: 10,
-  },
-  badge: {
-    borderWidth: 1,
-    borderRadius: 50,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    opacity: 0.85,
-  },
-  badgeText: {
-    fontFamily: 'Lato_400Regular',
-    fontSize: 13,
-    lineHeight: 18,
   },
 });

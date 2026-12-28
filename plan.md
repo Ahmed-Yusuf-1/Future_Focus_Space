@@ -8,9 +8,8 @@ Earlier plans are in [docs/archive](docs/archive).
 
 **Updated:** 2026-12-28
 
-**Now:** Targets 1 to 10 are built, tested on the emulator and reviewed. The
-owner wants the targets done one after the other without stopping, so **Target
-11** follows.
+**Now:** Targets 1 to 11 are built, tested on the emulator and reviewed. What is
+left is **Target 12**, and most of it needs the owner.
 
 **For the very end, together with the owner** (decided 2026-12-28)
 
@@ -383,3 +382,15 @@ Done by the assistant at the owner's request.
 - **Found on the way:** with large text, titles lost their tails on every page.
 - **Tried on the emulator:** every change, a wrong password, no connection, light
   and dark, double text size on a small screen. **Not tried:** iOS, a real email.
+
+### 2026-12-28: Target 11
+
+- **Deep Work.** One session of 60, 90 or 120 minutes on one thing, without breaks.
+  Other thoughts are written down and wait. Afterwards one question: did you get it
+  done? What is not done stays the goal. It uses the timer of Pomodoro, and there
+  is only one. Notes: `docs/research/deep-work.md`.
+- Different from the old plan: no sounds in the background, because they make
+  reading worse, and no journal.
+- **Tried on the emulator:** the whole path, ending early, the signal with the app
+  closed (by moving the clock of the emulator), planning it in the calendar, light
+  and dark, the largest text on a small screen. **Not tried:** iOS.

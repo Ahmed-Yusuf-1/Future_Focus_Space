@@ -11,6 +11,7 @@ export function getTechniqueRoute(
       ? `/activeRecall?topic=${encodeURIComponent(topic)}`
       : '/activeRecall';
   if (/spaced[ -]repetition/.test(name)) return '/spacedRepetition';
-  if (/deep ?work/.test(name)) return '/deepWork';
+  if (/deep ?work/.test(name))
+    return topic ? `/deepWork?goal=${encodeURIComponent(topic)}` : '/deepWork';
   return null;
 }

@@ -14,7 +14,12 @@ export type Form = {
   notes: string;
 };
 
-export const TECHNIQUES = ['Active Recall', 'Pomodoro', 'Spaced Repetition'];
+export const TECHNIQUES = [
+  'Active Recall',
+  'Pomodoro',
+  'Spaced Repetition',
+  'Deep Work',
+];
 export const OTHER = 'Something else';
 const LONGEST = 24 * 60;
 

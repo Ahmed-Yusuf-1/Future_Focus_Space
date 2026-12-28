@@ -11,7 +11,7 @@ import { whereToOpen } from './session/openedLink';
 import { getSession, type Session } from './session/session';
 import { getSettings, onSettingChange } from './settings';
 import { getTechniqueRoute } from './studyTechniqueRoutes';
-import { isTimerOnScreen, isTimerSignal } from './timer/signals';
+import { isDeepSignal, isTimerOnScreen, isTimerSignal } from './timer/signals';
 
 const INVITE_NOTIFICATION_CHANNEL_ID = 'focus-alerts-invites';
 const LEGACY_EAS_PROJECT_IDS = ['61e1ae1b-2078-4c34-ad5f-6ff41a019a7b'];
@@ -42,6 +42,7 @@ export function routeForNotification(data: unknown): string | null {
   const invite = textIn(data, 'inviteId');
   if (invite) return `/pomodoro?invite=${encodeURIComponent(invite)}`;
 
+  if (isDeepSignal(data)) return '/deepWork';
   if (isTimerSignal(data)) return '/pomodoro';
 
   const technique = textIn(data, 'technique');

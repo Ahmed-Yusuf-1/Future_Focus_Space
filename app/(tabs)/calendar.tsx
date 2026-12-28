@@ -251,6 +251,8 @@ function TechniqueIcon({ technique }: { technique: string }) {
       ? 'timer-outline'
       : /repetition|flashcard/i.test(technique)
         ? 'cards-outline'
-        : 'book-open-variant';
+        : /deep ?work/i.test(technique)
+          ? 'waves'
+          : 'book-open-variant';
   return <MaterialCommunityIcons name={name} size={20} color={colors.text} />;
 }

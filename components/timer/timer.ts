@@ -7,9 +7,11 @@ import { readSaved } from '../data/saved';
 import { getSettings, onSettingChange } from '../settings';
 import {
   advance,
+  isDeep,
   isPaused,
   isWaiting,
   leftOf,
+  minutesDone,
   minutesOf,
   next,
   pause,
@@ -18,7 +20,6 @@ import {
   setLeft,
   start,
   type Finished,
-  type Length,
   type StartsItself,
   type Timer,
 } from './clock';
@@ -73,8 +74,24 @@ async function persist() {
   }
 }
 
-export const startTimer = (length: Length) => set(start(length, Date.now()));
+export const startTimer = (length: Timer['length']) =>
+  set(start(length, Date.now()));
 export const endTimer = () => set(null);
+
+/** Less than this was only a try. */
+const LEAST_MINUTES = 5;
+/**
+ * Ends Deep Work early. Unlike a Pomodoro session, what was done until now
+ * counts: two hours are too much to lose. Tells how many minutes that were.
+ */
+export function endDeepTimer(): number {
+  if (!timer || !isDeep(timer) || isWaiting(timer)) return 0;
+  const endedAt = Date.now();
+  const minutes = minutesDone(timer, endedAt);
+  const counts = minutes >= LEAST_MINUTES;
+  set(null, counts ? [{ endedAt, minutes }] : []);
+  return counts ? minutes : 0;
+}
 export function pauseTimer() {
   if (timer?.endsAt) set(pause(timer, Date.now()));
 }
@@ -86,7 +103,8 @@ export const togglePause = () =>
 
 /** Begins the next phase, when this one is over or is a break to skip. */
 export function goToNextPhase() {
-  if (!timer || (timer.phase === 'focus' && !isWaiting(timer))) return;
+  if (!timer || isDeep(timer)) return;
+  if (timer.phase === 'focus' && !isWaiting(timer)) return;
   set(next(timer, Date.now()));
 }
 

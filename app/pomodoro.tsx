@@ -1,20 +1,24 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import LottieView from 'lottie-react-native';
-import { AntDesign, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useLocalSearchParams } from 'expo-router';
+import {
+  AntDesign,
+  MaterialCommunityIcons,
+  MaterialIcons,
+} from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useFocusEffect, useIsFocused } from 'expo-router/react-navigation';
 import { useSession } from '@/components/session/session';
 import { withAccount } from '@/components/session/withAccount';
 import { useSettings } from '@/components/settings';
 import { useTheme } from '@/components/ThemeContext';
-import type { Length } from '@/components/timer/clock';
+import { isPomodoro, type Length } from '@/components/timer/clock';
 import { Illustration } from '@/components/timer/Illustration';
 import { usePlan } from '@/components/timer/plan';
 import { PlanCard } from '@/components/timer/PlanCard';
 import { PlanDialog } from '@/components/timer/PlanDialog';
 import { RunningTimer } from '@/components/timer/RunningTimer';
-import { setTimerOnScreen } from '@/components/timer/signals';
+import { showTimerOnScreen } from '@/components/timer/signals';
 import { Clock } from '@/components/timer/TimeLeft';
 import {
   signalsAllowed,
@@ -38,8 +42,9 @@ import { TogetherCard } from '@/components/together/TogetherCard';
 import { BigButton } from '@/components/ui/BigButton';
 import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
-import { Choices } from '@/components/ui/Row';
+import { Choices, LinkRow } from '@/components/ui/Row';
 import { useStillness } from '@/components/ui/useStillness';
+import { useNavigationGuard } from '@/components/useNavigationGuard';
 import { askToNotify } from '@/components/usePushNotifications';
 
 const SAND_CLOCK = require('../assets/animations/Loading sand clock.json');
@@ -57,12 +62,7 @@ export default function Pomodoro() {
   const [isPlanning, setIsPlanning] = useState(false);
 
   // While this is on screen, it says itself when a phase ends.
-  useFocusEffect(
-    useCallback(() => {
-      setTimerOnScreen(true);
-      return () => setTimerOnScreen(false);
-    }, []),
-  );
+  useFocusEffect(showTimerOnScreen);
 
   const isTogether = together?.stage === 'running';
   // Only a confirmed address can be invited, so nothing waits before that.
@@ -94,6 +94,7 @@ export default function Pomodoro() {
             <TogetherCard together={together}>
               {/* Somebody who began alone while they waited. */}
               {timer &&
+                isPomodoro(timer) &&
                 together.stage === 'ready' &&
                 together.role === 'host' && (
                   <StartButton
@@ -104,7 +105,9 @@ export default function Pomodoro() {
             </TogetherCard>
           )}
           {/* What it shows is not certain for the first moments. */}
-          {!isKnown ? null : timer ? (
+          {!isKnown ? null : timer && !isPomodoro(timer) ? (
+            <DeepWorkIsOn />
+          ) : timer ? (
             <RunningTimer
               timer={timer}
               isTogether={isTogether}
@@ -122,7 +125,7 @@ export default function Pomodoro() {
           onEdit={() => setIsPlanning(true)}
           isRunning={timer !== null}
         />
-        {timer && <Illustration timer={timer} />}
+        {timer && isPomodoro(timer) && <Illustration timer={timer} />}
       </Page>
       <PlanDialog
         isOpen={isPlanning}
@@ -133,6 +136,21 @@ export default function Pomodoro() {
         }}
       />
     </>
+  );
+}
+
+/** There is one timer, and Deep Work has it. */
+function DeepWorkIsOn() {
+  const { colors } = useTheme();
+  const router = useRouter();
+  const goOnce = useNavigationGuard();
+  return (
+    <LinkRow
+      icon={<MaterialIcons name="waves" size={20} color={colors.text} />}
+      title="Deep Work is on"
+      about="Only one timer can be on at a time. End that one first."
+      onPress={() => goOnce(() => router.push('/deepWork'))}
+    />
   );
 }
 

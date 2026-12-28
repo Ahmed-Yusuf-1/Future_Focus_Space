@@ -230,11 +230,13 @@ test('on the timer page it sounds, elsewhere the notification does', async () =>
   await act(() => timer.startTimer(25));
   await pass(25 * MINUTE);
   expect(mockPlay).not.toHaveBeenCalled();
-  signals.setTimerOnScreen(true);
+  const leave = signals.showTimerOnScreen();
+  // Another page with the timer comes before this one has gone.
+  signals.showTimerOnScreen()();
   await pass(5 * MINUTE);
   expect(mockPlay).toHaveBeenCalledTimes(1);
   // Without permission there is no notification, so it always sounds.
-  signals.setTimerOnScreen(false);
+  leave();
   mockPhone.granted = false;
   await pass(25 * MINUTE);
   expect(mockPlay).toHaveBeenCalledTimes(2);
@@ -266,6 +268,39 @@ test('only a break can be skipped', async () => {
   await act(() => timer.goToNextPhase());
   expect(seen.timer).toMatchObject({ phase: 'focus', points: 1 });
   expect(seen.seconds).toBe(25 * 60);
+});
+
+test('deep work that is ended early counts, unless it was only a try', async () => {
+  await act(() => timer.startTimer(90));
+  expect(signalsAt()).toEqual([90]);
+  expect([...mockPlanned.values()][0].content).toMatchObject({
+    title: 'Deep Work is over',
+    data: { isDeep: true },
+  });
+  await pass(4 * MINUTE);
+  await act(() => expect(timer.endDeepTimer()).toBe(0));
+  expect(await activity.readFocusMinutes()).toBe(0);
+
+  await act(() => timer.startTimer(90));
+  await pass(40 * MINUTE);
+  await act(() => expect(timer.endDeepTimer()).toBe(40));
+  expect(seen.timer).toBeNull();
+  expect(signalsAt()).toEqual([]);
+  expect(await activity.readFocusMinutes()).toBe(40);
+});
+
+test('deep work waits at its end and counts once', async () => {
+  await act(() => timer.startTimer(60));
+  await closeApp();
+  jest.setSystemTime(NOON + 300 * MINUTE);
+  await openApp();
+  expect(seen.timer).toMatchObject({ length: 60, endsAt: null, left: 0 });
+  await act(() => timer.goToNextPhase());
+  expect(seen.timer.phase).toBe('focus');
+  await act(() => expect(timer.endDeepTimer()).toBe(0));
+  expect(await activity.readFocusMinutes()).toBe(60);
+  await act(() => timer.endTimer());
+  expect(seen.timer).toBeNull();
 });
 
 test('it stays with its person', async () => {
