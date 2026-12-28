@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
     fontSize: 21,
-    lineHeight: 30,
+    includeFontPadding: false,
     fontVariant: ['lining-nums'],
     textAlign: 'center',
   },

@@ -12,6 +12,8 @@ export type Settings = {
   startFocus: boolean;
   startBreak: boolean;
   focusMinutes: 25 | 50;
+  /** Minutes of focus somebody wants to reach each day. 0 is no goal. */
+  dailyGoal: 0 | 25 | 50 | 100;
 };
 
 const KEYS: Record<keyof Settings, string> = {
@@ -20,7 +22,9 @@ const KEYS: Record<keyof Settings, string> = {
   startFocus: 'autoStartSessionEnabled',
   startBreak: 'autoStartBreakEnabled',
   focusMinutes: 'defaultPomodoroDuration',
+  dailyGoal: 'dailyFocusGoal',
 };
+export const GOALS = [0, 25, 50, 100] as const;
 const names = Object.keys(KEYS) as (keyof Settings)[];
 
 let settings: Settings = {
@@ -29,6 +33,7 @@ let settings: Settings = {
   startFocus: true,
   startBreak: true,
   focusMinutes: 25,
+  dailyGoal: 0,
 };
 
 type Listener = (name: keyof Settings) => void;
@@ -61,6 +66,8 @@ async function load(): Promise<void> {
     startFocus: isOn('startFocus'),
     startBreak: isOn('startBreak'),
     focusMinutes: saved.get(KEYS.focusMinutes) === '50' ? 50 : 25,
+    dailyGoal:
+      GOALS.find((goal) => String(goal) === saved.get(KEYS.dailyGoal)) ?? 0,
   });
 }
 

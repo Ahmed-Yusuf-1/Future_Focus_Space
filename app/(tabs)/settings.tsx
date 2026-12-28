@@ -6,18 +6,19 @@ import { OrganicCard, organicTheme } from '@/components/OrganicCard';
 import { signOutHere } from '@/components/session/session';
 import {
   changeSetting,
+  GOALS,
   useSettings,
   type Settings as Saved,
 } from '@/components/settings';
 import { useTheme } from '@/components/ThemeContext';
 import { Page, Section } from '@/components/ui/Page';
-import { LinkRow, Row, SwitchRow } from '@/components/ui/Row';
+import { Choices, LinkRow, Row, SwitchRow } from '@/components/ui/Row';
 import { useNavigationGuard } from '@/components/useNavigationGuard';
 
 export default function Settings() {
   const router = useRouter();
   const goOnce = useNavigationGuard();
-  const { notifications, sound } = useSettings();
+  const { notifications, sound, dailyGoal } = useSettings();
   const { isDark, toggleTheme, colors } = useTheme();
   const open = (screen: Href) => () => goOnce(() => router.push(screen));
 
@@ -42,7 +43,7 @@ export default function Settings() {
         <SwitchRow
           icon={<Ionicons name="notifications-outline" {...icon} />}
           title="Notifications"
-          about="Calendar reminders and invitations"
+          about="The timer, reminders and invitations"
           isOn={notifications}
           onChange={(isOn) => change('notifications', isOn)}
         />
@@ -70,17 +71,28 @@ export default function Settings() {
           onPress={open('/autoStartTimers')}
         />
         <Row
-          icon={<MaterialIcons name="psychology" {...icon} />}
-          title="Study Goals"
-          about="Daily and weekly goals. Coming soon."
-        />
+          icon={<Feather name="target" {...icon} />}
+          title="Daily goal"
+          about="Minutes of focus with the timer. Your profile and the calendar show how far you are."
+        >
+          <Choices
+            label="Daily goal"
+            options={GOALS.map((minutes) => ({
+              value: minutes,
+              title: minutes ? `${minutes} min` : 'Off',
+            }))}
+            value={dailyGoal}
+            onChange={(minutes) => change('dailyGoal', minutes)}
+            width={56}
+          />
+        </Row>
       </Section>
 
       <Section title="Privacy & Support">
         <LinkRow
           icon={<Feather name="shield" {...icon} />}
           title="Privacy & Security"
-          about="Control your data"
+          about="Your data, and deleting your account"
           onPress={open('/privacySecurity')}
         />
         <LinkRow

@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: 'PlayfairDisplay_400Regular',
     fontSize: 32,
-    lineHeight: 42,
+    includeFontPadding: false,
     textAlign: 'center',
   },
   question: {
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   startTitle: {
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
     fontSize: 20,
-    lineHeight: 31,
+    includeFontPadding: false,
   },
   startBody: { fontFamily: 'Lato_400Regular', fontSize: 15, lineHeight: 21 },
 });

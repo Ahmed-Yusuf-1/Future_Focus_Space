@@ -22,6 +22,7 @@ const USUAL = {
   startFocus: true,
   startBreak: true,
   focusMinutes: 25,
+  dailyGoal: 0,
 };
 
 test('are kept, and understood as older versions saved them', async () => {
@@ -30,6 +31,7 @@ test('are kept, and understood as older versions saved them', async () => {
     ['notificationsEnabled', 'false'],
     ['autoStartBreakEnabled', 'false'],
     ['defaultPomodoroDuration', '50'],
+    ['dailyFocusGoal', '30'],
   ]);
   openApp();
   const saved = {
@@ -37,11 +39,18 @@ test('are kept, and understood as older versions saved them', async () => {
     notifications: false,
     startBreak: false,
     focusMinutes: 50,
+    // Not one of the goals there are.
+    dailyGoal: 0,
   };
   expect(await settings.getSettings()).toEqual(saved);
   await settings.changeSetting('sound', false);
+  await settings.changeSetting('dailyGoal', 100);
   openApp();
-  expect(await settings.getSettings()).toEqual({ ...saved, sound: false });
+  expect(await settings.getSettings()).toEqual({
+    ...saved,
+    sound: false,
+    dailyGoal: 100,
+  });
 });
 
 test('tell who listens what has changed, once', async () => {

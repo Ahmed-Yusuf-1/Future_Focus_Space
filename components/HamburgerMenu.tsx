@@ -272,6 +272,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
     fontSize: 20,
-    lineHeight: 28,
+    includeFontPadding: false,
   },
 });

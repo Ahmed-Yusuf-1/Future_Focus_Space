@@ -1,544 +1,270 @@
-/**
- * Profile Screen Component
- * 
- * This screen displays the user's profile information including:
- * - User avatar and basic info (name, email, member since date)
- * - Study progress statistics (hours, streak, achievements)
- * - Account information details
- * - Quick action buttons for common profile tasks
- * 
- * The design follows an organic, soft aesthetic with glass-morphism effects.
- */
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter, type Href } from 'expo-router';
+import { useMinute } from '@/components/calendar/useMinute';
+import {
+  readFocusMinutes,
+  readStreak,
+  readStudied,
+} from '@/components/data/activity';
+import { CouldNotRead } from '@/components/data/CouldNotRead';
+import { dateKeyOf } from '@/components/data/dates';
+import { countLearned, readDecks } from '@/components/data/decks';
+import { readEvents } from '@/components/data/events';
+import { useReading } from '@/components/data/useReading';
+import {
+  goalInWords,
+  nextStep,
+  shortTime,
+} from '@/components/profile/nextStep';
+import { Picture } from '@/components/profile/Picture';
+import { useSessionUser } from '@/components/session/session';
+import { useSettings } from '@/components/settings';
+import { useTheme } from '@/components/ThemeContext';
+import { Page, Section } from '@/components/ui/Page';
+import { ProgressLine } from '@/components/ui/ProgressLine';
+import { LinkRow } from '@/components/ui/Row';
+import { useNavigationGuard } from '@/components/useNavigationGuard';
 
-import React, { useEffect, useState } from 'react';
-import { useRouter } from 'expo-router';
-// React Native core UI components for building the interface
-import { Text, View, StyleSheet, ScrollView, StatusBar, TouchableOpacity, Image } from 'react-native';
-// Linear gradient for smooth background color transitions
-import { LinearGradient } from 'expo-linear-gradient';
-// Safe area insets to handle notches and system UI on different devices
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-// Custom reusable card component and theme colors from main screen
-import { OrganicCard, organicTheme } from '../../components/OrganicCard';
-import { useSessionUser } from '../../components/session/session';
-// Icon libraries for various UI elements
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import AntDesign from '@expo/vector-icons/AntDesign';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import Feather from '@expo/vector-icons/Feather';
-import { useTheme } from '../../components/ThemeContext';
-import { useIsFocused } from 'expo-router/react-navigation';
-import { readFocusMinutes, readStreak } from '../../components/data/activity';
-import { useNavigationGuard } from '../../components/useNavigationGuard';
-// Custom Google Fonts for elegant typography
-import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
-import { Lato_400Regular } from '@expo-google-fonts/lato';
-
-/**
- * Main Profile component that renders the user's profile page.
- * Uses Firebase auth to retrieve current user information.
- */
-export default function Profile() {
-    // Get safe area insets for proper padding on devices with notches/rounded corners
-    const insets = useSafeAreaInsets();
-    const router = useRouter();
-    const runGuardedNavigation = useNavigationGuard();
-    const { colors } = useTheme();
-    const isFocused = useIsFocused();
-    const [profileOpenedAt, setProfileOpenedAt] = useState(() => Date.now());
-    
-    // Known from the first frame, also without a connection
-    const user = useSessionUser();
-    
-    // Extract user details with fallback values if not available
-    const displayName = user?.displayName || 'User';  // User's display name
-    const email = user?.email || 'email@example.com';  // User's email address
-    const photoURL = user?.photoURL || '';
-    const hasName = !!user?.displayName;
-    const hasEmail = !!user?.email;
-    const hasPhoto = !!user?.photoURL;
-    
-    // Format the account creation date for display (e.g., "Jan 2024")
-    const creationDate = user?.createdAt
-        ? new Date(user.createdAt).toLocaleDateString('en-US', { 
-            month: 'short', 
-            year: 'numeric' 
-          })
-        : 'N/A';
-
-        const accountCreatedAt = user?.createdAt ? new Date(user.createdAt) : null;
-        const daysSinceJoin = accountCreatedAt
-                ? Math.max(1, Math.floor((profileOpenedAt - accountCreatedAt.getTime()) / (1000 * 60 * 60 * 24)))
-                : 0;
-
-        const profileStrength = Math.round(((Number(hasName) + Number(hasEmail) + Number(hasPhoto)) / 3) * 100);
-        const isNewMember = daysSinceJoin > 0 && daysSinceJoin <= 14;
-        const pushOnce = (route: string) => runGuardedNavigation(() => router.push(route as any));
-
-        const recommendation = profileStrength < 100
-                ? {
-                        title: 'Complete your profile',
-                        subtitle: 'Add missing details to get better personalization and reminders.',
-                        cta: 'Update Profile',
-                        action: () => pushOnce('/editProfile'),
-                    }
-                : isNewMember
-                ? {
-                        title: 'Build your learning rhythm',
-                        subtitle: 'Start with Active Recall to lock in today\'s key ideas quickly.',
-                        cta: 'Start Active Recall',
-                        action: () => pushOnce('/activeRecall'),
-                    }
-                : {
-                        title: 'Maintain your momentum',
-                        subtitle: 'Run one focused Pomodoro block to keep consistency high.',
-                        cta: 'Start Pomodoro',
-                        action: () => pushOnce('/pomodoro'),
-                    };
-
-    // Load custom Google Fonts asynchronously
-    // Returns fontsLoaded boolean to track loading state
-    const [fontsLoaded] = useFonts({
-        PlayfairDisplay_400Regular,       // Elegant serif font for headings
-        PlayfairDisplay_400Regular_Italic, // Italic variant for emphasis
-        Lato_400Regular,                   // Clean sans-serif for body text
-    });
-    // Unknown until they were read. That is not the same as none.
-    const [pomodoroHours, setPomodoroHours] = useState<number | null>(null);
-    const [dayStreak, setDayStreak] = useState<number | null>(null);
-
-    useEffect(() => {
-        if (!isFocused) return;
-
-        const loadProfileStats = async () => {
-            setProfileOpenedAt(Date.now());
-            try {
-                const [minutes, streak] = await Promise.all([readFocusMinutes(), readStreak()]);
-                setPomodoroHours(minutes / 60);
-                setDayStreak(streak);
-            } catch (error) {
-                console.warn('Could not read the numbers for the profile', error);
-            }
-        };
-
-        void loadProfileStats();
-    }, [isFocused, user?.uid]);
-
-    // Don't render anything until fonts are loaded to prevent FOUT (Flash of Unstyled Text)
-    if (!fontsLoaded) {
-        return <View style={{ flex: 1, backgroundColor: colors.gradientStart }} />;
-    }
-
-    return (
-        <LinearGradient
-            colors={[colors.gradientStart, colors.gradientEnd]}
-            style={styles.container}
-        >
-            <StatusBar barStyle={colors.statusBar} />
-            <ScrollView 
-                style={styles.scrollView}
-                showsVerticalScrollIndicator={false}
-            >
-                {/* Header Section */}
-                <View style={[styles.headerSection, { paddingTop: insets.top + 20 }]}>
-                    <View style={[styles.tagContainer, { borderColor: colors.tagBorder }]}>
-                        <Text style={[styles.tagText, { color: colors.text }]}>Your Profile</Text>
-                    </View>
-                    <Text style={[styles.heroTitle, { color: colors.text }]}>
-                        Hello,
-                        <Text style={styles.heroTitleItalic}> {displayName.split(' ')[0]}</Text>
-                    </Text>
-                    <Text style={[styles.heroSubtitle, { color: colors.text }]}>
-                        Your learning journey, beautifully organized.
-                    </Text>
-                </View>
-
-                {/* Profile Avatar Card */}
-                <View style={styles.avatarSection}>
-                    <View style={[styles.avatarCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-                        <View style={[styles.avatarIconContainer, { backgroundColor: colors.iconBadge }]}>
-                            {photoURL ? (
-                                <Image source={{ uri: photoURL }} style={styles.avatarImage} />
-                            ) : (
-                                <MaterialIcons name="account-circle" size={70} color={colors.text} />
-                            )}
-                        </View>
-                        <View style={styles.avatarInfo}>
-                            <Text style={[styles.avatarName, { color: colors.text }]}>{displayName}</Text>
-                            <Text style={[styles.avatarEmail, { color: colors.text }]}>{email}</Text>
-                            <View style={[styles.memberBadge, { backgroundColor: colors.iconBadge }]}>
-                                <Feather name="calendar" size={12} color={colors.text} />
-                                <Text style={[styles.memberSince, { color: colors.text }]}>Member since {creationDate}</Text>
-                            </View>
-                        </View>
-                    </View>
-                </View>
-
-                {/* Stats Section */}
-                <View style={styles.statsSection}>
-                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Your Progress</Text>
-                    <View style={styles.statsRow}>
-                        <View style={[styles.statCard, { backgroundColor: colors.green }]}>
-                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
-                                <AntDesign name="clock-circle" size={15} color={colors.text} />
-                            </View>
-                            <Text style={[styles.statNumber, { color: colors.text }]}>{pomodoroHours?.toFixed(1) ?? '–'}</Text>
-                            <Text style={[styles.statLabel, { color: colors.text }]}>Pomodoro Hours</Text>
-                        </View>
-
-                        <View style={[styles.statCard, { backgroundColor: colors.beige }]}>
-                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
-                                <MaterialIcons name="local-fire-department" size={15} color={colors.text} />
-                            </View>
-                            <Text style={[styles.statNumber, { color: colors.text }]}>{dayStreak ?? '–'}</Text>
-                            <Text style={[styles.statLabel, { color: colors.text }]}>Day Streak</Text>
-                        </View>
-
-                        <View style={[styles.statCard, { backgroundColor: colors.blue }]}>
-                            <View style={[styles.iconBadge, { backgroundColor: colors.iconBadge }]}>
-                                <Ionicons name="trophy" size={15} color={colors.text} />
-                            </View>
-                            <Text style={[styles.statNumber, { color: colors.text }]}>0</Text>
-                            <Text style={[styles.statLabel, { color: colors.text }]}>Achievements</Text>
-                        </View>
-                    </View>
-                </View>
-
-                {/* Personalized Insights Section */}
-                <View style={styles.sectionContainer}>
-                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Personal Insights</Text>
-
-                    <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-                        <View style={[styles.infoIconContainer, { backgroundColor: colors.iconBadge }]}>
-                            <Feather name="bar-chart-2" size={18} color={colors.text} />
-                        </View>
-                        <View style={styles.infoTextContainer}>
-                            <Text style={[styles.infoLabel, { color: colors.text }]}>Profile Strength</Text>
-                            <Text style={[styles.infoValue, { color: colors.text }]}>{profileStrength}% complete</Text>
-                            <Text style={[styles.infoHint, { color: colors.text }]}>Member for {daysSinceJoin || 'N/A'} day{daysSinceJoin === 1 ? '' : 's'} • Joined {creationDate}</Text>
-                        </View>
-                    </View>
-
-                    <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
-                        <View style={[styles.infoIconContainer, { backgroundColor: colors.iconBadge }]}>
-                            <Feather name="zap" size={18} color={colors.text} />
-                        </View>
-                        <View style={styles.infoTextContainer}>
-                            <Text style={[styles.infoLabel, { color: colors.text }]}>Recommended Next Step</Text>
-                            <Text style={[styles.infoValue, { color: colors.text }]}>{recommendation.title}</Text>
-                            <Text style={[styles.infoHint, { color: colors.text }]}>{recommendation.subtitle}</Text>
-
-                            <TouchableOpacity
-                                onPress={recommendation.action}
-                                style={[styles.recommendationButton, { backgroundColor: colors.iconBadge }]}
-                            >
-                                <Text style={[styles.recommendationButtonText, { color: colors.text }]}>{recommendation.cta}</Text>
-                                <Feather name="arrow-up-right" size={14} color={colors.text} />
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                </View>
-
-                {/* Quick Actions Section */}
-                <View style={styles.sectionContainer}>
-                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Account & Achievements</Text>
-                    
-                    <View style={styles.actionsGrid}>
-                        <OrganicCard 
-                            title="Edit Profile"
-                            color={colors.green}
-                            height={60}
-                            width="48%"
-                            borderRadius={20}
-                            fontSize={15}
-                            showArrow={false}
-                            onPress={() => pushOnce('/editProfile')}
-                            icon={<Feather name="edit-2" size={18} color={colors.text} />}
-                        />
-
-                        <OrganicCard 
-                            title="Achievements"
-                            color={colors.blue}
-                            height={60}
-                            width="48%"
-                            borderRadius={20}
-                            fontSize={15}
-                            showArrow={false}
-                            onPress={() => {}}
-                            icon={<Feather name="award" size={18} color={colors.text} />}
-                        />
-
-                        
-                    </View>
-                </View>
-            </ScrollView>
-        </LinearGradient>
-    );
+async function read() {
+  const today = dateKeyOf(new Date());
+  const [focus, streak, learned, studied, decks, events] = await Promise.all([
+    readFocusMinutes(),
+    readStreak(),
+    countLearned(),
+    readStudied(today, today),
+    readDecks(),
+    readEvents(today),
+  ]);
+  return {
+    focus,
+    streak,
+    learned,
+    focusToday: studied[today]?.focusMinutes ?? 0,
+    due: decks.reduce((sum, deck) => sum + deck.dueCount, 0),
+    events: events.filter((event) => event.dateKey === today),
+  };
 }
 
-/**
- * StyleSheet for the Profile screen
- * 
- * Organized into sections:
- * - Container & Layout: Base container styles
- * - Header: Hero section with title and subtitle
- * - Avatar: Profile picture and user info card
- * - Stats: Progress statistics display
- * - Info Cards: Account information items
- * - Actions Grid: Quick action buttons
- */
+/** Who somebody is here, how far they have come, and what is next. */
+export default function Profile() {
+  const { colors } = useTheme();
+  const router = useRouter();
+  const goOnce = useNavigationGuard();
+  const user = useSessionUser();
+  const { dailyGoal } = useSettings();
+  const now = useMinute();
+  const { status, value, reload } = useReading(read);
+  const open = (route: string) => () =>
+    goOnce(() => router.push(route as Href));
+
+  const name = user?.displayName?.trim() || null;
+  const since =
+    user?.createdAt &&
+    new Date(user.createdAt).toLocaleDateString('en-US', {
+      month: 'long',
+      year: 'numeric',
+    });
+  const next =
+    value &&
+    nextStep(
+      {
+        due: value.due,
+        events: value.events,
+        focusToday: value.focusToday,
+        goal: dailyGoal,
+      },
+      now,
+    );
+  const text = [styles.text, { color: colors.text }];
+
+  return (
+    <Page
+      tag="Your Profile"
+      title="Hello,"
+      accent={name ? `${name.split(/\s+/)[0]}.` : 'there.'}
+      about="How far you have come, and what is next."
+    >
+      <View
+        accessible
+        style={[
+          styles.card,
+          styles.person,
+          { backgroundColor: colors.card, borderColor: colors.cardBorder },
+        ]}
+      >
+        <Picture url={user?.photoURL ?? null} size={72} />
+        <View style={styles.about}>
+          <Text style={[styles.name, { color: colors.text }]}>
+            {name ?? 'No name yet'}
+          </Text>
+          <Text style={[styles.small, { color: colors.textSecondary }]}>
+            {user?.email}
+          </Text>
+          {since && (
+            <Text style={[styles.small, { color: colors.textSecondary }]}>
+              Here since {since}
+            </Text>
+          )}
+        </View>
+      </View>
+
+      <Section title="Today">
+        {dailyGoal > 0 && value && (
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.card, borderColor: colors.cardBorder },
+            ]}
+          >
+            <Text style={text}>Your daily goal</Text>
+            <ProgressLine
+              text={goalInWords(value.focusToday, dailyGoal)}
+              share={Math.min(1, value.focusToday / dailyGoal)}
+            />
+          </View>
+        )}
+        {next && (
+          <LinkRow
+            icon={
+              <Feather name="arrow-up-right" size={20} color={colors.text} />
+            }
+            title={next.title}
+            about={next.about}
+            onPress={open(next.route)}
+          />
+        )}
+        {dailyGoal === 0 && (
+          <LinkRow
+            icon={<Feather name="target" size={20} color={colors.text} />}
+            title="Set a daily goal"
+            about="Seeing how far you are makes it easier to keep going"
+            onPress={open('/settings')}
+          />
+        )}
+      </Section>
+
+      <Section title="Your progress">
+        {status === 'failed' ? (
+          <CouldNotRead what="Your progress" onRetry={() => void reload()} />
+        ) : (
+          <View style={styles.tiles}>
+            <Tile
+              color={colors.green}
+              icon="time-outline"
+              // Unknown until it was read. That is not the same as none.
+              value={value ? shortTime(value.focus) : '–'}
+              label="Focus time"
+            />
+            <Tile
+              color={colors.beige}
+              icon="flame-outline"
+              value={value ? `${value.streak}` : '–'}
+              label={value?.streak === 1 ? 'Day in a row' : 'Days in a row'}
+            />
+            <Tile
+              color={colors.blue}
+              icon="albums-outline"
+              value={value ? `${value.learned}` : '–'}
+              label={value?.learned === 1 ? 'Card learned' : 'Cards learned'}
+            />
+          </View>
+        )}
+        <LinkRow
+          icon={<Feather name="calendar" size={20} color={colors.text} />}
+          title="Every day so far"
+          about="In the calendar, a darker day is one with more studying"
+          onPress={open('/calendar')}
+        />
+      </Section>
+
+      <Section title="Account">
+        <LinkRow
+          icon={
+            <MaterialCommunityIcons
+              name="account-edit-outline"
+              size={22}
+              color={colors.text}
+            />
+          }
+          title="Change your details"
+          about={
+            user?.providers.includes('password')
+              ? 'Picture, name, email and password'
+              : 'Picture and name'
+          }
+          onPress={open('/editProfile')}
+        />
+      </Section>
+    </Page>
+  );
+}
+
+function Tile({
+  color,
+  icon,
+  value,
+  label,
+}: {
+  color: string;
+  icon: 'time-outline' | 'flame-outline' | 'albums-outline';
+  value: string;
+  label: string;
+}) {
+  const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
+      style={[
+        styles.tile,
+        // Large text goes on in the next line.
+        { backgroundColor: color, flexBasis: 92 * fontScale },
+      ]}
+    >
+      <Ionicons name={icon} size={20} color={colors.text} />
+      <Text style={[styles.value, { color: colors.text }]}>{value}</Text>
+      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-    // ============================================
-    // CONTAINER & LAYOUT STYLES
-    // ============================================
-    
-    // Main container that fills the screen
-    container: {
-        flex: 1,
-    },
-    // Scrollable content area
-    scrollView: {
-        flex: 1,
-    },
-    
-    // ============================================
-    // HEADER SECTION STYLES
-    // ============================================
-    
-    // Hero header area with gradient background
-    headerSection: {
-        paddingHorizontal: 24,
-        paddingBottom: 20,
-    },
-    tagContainer: {
-        borderWidth: 1,
-        borderColor: 'rgba(44, 62, 80, 0.1)',
-        alignSelf: 'flex-start',
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 50,
-        marginBottom: 16,
-    },
-    tagText: {
-        fontSize: 12,
-        fontFamily: 'Lato_400Regular',
-        textTransform: 'uppercase',
-        letterSpacing: 1.5,
-        color: organicTheme.dark,
-    },
-    heroTitle: {
-        fontSize: 25,
-        fontFamily: 'PlayfairDisplay_400Regular',
-        color: organicTheme.dark,
-        lineHeight: 30,
-    },
-    heroTitleItalic: {
-        fontFamily: 'PlayfairDisplay_400Regular_Italic',
-        fontSize: 25,
-    },
-    // Smaller descriptive text below the main title
-    heroSubtitle: {
-        fontSize: 15,
-        fontFamily: 'Lato_400Regular',
-        color: organicTheme.dark,
-        opacity: 0.6,           // Subtle appearance for secondary text
-        marginTop: 8,
-        lineHeight: 22,
-    },
-    
-    // ============================================
-    // AVATAR SECTION STYLES
-    // ============================================
-    
-    // Container for the profile avatar card
-    avatarSection: {
-        paddingHorizontal: 24,
-        marginBottom: 20,
-    },
-    avatarCard: {
-        backgroundColor: 'rgba(255, 255, 255, 0.55)',
-        borderWidth: 1,
-        borderColor: 'rgba(44, 62, 80, 0.08)',
-        borderRadius: 24,
-        padding: 15,
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    avatarIconContainer: {
-        width: 80,
-        height: 80,
-        borderRadius: 40,
-        backgroundColor: 'rgba(255, 255, 255, 0.6)',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginRight: 16,
-        overflow: 'hidden',
-    },
-    avatarImage: {
-        width: '100%',
-        height: '100%',
-    },
-    avatarInfo: {
-        flex: 1,
-    },
-    avatarName: {
-        fontSize: 20,
-        fontFamily: 'PlayfairDisplay_400Regular',
-        color: organicTheme.dark,
-    },
-    avatarEmail: {
-        fontSize: 14,
-        fontFamily: 'Lato_400Regular',
-        color: organicTheme.dark,
-        opacity: 0.6,
-        marginTop: 4,
-    },
-    memberBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        marginTop: 8,
-        backgroundColor: 'rgba(255, 255, 255, 0.5)',
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 12,
-        alignSelf: 'flex-start',
-    },
-    // Text showing membership duration
-    memberSince: {
-        fontSize: 11,
-        fontFamily: 'Lato_400Regular',
-        color: organicTheme.dark,
-        opacity: 0.7,
-    },
-    
-    // ============================================
-    // STATISTICS SECTION STYLES
-    // ============================================
-    
-    // Container for progress statistics
-    statsSection: {
-        paddingHorizontal: 24,
-        marginBottom: 7,
-    },
-    statsRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        gap: 10,
-    },
-    statCard: {
-        flex: 1,
-        borderRadius: 20,
-        padding: 10,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    iconBadge: {
-        backgroundColor: 'rgba(255,255,255,0.6)',
-        padding: 8,
-        borderRadius: 12,
-    },
-    statNumber: {
-        fontSize: 22,
-        fontFamily: 'PlayfairDisplay_400Regular',
-        fontWeight: 'bold',
-        color: organicTheme.dark,
-        marginTop: 8,
-    },
-    // Label text describing each statistic
-    statLabel: {
-        fontSize: 10,
-        fontFamily: 'Lato_400Regular',
-        color: organicTheme.dark,
-        marginTop: 4,
-        textAlign: 'center',
-        opacity: 0.7,
-    },
-    
-    // ============================================
-    // SECTION & INFO CARD STYLES
-    // ============================================
-    
-    // Generic container for content sections
-    sectionContainer: {
-        paddingHorizontal: 24,
-        paddingTop: 20,
-    },
-    sectionTitle: {
-        fontSize: 18,
-        fontFamily: 'PlayfairDisplay_400Regular_Italic',
-        color: organicTheme.dark,
-        marginBottom: 12,
-    },
-    // Info cards
-    infoCard: {
-        backgroundColor: 'rgba(255, 255, 255, 0.55)',
-        borderWidth: 1,
-        borderColor: 'rgba(44, 62, 80, 0.08)',
-        borderRadius: 18,
-        padding: 12,
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 10,
-    },
-    infoIconContainer: {
-        width: 40,
-        height: 40,
-        borderRadius: 12,
-        backgroundColor: 'rgba(255, 255, 255, 0.6)',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginRight: 14,
-    },
-    infoTextContainer: {
-        flex: 1,
-    },
-    infoLabel: {
-        fontSize: 12,
-        fontFamily: 'Lato_400Regular',
-        color: organicTheme.dark,
-        opacity: 0.6,
-    },
-    // The actual value/data displayed in info cards
-    infoValue: {
-        fontSize: 16,
-        fontFamily: 'Lato_400Regular',
-        fontWeight: '500',
-        color: organicTheme.dark,
-        marginTop: 2,
-    },
-    infoHint: {
-        fontSize: 12,
-        fontFamily: 'Lato_400Regular',
-        color: organicTheme.dark,
-        opacity: 0.7,
-        marginTop: 6,
-        lineHeight: 18,
-    },
-    recommendationButton: {
-        marginTop: 12,
-        borderRadius: 10,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        alignSelf: 'flex-start',
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-    },
-    recommendationButtonText: {
-        fontSize: 12,
-        fontFamily: 'Lato_400Regular',
-    },
-    
-    // ============================================
-    // QUICK ACTIONS GRID STYLES
-    // ============================================
-    
-    // Grid layout for quick action buttons (2x2 layout)
-    actionsGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'space-between',
-        gap: 10,
-    },
+  card: { borderWidth: 1, borderRadius: 24, padding: 18, gap: 10 },
+  person: {
+    marginTop: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  about: { flex: 1, gap: 2 },
+  name: {
+    fontFamily: 'PlayfairDisplay_400Regular',
+    fontSize: 22,
+    includeFontPadding: false,
+  },
+  small: { fontFamily: 'Lato_400Regular', fontSize: 14, lineHeight: 19 },
+  text: { fontFamily: 'Lato_400Regular', fontSize: 16, lineHeight: 22 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: {
+    flexGrow: 1,
+    borderRadius: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    gap: 2,
+  },
+  value: {
+    fontFamily: 'PlayfairDisplay_400Regular',
+    fontSize: 24,
+    includeFontPadding: false,
+    fontVariant: ['lining-nums'],
+  },
+  label: {
+    fontFamily: 'Lato_400Regular',
+    fontSize: 14,
+    lineHeight: 19,
+    textAlign: 'center',
+  },
 });
