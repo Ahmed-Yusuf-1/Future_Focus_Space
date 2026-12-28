@@ -1,51 +1,38 @@
-/**
- * imports for privacy security
- */
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, StatusBar, TouchableOpacity, Linking, Alert, ActivityIndicator } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '../components/ThemeContext';
-import { organicTheme } from '@/components/OrganicCard';
-import Feather from '@expo/vector-icons/Feather';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
-import { Lato_400Regular } from '@expo-google-fonts/lato';
+import { useState } from 'react';
+import { Alert, Linking } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { auth } from '@/firebase/firebaseConfig';
 import { deleteAccountAndData } from '@/components/server/calls';
 import { explainServerProblem } from '@/components/server/serverProblem';
 import { forgetDeletedAccount } from '@/components/session/session';
+import { useTheme } from '@/components/ThemeContext';
+import { Page, Section } from '@/components/ui/Page';
+import { LinkRow } from '@/components/ui/Row';
 
 const PRIVACY_POLICY_URL = 'https://focusspace.dev/privacy.html';
 const TERMS_URL = 'https://focusspace.dev/terms.html';
 
-/**
- * Privacy and Security legal links screen.
- * Provides direct access to policy and terms documents.
- */
 export default function PrivacySecurity() {
-  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const [isDeleting, setIsDeleting] = useState(false);
+  const icon = { size: 20, color: colors.text };
 
-  const [fontsLoaded] = useFonts({
-    PlayfairDisplay_400Regular,
-    PlayfairDisplay_400Regular_Italic,
-    Lato_400Regular,
-  });
-
-  // Opens external legal documents using the native browser/app.
-  const openPolicy = async (url: string) => {
-    try {
-      await Linking.openURL(url);
-    } catch {
-    }
+  const openInBrowser = (url: string) => {
+    Linking.openURL(url).catch(() =>
+      Alert.alert(
+        'Could not open your browser',
+        `You can read this page at ${url}`,
+      ),
+    );
   };
 
   const runAccountDeletion = async () => {
     const currentUser = auth.currentUser;
     if (!currentUser) {
-      Alert.alert('Not signed in', 'You need to be signed in to delete your account.');
+      Alert.alert(
+        'Not signed in',
+        'You need to be signed in to delete your account.',
+      );
       return;
     }
 
@@ -57,11 +44,17 @@ export default function PrivacySecurity() {
       // Only this account's data. Somebody else may use the app on this phone.
       await forgetDeletedAccount();
 
-      Alert.alert('Account deleted', 'Your account and associated app data have been permanently deleted.');
+      Alert.alert(
+        'Account deleted',
+        'Your account and associated app data have been permanently deleted.',
+      );
     } catch (error) {
       Alert.alert(
         'Your account is still here',
-        explainServerProblem(error, 'We could not delete your account right now. Please try again shortly.'),
+        explainServerProblem(
+          error,
+          'We could not delete your account right now. Please try again shortly.',
+        ),
       );
     } finally {
       setIsDeleting(false);
@@ -85,158 +78,38 @@ export default function PrivacySecurity() {
     );
   };
 
-  if (!fontsLoaded) {
-    return <View style={{ flex: 1, backgroundColor: colors.gradientStart }} />;
-  }
-
   return (
-    <LinearGradient colors={[colors.gradientStart, colors.gradientEnd]} style={styles.container}>
-      <StatusBar barStyle={colors.statusBar} />
-      <ScrollView
-        style={styles.scrollView}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 40 }}
-      >
-        <View style={[styles.headerSection, { paddingTop: insets.top + 20 }]}>
-          <View style={[styles.tagContainer, { borderColor: colors.tagBorder }]}>
-            <Text style={[styles.tagText, { color: colors.text }]}>Legal</Text>
-          </View>
-          <Text style={[styles.heroTitle, { color: colors.text }]}>Privacy <Text style={styles.heroTitleItalic}>& Security</Text></Text>
-          <Text style={[styles.heroSubtitle, { color: colors.text }]}>Understand how your data and account are handled.</Text>
-        </View>
-
-        <View style={styles.sectionContainer}>
-          <TouchableOpacity
-            style={[styles.policyCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
-            onPress={() => openPolicy(PRIVACY_POLICY_URL)}
-          >
-            <View style={[styles.iconContainer, { backgroundColor: colors.iconBadge }]}> 
-              <Feather name="shield" size={18} color={colors.text} />
-            </View>
-            <View style={styles.textContainer}>
-              <Text style={[styles.title, { color: colors.text }]}>Privacy Policy</Text>
-              <Text style={[styles.description, { color: colors.text }]}>Review how personal data is collected, used, and protected.</Text>
-            </View>
-            <MaterialIcons name="open-in-new" size={18} color={colors.text} style={{ opacity: 0.5 }} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.policyCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
-            onPress={() => openPolicy(TERMS_URL)}
-          >
-            <View style={[styles.iconContainer, { backgroundColor: colors.iconBadge }]}> 
-              <Feather name="file-text" size={18} color={colors.text} />
-            </View>
-            <View style={styles.textContainer}>
-              <Text style={[styles.title, { color: colors.text }]}>Terms of Service</Text>
-              <Text style={[styles.description, { color: colors.text }]}>Read usage terms, responsibilities, and service expectations.</Text>
-            </View>
-            <MaterialIcons name="open-in-new" size={18} color={colors.text} style={{ opacity: 0.5 }} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.policyCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
-            onPress={confirmAccountDeletion}
-            disabled={isDeleting}
-          >
-            <View style={[styles.iconContainer, { backgroundColor: colors.iconBadge }]}>
-              <Feather name="trash-2" size={18} color={colors.text} />
-            </View>
-            <View style={styles.textContainer}>
-              <Text style={[styles.title, { color: colors.text }]}>Delete Account & Data</Text>
-              <Text style={[styles.description, { color: colors.text }]}>Permanently remove your account and all associated app data.</Text>
-            </View>
-            {isDeleting ? (
-              <ActivityIndicator size="small" color={colors.text} />
-            ) : (
-              <MaterialIcons name="chevron-right" size={18} color={colors.text} style={{ opacity: 0.5 }} />
-            )}
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </LinearGradient>
+    <Page
+      tag="Legal"
+      title="Privacy"
+      accent="& Security"
+      about="Understand how your data and account are handled."
+    >
+      <Section title="Documents">
+        <LinkRow
+          icon={<Feather name="shield" {...icon} />}
+          title="Privacy Policy"
+          about="How personal data is collected, used, and protected"
+          opens="browser"
+          onPress={() => openInBrowser(PRIVACY_POLICY_URL)}
+        />
+        <LinkRow
+          icon={<Feather name="file-text" {...icon} />}
+          title="Terms of Service"
+          about="Usage terms, responsibilities, and service expectations"
+          opens="browser"
+          onPress={() => openInBrowser(TERMS_URL)}
+        />
+      </Section>
+      <Section title="Your account">
+        <LinkRow
+          icon={<Feather name="trash-2" {...icon} />}
+          title="Delete Account & Data"
+          about="Permanently remove your account and all associated app data"
+          isBusy={isDeleting}
+          onPress={confirmAccountDeletion}
+        />
+      </Section>
+    </Page>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  headerSection: {
-    paddingHorizontal: 24,
-    paddingBottom: 20,
-  },
-  tagContainer: {
-    borderWidth: 1,
-    alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 50,
-    marginBottom: 16,
-  },
-  tagText: {
-    fontSize: 12,
-    fontFamily: 'Lato_400Regular',
-    textTransform: 'uppercase',
-    letterSpacing: 1.5,
-    color: organicTheme.dark,
-  },
-  heroTitle: {
-    fontSize: 36,
-    fontFamily: 'PlayfairDisplay_400Regular',
-    color: organicTheme.dark,
-    lineHeight: 42,
-  },
-  heroTitleItalic: {
-    fontFamily: 'PlayfairDisplay_400Regular_Italic',
-    fontSize: 36,
-  },
-  heroSubtitle: {
-    fontSize: 15,
-    fontFamily: 'Lato_400Regular',
-    color: organicTheme.dark,
-    opacity: 0.65,
-    marginTop: 8,
-    lineHeight: 22,
-  },
-  sectionContainer: {
-    paddingHorizontal: 24,
-    paddingTop: 8,
-  },
-  policyCard: {
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  iconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  textContainer: {
-    flex: 1,
-  },
-  title: {
-    fontSize: 15,
-    fontFamily: 'Lato_400Regular',
-    color: organicTheme.dark,
-    fontWeight: '700',
-  },
-  description: {
-    fontSize: 12,
-    fontFamily: 'Lato_400Regular',
-    color: organicTheme.dark,
-    opacity: 0.75,
-    marginTop: 3,
-    lineHeight: 18,
-  },
-});

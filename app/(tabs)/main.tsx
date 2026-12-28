@@ -1,385 +1,152 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, StatusBar, Animated, Easing } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import {useRouter} from 'expo-router';
-import { useSessionUser } from '../../components/session/session';
-import { MaterialCommunityIcons, AntDesign, MaterialIcons } from '@expo/vector-icons';
-import { useFonts, PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
-import { Lato_400Regular } from '@expo-google-fonts/lato';
-import { useTheme } from '../../components/ThemeContext';
-import { OrganicCard, organicTheme } from '../../components/OrganicCard';
-import { useNavigationGuard } from '../../components/useNavigationGuard';
+import { useCallback, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import { useFocusEffect } from 'expo-router/react-navigation';
+import {
+  AntDesign,
+  MaterialCommunityIcons,
+  MaterialIcons,
+} from '@expo/vector-icons';
+import { countDueCards } from '@/components/data/decks';
+import { ChangingWord, HERO_SCALE } from '@/components/home/ChangingWord';
+import { OrganicCard, organicTheme } from '@/components/OrganicCard';
+import { useSessionUser } from '@/components/session/session';
+import { useTheme } from '@/components/ThemeContext';
+import { Page, Section } from '@/components/ui/Page';
+import { useNavigationGuard } from '@/components/useNavigationGuard';
 
-
-/**
- * Main hub screen.
- *
- * Responsibilities:
- * - Greet the authenticated user.
- * - Present available study methods as tappable cards.
- * - Route users into feature pages (Active Recall, Pomodoro).
- */
-export default function Main() {
+/** The start of the app: a welcome, and the ways to study. */
+export default function Home() {
   const router = useRouter();
-  const runGuardedNavigation = useNavigationGuard();
+  const goOnce = useNavigationGuard();
   const { isDark, colors } = useTheme();
-  const [isGrowPrefix, setIsGrowPrefix] = useState(false);
-  const [animatedFirstLetterOpacity] = useState(() => new Animated.Value(1));
-  const [animatedFirstLetterTranslateY] = useState(() => new Animated.Value(0));
-  const [animatedSecondLetterOpacity] = useState(() => new Animated.Value(1));
-  const [animatedSecondLetterTranslateY] = useState(() => new Animated.Value(0));
-  const isPrefixAnimating = useRef(false);
+  const dueCards = useDueCount();
+  const open = (screen: Href) => () => goOnce(() => router.push(screen));
+  const onDark = isDark ? colors.text : organicTheme.bone;
 
-  useEffect(() => {
-    const runPrefixSwap = () => {
-      if (isPrefixAnimating.current) return;
-      isPrefixAnimating.current = true;
+  return (
+    <Page
+      tag={<Welcome />}
+      hero={<Hero />}
+      about="A collection of learning and productivity techniques to help you optimize the way you learn."
+    >
+      <Section title="Methods">
+        <OrganicCard
+          title="Active Recall"
+          subtitle="Strengthen memory through active retrieval."
+          color={colors.green}
+          height={120}
+          paddingVertical={13}
+          onPress={open('/activeRecall')}
+          icon={
+            <MaterialCommunityIcons
+              name="brain"
+              size={22}
+              color={colors.text}
+            />
+          }
+        />
+        <OrganicCard
+          title="Pomodoro Flow"
+          subtitle="Balanced cycles of focus and rest."
+          color={colors.beige}
+          height={120}
+          paddingVertical={13}
+          onPress={open('/pomodoro')}
+          icon={<AntDesign name="hourglass" size={20} color={colors.text} />}
+        />
+        <OrganicCard
+          title="Spaced Repetition"
+          subtitle={
+            dueCards > 0
+              ? `${dueCards} ${dueCards === 1 ? 'card is' : 'cards are'} ready for review.`
+              : 'The science of long-term retention.'
+          }
+          color={colors.blue}
+          height={120}
+          paddingVertical={13}
+          onPress={open('/spacedRepetition')}
+          icon={<MaterialIcons name="repeat" size={20} color={colors.text} />}
+        />
+        <OrganicCard
+          title="Deep Work"
+          badge="Coming soon"
+          subtitle="Pure concentration for demanding tasks."
+          color={isDark ? '#4A5568' : organicTheme.charcoal}
+          height={120}
+          paddingVertical={13}
+          textColor={onDark}
+          icon={<MaterialIcons name="waves" size={20} color={onDark} />}
+        />
+      </Section>
+    </Page>
+  );
+}
 
-      const letterStaggerDelay = 125;
+function Welcome() {
+  const user = useSessionUser();
+  const name = user?.displayName?.trim().split(/\s+/)[0];
+  const isNew = user?.createdAt === user?.lastSignInAt;
+  // An account without a name simply gets a shorter welcome.
+  return (
+    <>
+      {isNew ? 'Welcome' : 'Welcome back'}
+      {name ? ' ' : ''}
+      {name && <Text style={styles.name}>{name}</Text>}
+    </>
+  );
+}
 
-      Animated.stagger(letterStaggerDelay, [
-        Animated.parallel([
-          Animated.timing(animatedFirstLetterOpacity, {
-            toValue: 0,
-            duration: 250,
-            easing: Easing.out(Easing.quad),
-            useNativeDriver: false,
-          }),
-          Animated.timing(animatedFirstLetterTranslateY, {
-            toValue: 10,
-            duration: 250,
-            easing: Easing.out(Easing.quad),
-            useNativeDriver: false,
-          }),
-        ]),
-        Animated.parallel([
-          Animated.timing(animatedSecondLetterOpacity, {
-            toValue: 0,
-            duration: 250,
-            easing: Easing.out(Easing.quad),
-            useNativeDriver: false,
-          }),
-          Animated.timing(animatedSecondLetterTranslateY, {
-            toValue: 10,
-            duration: 250,
-            easing: Easing.out(Easing.quad),
-            useNativeDriver: false,
-          }),
-        ]),
-      ]).start(() => {
-        setIsGrowPrefix((prev) => !prev);
+function Hero() {
+  const { colors } = useTheme();
+  const color = { color: colors.text };
+  return (
+    <View
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel="Your space to let your mind flow and grow"
+    >
+      <Text maxFontSizeMultiplier={HERO_SCALE} style={[styles.first, color]}>
+        Your Space
+      </Text>
+      <View style={styles.second}>
+        <Text maxFontSizeMultiplier={HERO_SCALE} style={[styles.italic, color]}>
+          {'to let your mind '}
+        </Text>
+        <ChangingWord color={colors.text} />
+      </View>
+    </View>
+  );
+}
 
-        // Bring the next prefix from above after the old one has fully exited.
-        animatedFirstLetterTranslateY.setValue(-14);
-        animatedSecondLetterTranslateY.setValue(-14);
-
-        Animated.stagger(letterStaggerDelay, [
-          Animated.parallel([
-            Animated.timing(animatedFirstLetterOpacity, {
-              toValue: 1,
-              duration: 320,
-              easing: Easing.out(Easing.cubic),
-              useNativeDriver: false,
-            }),
-            Animated.timing(animatedFirstLetterTranslateY, {
-              toValue: 0,
-              duration: 320,
-              easing: Easing.out(Easing.back(1.05)),
-              useNativeDriver: false,
-            }),
-          ]),
-          Animated.parallel([
-            Animated.timing(animatedSecondLetterOpacity, {
-              toValue: 1,
-              duration: 320,
-              easing: Easing.out(Easing.cubic),
-              useNativeDriver: false,
-            }),
-            Animated.timing(animatedSecondLetterTranslateY, {
-              toValue: 0,
-              duration: 320,
-              easing: Easing.out(Easing.back(1.05)),
-              useNativeDriver: false,
-            }),
-          ]),
-        ]).start(() => {
-          isPrefixAnimating.current = false;
-        });
-      });
-    };
-
-    const firstFlipTimeout = setTimeout(runPrefixSwap, 1800);
-    const intervalId = setInterval(runPrefixSwap, 3000);
-
-    return () => {
-      clearTimeout(firstFlipTimeout);
-      clearInterval(intervalId);
-    };
-  }, [animatedFirstLetterOpacity, animatedFirstLetterTranslateY, animatedSecondLetterOpacity, animatedSecondLetterTranslateY]);
-
-  // Load typography used across this screen.
-  const [fontsLoaded] = useFonts({
-    PlayfairDisplay_400Regular,
-    PlayfairDisplay_400Regular_Italic,
-    Lato_400Regular,
-  });
-  
-  // Read lightweight user metadata for the welcome banner.
-  const currentUser = useSessionUser();
-  const user = currentUser?.displayName?.trim().split(/\s+/)[0];
-  const currentPrefixLetters = isGrowPrefix ? ['g', 'r'] : ['f', 'l'];
-  const pushOnce = (route: string) => runGuardedNavigation(() => router.push(route as any));
-
-  if (!fontsLoaded) {
-    return <View style={{ flex: 1, backgroundColor: colors.gradientStart }} />;
-  }
-
-    return (
-            <LinearGradient
-                colors={[colors.gradientStart, colors.gradientEnd]}
-                style={styles.container}>
-
-                  <StatusBar barStyle={colors.statusBar} />
-
-                  <ScrollView
-                    contentContainerStyle={styles.scrollContent}
-                    alwaysBounceVertical={false}
-                    showsVerticalScrollIndicator={false}>
-
-                  <View style={styles.headerSection}>
-        
-                  
-            <View style={[styles.tagContainer, { borderColor: colors.tagBorder }]}>
-              {/* An account without a name simply gets a shorter welcome. */}
-              <Text style={[styles.tagText, { color: colors.text }]}>
-                {currentUser?.createdAt === currentUser?.lastSignInAt ? 'Welcome' : 'Welcome back'}
-                {user ? <Text style={{ textDecorationLine: 'underline' }}>{` ${user}`}</Text> : null}
-              </Text>
-            </View>
-
-            <View style={{justifyContent: 'center', }}>
-            <Text style={[styles.heroTitle, { color: colors.text }]}>Your Space</Text>
-            <View style={styles.heroLineRow}>
-              <Text style={[styles.heroTitleItalic, { color: colors.text }]}>to let your mind </Text>
-              <View style={styles.heroWordPrefixContainer}>
-                <Animated.Text
-                  style={[
-                    styles.heroWordPrefix,
-                    {
-                      color: colors.text,
-                      opacity: animatedFirstLetterOpacity,
-                      transform: [{ translateY: animatedFirstLetterTranslateY }],
-                    },
-                  ]}
-                >
-                  <Text style={styles.heroWordPrefixGuard}>{'\u00A0'}</Text>
-                  {currentPrefixLetters[0]}
-                </Animated.Text>
-                <Animated.Text
-                  style={[
-                    styles.heroWordPrefix,
-                    styles.heroWordPrefixSecond,
-                    {
-                      color: colors.text,
-                      opacity: animatedSecondLetterOpacity,
-                      transform: [{ translateY: animatedSecondLetterTranslateY }],
-                    },
-                  ]}
-                >
-                  {currentPrefixLetters[1]}
-                </Animated.Text>
-              </View>
-              <Text style={[styles.heroTitleItalic, { color: colors.text }]}>ow</Text>
-            </View>
-            <Text style={[styles.heroSubtitle, { color: colors.text }]}>
-                a collection of learning and productivity techniques to help you optimize the way you learn.
-            </Text>
-        </View>
-            </View>
-            
-            
-            {/* Study method buttons container */}
-            <View style={styles.gridContainer}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>Methods</Text>
-              
-            <OrganicCard 
-            title="Active Recall"
-            subtitle="Strengthen memory through active retrieval."
-            color={colors.green}
-            height={120}
-            paddingVertical={13}
-            onPress={() => pushOnce('/activeRecall')}
-            textColor={colors.text}
-            icon={<MaterialCommunityIcons name="brain" size={25} color={colors.text} />}
-          />
-
-          {/* Card 2: Pomodoro (Beige) */}
-          <OrganicCard 
-            title="Pomodoro Flow"
-            subtitle="Balanced cycles of focus and rest."
-            color={colors.beige}
-            height={120}
-            paddingVertical={13}
-            onPress={() => pushOnce('/pomodoro')}
-            textColor={colors.text}
-            icon={<AntDesign name="hourglass" size={20} color={colors.text} />}
-          />
-
-          {/* Card 3: Spaced Repetition (Soft Blue) */}
-          <OrganicCard 
-            title="Spaced Repetition"
-            subtitle="The science of long-term retention.."
-            color={colors.blue}
-            height={120}
-            paddingVertical={13}
-            onPress={() => pushOnce('/spacedRepetition')}
-            textColor={colors.text}
-            icon={<MaterialIcons name="repeat" size={20} color={colors.text} />}
-          />
-
-           {/* Card 4: Deep Work (Charcoal - Dark Mode Card) */}
-           <OrganicCard 
-            title="Deep Work (Coming Soon)"
-            subtitle="Pure concentration for demanding tasks."
-            color={isDark ? '#4A5568' : organicTheme.charcoal}
-            height={120}
-            paddingVertical={13}
-            textColor={isDark ? colors.text : organicTheme.bone}
-            icon={<MaterialIcons name="waves" size={20} color={isDark ? colors.text : organicTheme.bone} />}
-          />
-            </View>
-            </ScrollView>
-            </LinearGradient>
-    );
+/** How many flashcards wait, counted again each time Home is shown. */
+function useDueCount() {
+  const [count, setCount] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      let isHere = true;
+      countDueCards()
+        .then((due) => isHere && setCount(due))
+        .catch((error) => console.warn('Could not count the cards', error));
+      return () => {
+        isHere = false;
+      };
+    }, []),
+  );
+  return count;
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-  },
-  headerSection: {
-    marginTop: 40,
-    marginBottom: 30,
-  },
-  tagContainer: {
-    borderWidth: 1,
-    borderColor: 'rgba(44, 62, 80, 0.1)',
-    alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 50,
-    marginBottom: 16,
-  },
-  tagText: {
-    fontSize: 12,
-    fontFamily: 'Lato_400Regular',
-    textTransform: 'uppercase',
-    letterSpacing: 1.5,
-    color: organicTheme.dark,
-  },
-  heroTitle: {
+  name: { textDecorationLine: 'underline' },
+  first: {
+    fontFamily: 'PlayfairDisplay_400Regular',
     fontSize: 35,
-    fontFamily: 'PlayfairDisplay_400Regular', // Normal serif
-    color: organicTheme.dark,
     lineHeight: 45,
   },
-  heroTitleItalic: {
-    fontFamily: 'PlayfairDisplay_400Regular_Italic', // Italic serif for "bloom"
-    fontSize: 40,
-    lineHeight: 50,
-  },
-  heroLineRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    overflow: 'visible',
-  },
-  heroWordPrefixContainer: {
-    flexDirection: 'row',
-    overflow: 'visible',
-    marginLeft: -5,
-    marginRight: -1,
-  },
-  heroWordPrefix: {
+  second: { flexDirection: 'row', flexWrap: 'wrap' },
+  italic: {
     fontFamily: 'PlayfairDisplay_400Regular_Italic',
     fontSize: 40,
-    lineHeight: 50,
-    overflow: 'visible',
+    lineHeight: 52,
   },
-  heroWordPrefixSecond: {
-    marginLeft: 1,
-  },
-  heroWordPrefixGuard: {
-    color: 'transparent',
-  },
-  heroSubtitle: {
-    fontSize: 16,
-    fontFamily: 'Lato_400Regular',
-    color: organicTheme.dark,
-    opacity: 0.6,
-    marginTop: 12,
-    lineHeight: 24,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontFamily: 'PlayfairDisplay_400Regular_Italic',
-    color: organicTheme.dark,
-    opacity: 0.8,
-    marginBottom: 15,
-    marginLeft: 5,
-  },
-  gridContainer: {
-    gap: 15,
-  },
-  // --- Card Styles ---
-  cardContainer: {
-    width: '100%',
-    borderRadius: 40, // High border radius for that "organic" pebble shape
-    padding: 24,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  cardContent: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  iconContainer: {
-    backgroundColor: 'rgba(255,255,255,0.5)', // Semi-transparent white backing
-    padding: 12,
-    borderRadius: 20,
-  },
-  shine: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: '60%',
-    borderRadius: 50
-  },
-  cardTitle: {
-    fontSize: 20,
-    fontFamily: 'PlayfairDisplay_400Regular_Italic',
-    marginBottom: 4,
-  },
-  cardSubtitle: {
-    fontSize: 14,
-    fontFamily: 'Lato_400Regular',
-    opacity: 0.7,
-  },
-  watermarkContainer: {
-    position: 'absolute',
-    bottom: -20,
-    right: -20,
-    opacity: 0.05,
-    transform: [{ rotate: '-15deg' }]
-  }
 });
-

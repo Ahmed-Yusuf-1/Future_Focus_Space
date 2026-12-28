@@ -8,9 +8,9 @@ Earlier plans are in [docs/archive](docs/archive).
 
 **Updated:** 2026-12-28
 
-**Now:** Targets 1 and 2 are merged. Target 3 is built, tested on the emulator
-and reviewed, on `feat/safe-local-data`. The owner wants the targets done one
-after the other without stopping, so **Target 4** follows directly.
+**Now:** Targets 1 to 3 are merged. Target 4 is built, tested on the emulator and
+reviewed, on `feat/home-and-shared-pieces`. The owner wants the targets done one
+after the other without stopping, so **Target 5** follows directly.
 
 **For the very end, together with the owner** (decided 2026-12-28)
 
@@ -23,6 +23,8 @@ after the other without stopping, so **Target 4** follows directly.
   --install`, and `node scripts/launch-check.mjs --phone` for the launch time.
 - The first section of `docs/private/security-findings.md`, which exists only on
   the owner's computer.
+- A bar with tabs instead of the menu? Only a proposal:
+  [docs/research/menu-or-tabs.md](docs/research/menu-or-tabs.md).
 - Google sign-in needs a build signed with our own key, so from EAS. The key that
   signs builds on this computer is the same in every new Expo project. **Do not
   register it in Firebase.** "Continue with Google" fails in local builds and
@@ -199,6 +201,37 @@ app or the phone in that moment.
 | Phone without any free space | "The block was not saved", the name stays, the second try works |
 | Ten launches | median 556 ms, 10 of 10 good |
 
+## Target 4: Home, navigation and shared pieces
+
+**Goal.** Getting around feels right everywhere, and the pages look and behave
+as if one person had made them.
+
+### Done when
+
+- Back always does what people expect, also with the menu open.
+- Nothing moves or uses the battery when nobody can see it.
+- Every page can be used with the largest text, on a small phone, in dark mode
+  and with a screen reader.
+- New pages are put together from pieces in `components/ui/`.
+- `npm run review:full` passes and the reading pass has nothing important left.
+
+### Decisions
+
+- **The menu stays.** Tabs are a proposal for the owner, see above.
+- **Screens change to the shared pieces with their own target:** timer, Active
+  Recall, Spaced Repetition, calendar and profile still have their old frames.
+
+### Result, 2026-12-28
+
+| | Before | Now |
+| --- | --- | --- |
+| Back with the menu open | changed the page behind it | closes the menu |
+| Home chosen from the timer | a second Home on top of the first | the one that was there |
+| Pictures drawn in 5 s on Settings | Home went on moving behind it | 0 |
+| Code of Home, Settings, About, Help, Privacy and timer settings | 1,973 lines | 685 lines |
+| Things to tap that do not say what they are | 50 | 31, all on screens with their own target |
+| Ten launches | median 556 ms, all good | median 616 ms, all good |
+
 ## Session record
 
 ### 2026-12-22: groundwork
@@ -299,3 +332,17 @@ Done by the assistant at the owner's request.
   one with the same address, sound and notifications off and on.
 - **Not tried:** a real loss of power, iOS, and a very large collection on a
   phone. The tests cover 5,000 cards and an interruption at every step.
+
+### 2026-12-28: Target 4, Home, navigation and shared pieces
+
+- **Menu.** A window of its own. Back, a swipe and a tap beside it close it, and
+  a screen reader stays inside. It goes back to a page that is already open.
+- **Home.** The changing word was rewritten. It moves only while it is seen, and
+  not for people who asked for less motion. The card for flashcards says how many
+  are waiting. "Deep Work" no longer looks like it opens something.
+- **Shared pieces.** `Page`, `Section`, `Row`, `LinkRow`, `SwitchRow`, `FoldRow`
+  and `Choices` in `components/ui/`. Six pages use them.
+- **Text.** Quiet text was too pale to read well. Questions in Help fold open.
+- **Tried on the emulator:** all of it in light and dark, with the largest text,
+  on a small screen, without motion, and the ways through the menu.
+- **Not tried:** a real screen reader, iOS, a tablet.

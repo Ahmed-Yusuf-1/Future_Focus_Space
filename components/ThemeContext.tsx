@@ -32,7 +32,7 @@ const lightColors = {
 
   // Text
   text: '#2C3E50',
-  textSecondary: 'rgba(44, 62, 80, 0.6)',
+  textSecondary: 'rgba(44, 62, 80, 0.78)',
   textOnDark: '#F2F0E9',
 
   // Cards / surfaces
@@ -88,7 +88,7 @@ const darkColors: ThemeColors = {
 
   // Text
   text: '#E8E2D9',
-  textSecondary: 'rgba(232, 226, 217, 0.6)',
+  textSecondary: 'rgba(232, 226, 217, 0.72)',
   textOnDark: '#1A1D21',
 
   // Cards / surfaces – semi-transparent dark elevated surfaces

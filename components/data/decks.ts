@@ -75,6 +75,16 @@ export const readDueCards = (deckId: string) =>
     return { name: deck.name, cards };
   });
 
+/** How many cards wait in all decks together. */
+export const countDueCards = () =>
+  read(async (db) => {
+    const row = await db.getFirstAsync<{ count: number }>(
+      'SELECT count(*) AS count FROM cards WHERE due <= ?',
+      Date.now(),
+    );
+    return row?.count ?? 0;
+  });
+
 export const addCard = (deckId: string, question: string, answer: string) =>
   change(async (db) => {
     const now = Date.now();

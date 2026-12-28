@@ -7,6 +7,9 @@
  * - A subtle press-down animation on touch
  * - Optional directional arrow indicator
  *
+ * A card without `onPress` is only something to read: it does not press in, has
+ * no arrow and is not announced as a button.
+ *
  * Used throughout the app for study-method cards and settings entries.
  */
 import React from 'react';
@@ -40,6 +43,9 @@ interface OrganicCardProps {
   borderRadius?: number;
   fontSize?: number;
   showArrow?: boolean;
+  /** A word in the corner where the arrow would be. */
+  badge?: string;
+  accessibilityHint?: string;
 }
 
 /**
@@ -71,6 +77,8 @@ export const OrganicCard = ({
   borderRadius,
   fontSize,
   showArrow = true,
+  badge,
+  accessibilityHint,
 }: OrganicCardProps) => {
   const { colors: themeColors } = useTheme();
   const resolvedTextColor = textColor ?? themeColors.text;
@@ -98,6 +106,11 @@ export const OrganicCard = ({
       />
       <Pressable
         onPress={onPress}
+        disabled={!onPress}
+        accessible
+        accessibilityRole={onPress ? 'button' : undefined}
+        accessibilityLabel={[title, badge, subtitle].filter(Boolean).join('. ')}
+        accessibilityHint={accessibilityHint}
         style={({ pressed }) => [
           styles.cardContainer,
           {
@@ -123,7 +136,7 @@ export const OrganicCard = ({
           ]}
         >
           {!showArrow && icon ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+            <View style={styles.inOneLine}>
               {icon}
               <Text style={[styles.cardTitle, { color: resolvedTextColor, ...(fontSize !== undefined && { fontSize }) }]}>{title}</Text>
               {subtitle ? <Text style={[styles.cardSubtitle, { color: resolvedTextColor }]}>{subtitle}</Text> : null}
@@ -132,8 +145,14 @@ export const OrganicCard = ({
             <>
               {(icon || showArrow) && (
                 <View style={styles.cardHeader}>
-                  {icon ? <View style={styles.iconContainer}>{icon}</View> : <View />}
-                  {showArrow && <Feather name="arrow-up-right" size={20} color={resolvedTextColor} style={{ opacity: 0.6 }} />}
+                  {icon ? <View style={[styles.iconContainer, { backgroundColor: themeColors.iconContainerBg }]}>{icon}</View> : <View />}
+                  {badge ? (
+                    <View style={[styles.badge, { borderColor: resolvedTextColor }]}>
+                      <Text style={[styles.badgeText, { color: resolvedTextColor }]}>{badge}</Text>
+                    </View>
+                  ) : showArrow && onPress ? (
+                    <Feather name="arrow-up-right" size={20} color={resolvedTextColor} style={{ opacity: 0.6 }} />
+                  ) : null}
                 </View>
               )}
               <View>
@@ -143,8 +162,6 @@ export const OrganicCard = ({
             </>
           )}
         </View>
-
-        <View style={styles.watermarkContainer} />
       </Pressable>
     </View>
   );
@@ -168,7 +185,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   iconContainer: {
-    backgroundColor: 'rgba(255,255,255,0.5)',
     padding: 12,
     borderRadius: 20,
   },
@@ -180,13 +196,27 @@ const styles = StyleSheet.create({
   cardSubtitle: {
     fontFamily: 'Lato_400Regular',
     fontSize: 14,
-    opacity: 0.7,
+    lineHeight: 19,
+    opacity: 0.8,
   },
-  watermarkContainer: {
-    position: 'absolute',
-    bottom: -20,
-    right: -20,
-    opacity: 0.05,
-    transform: [{ rotate: '-15deg' }],
+  // Wraps instead of being cut off when the text is large.
+  inOneLine: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    columnGap: 10,
+  },
+  badge: {
+    borderWidth: 1,
+    borderRadius: 50,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    opacity: 0.85,
+  },
+  badgeText: {
+    fontFamily: 'Lato_400Regular',
+    fontSize: 13,
+    lineHeight: 18,
   },
 });
