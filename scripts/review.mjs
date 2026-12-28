@@ -207,12 +207,15 @@ const selfTest = tool(bin('scripts/review-rules.test.mjs'), []);
 const serverTests = tool(bin('scripts/local-server.mjs'), ['--test']);
 const expoVersions = tool(bin('node_modules/expo/bin/cli'), ['install', '--check']);
 
-/** Exports the real Android bundle, then looks for values inside it that only we should have. */
+/**
+ * Exports the real bundles, then looks for values inside them that only we should have.
+ * iOS cannot be built on Windows, so this is the only check it gets here.
+ */
 async function bundleStage() {
   const outDir = mkdtempSync(path.join(tmpdir(), 'focus-review-'));
   try {
     const { code, output } = await run(bin('node_modules/expo/bin/cli'), [
-      'export', '--platform', 'android', '--no-bytecode', '--output-dir', outDir,
+      'export', '--platform', 'android', '--platform', 'ios', '--no-bytecode', '--output-dir', outDir,
     ]);
     if (code !== 0) return { errors: [tail(output)] };
 
@@ -248,7 +251,7 @@ const STAGES = [
     levels: ['standard', 'full'],
     checks: { lint, 'app types': appTypes, 'backend types': backendTypes, 'unit tests': unitTests },
   },
-  { title: 'Release shape', levels: ['full'], checks: { 'Expo versions': expoVersions, 'Android bundle': bundleStage, 'rules and functions': serverTests } },
+  { title: 'Release shape', levels: ['full'], checks: { 'Expo versions': expoVersions, 'Android and iOS bundles': bundleStage, 'rules and functions': serverTests } },
 ];
 
 let failed = false;

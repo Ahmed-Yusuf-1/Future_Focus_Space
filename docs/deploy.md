@@ -69,6 +69,35 @@ firebase firestore:delete _rate_limits --recursive
    timer and a calendar that reminds of events. If Google refuses, take
    `./plugins/withExactAlarms` out of `app.json`, see `docs/research/timer.md`.
 5. Decide on ages first, see the decisions in `plan.md`.
+6. If the Play Console still asks about **foreground services**, the answer is
+   none. Versions up to 1.0.4 asked for one without using it, and for the camera
+   and the storage. What the app may ask for is in `app.json`, and nothing else
+   should show up under App bundle explorer > Permissions.
+7. **Crashes** are in the Play Console under Android vitals, from people who share
+   diagnostics with Google. That is enough for the start. A service of its own
+   would see more, but it is one more company that gets data of students.
+
+## The first version for iPhone
+
+Nobody has built or tried it yet. EAS builds it in the cloud, so no Mac is needed
+for that. A real iPhone is needed to try it.
+
+1. A paid Apple developer account.
+2. In Firebase, add an iOS app with the id `com.ahmed.focusSpace` and put its
+   `GoogleService-Info.plist` into this folder. Git ignores it. Without it the
+   build stops.
+3. **Another way to sign in.** An app that offers Google also has to offer one that
+   takes only name and email, can hide the email address, and does not use
+   anything for advertising without asking ([guideline 4.8][apple]). Sign in with
+   Apple is made for that. Until then, the Google button could be left out on iOS.
+4. **AI.** People have to agree before something of theirs goes to the AI of
+   another company ([guideline 5.1.2][apple]). The app says it next to each button
+   that sends something. Apple may want a question of its own.
+5. Register App Attest, see "Turn App Check on" below.
+6. `eas build --platform ios`, then try everything once: signing in, the timer
+   with the phone locked, reminders, recording, a profile picture, two phones.
+
+[apple]: https://developer.apple.com/app-store/review/guidelines/
 
 ## Turn App Check on
 
