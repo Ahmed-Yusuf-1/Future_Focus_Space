@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import {
   RecordingPresets,
@@ -29,13 +29,19 @@ export function useRecorder({
   /** When it stops by itself, or null while the microphone is off. */
   const [endsAt, setEndsAt] = useState<number | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(seconds);
+  /** Between start and stop. Known at once, for a second tap. */
+  const isInUse = useRef(false);
 
   /** Returns what went wrong, or null. */
   const start = async (): Promise<string | null> => {
+    if (isInUse.current) return null;
+    isInUse.current = true;
     try {
       const { granted } = await requestRecordingPermissionsAsync();
-      if (!granted)
+      if (!granted) {
+        isInUse.current = false;
         return 'Focus Space needs the microphone for this. You can allow it in the settings of your phone.';
+      }
       await setAudioModeAsync({
         allowsRecording: true,
         playsInSilentMode: true,
@@ -46,12 +52,14 @@ export function useRecorder({
       setEndsAt(Date.now() + seconds * 1000);
       return null;
     } catch (error) {
+      isInUse.current = false;
       console.warn('The recording did not start', error);
       return 'The recording did not start. Please try again.';
     }
   };
 
   const turnOff = async () => {
+    isInUse.current = false;
     setEndsAt(null);
     await recorder.stop();
     // Otherwise other sounds stay quiet on an iPhone.
@@ -59,6 +67,7 @@ export function useRecorder({
   };
 
   const stop = async () => {
+    if (!isInUse.current) return;
     let audio: string | null = null;
     try {
       await turnOff();

@@ -83,7 +83,7 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
         ┌─────────────────────────── Mobile App (Expo / React Native) ───────────────────────────┐
         │  expo-router screens (app/)                                                              │
         │     • Techniques: activeRecall, pomodoro, spacedRepetition, deepWork                     │
-        │     • Tabs: main, calender, profile, settings   • Auth: signin/signup/onboarding         │
+        │     • Tabs: main, calendar, profile, settings   • Auth: signin/signup/onboarding         │
         │  Local state/persistence: React Context (Theme) + SQLite, AsyncStorage                    │
         └───────────────┬───────────────────────────────────────────────┬──────────────────────────┘
                         │ Auth + Firestore (direct SDK)                  │ HTTPS callable
