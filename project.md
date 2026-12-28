@@ -31,7 +31,7 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
 | Technique | Route | What it does today | Key files |
 |---|---|---|---|
 | **Active Recall** | `/activeRecall` | User enters a topic → Gemini returns a **summary + quiz**; questions are asked **one at a time** (open-ended). User can **speak answers** (recorded audio) which are graded by AI. Tracks per-topic **weaknesses** to focus future quizzes. | `app/activeRecall.tsx` |
-| **Pomodoro Flow** | `/pomodoro` | Customizable focus/break timer with completion notifications, an AI-generated **to-do plan**, and **real-time collaborative sessions** (study with a friend via invites). | `app/pomodoro.tsx`, `components/usePomodoro.ts` |
+| **Pomodoro Flow** | `/pomodoro` | Timer for 25 or 50 minutes with breaks. It goes on when the app is closed. a **to-do plan** that people write themselves or let AI make, and **real-time collaborative sessions** (study with a friend via invites). | `app/pomodoro.tsx`, `components/timer/`, `components/together/` |
 | **Spaced Repetition** | `/spacedRepetition` | Flashcard decks ("blocks") scheduled by the **FSRS** algorithm (`ts-fsrs`). Review with 4 ratings (Again/Hard/Good/Easy); shows predicted next intervals; flip animation. Cards are **created manually** today. | `app/spacedRepetition.tsx`, `app/spacedRepetitionBlock.tsx`, `components/fsrsService.ts`, `components/spacedRepetitionStorage.ts`, `components/useDueCards.ts` |
 | **Deep Work** | `/deepWork` | **Placeholder only** ("Hello Deep Work"); shown as "Coming Soon" on the home screen. The intended concept (distraction-free deep focus) is described in `docs/archive/plan-2026-09.md`. | `app/deepWork.tsx` |
 
@@ -120,7 +120,7 @@ Future_Focus_Space/
 │  │  ├─ profile.tsx
 │  │  └─ settings.tsx
 │  ├─ activeRecall.tsx     # Active Recall (1312 lines — large)
-│  ├─ pomodoro.tsx         # Pomodoro + collaboration (2497 lines — large)
+│  ├─ pomodoro.tsx         # The timer, put together from components/timer and /together
 │  ├─ spacedRepetition.tsx / spacedRepetitionBlock.tsx
 │  ├─ deepWork.tsx         # Placeholder
 │  ├─ signin/signup/forgot-password/verify-email/onboarding.tsx
@@ -130,11 +130,13 @@ Future_Focus_Space/
 │  ├─ data/        what people save on the phone: one database for each person
 │  ├─ launch/      splash, held links, back button, error screen
 │  ├─ auth/        signing in, creating accounts, confirming email, messages
-│  ├─ ui/          what pages are made of: Page, Section, Row, Button, TextField, Notice, FormPage
+│  ├─ ui/          what pages are made of: Page, Section, Row, Dialog, Button, TextField, Notice, FormPage
 │  ├─ home/        the changing word in the title of Home
+│  ├─ timer/       clock.ts has the rules, timer.ts the timer that runs, signals.ts its notifications
+│  ├─ together/    protocol.ts has the rules of a shared session, session.ts the one that runs
 │  ├─ brand/       Logo and its moving rings
 │  ├─ (components) OrganicCard, HamburgerMenu, ReviewHorizonHistogram, ...
-│  ├─ (hooks)      usePomodoro, usePushNotifications, useDueCards, useNavigationGuard,
+│  ├─ (hooks)      usePushNotifications, useDueCards, useNavigationGuard,
 │  │               useInactivityReengagement, ThemeContext (provider+hook)
 │  ├─ (services)   fsrsService, settings, calendarReminders, scheduleNotification, analytics, invitations, studyHistory, recordings, profilePicture
 │  └─ (utils/cfg)  regex
@@ -161,8 +163,9 @@ global **`HamburgerMenu`** rendered in the root layout, and via the technique ca
 The menu goes back to a page that is already open (`dismissTo`) instead of opening it again.
 
 A page behind the menu is a `Page` with `Section`s from `components/ui/Page.tsx`, filled with the rows of
-`components/ui/Row.tsx`. Pages before Home use `FormPage`. The timer, Active Recall, Spaced Repetition, the
-calendar and the profile still have frames of their own.
+`components/ui/Row.tsx`. Questions and small forms are a `Dialog`. Pages
+before Home use `FormPage`. Active Recall, Spaced Repetition, the calendar and the profile still have
+frames of their own.
 
 | Route | Screen | Notes |
 |---|---|---|
@@ -220,7 +223,7 @@ hidden or moved when somebody else signs in, and deleting an account deletes its
 | `topics` | Last quiz and weak spots of each Active Recall topic |
 | `focus_sessions` | Finished focus time |
 | `days` | Days on which the app was opened, and seconds. The streak is counted from them |
-| `saved` | Small values such as the running timer |
+| `saved` | Small values: the running timer, the to-do plan, the shared session, addresses invited lately |
 
 What a guest did moves into the account they sign in to. If the app is closed in the middle, the next
 start finishes it.
@@ -233,7 +236,7 @@ start finishes it.
 | `@focus_space_dark_mode` | Theme | `ThemeContext.tsx` |
 | `guestMode`, `signUpDraft` | Trying the timer, half-filled sign-up (never the password) | `session/savedLaunch.ts` |
 | `onboardingSeen:{uid}`, `forceOnboarding:{uid}` | Onboarding finished or still due | `session/savedLaunch.ts` |
-| `recentInviteEmails:{email}` | Addresses invited lately | `pomodoro.tsx` |
+| `recentInviteEmails:{email}` | Addresses invited lately, from versions up to 1.0.4. Only read | `together/recentInvites.ts` |
 | `guestDataGoesTo` | A guest is becoming this account | `data/database.ts` |
 
 ### 7.2 Firestore collections
@@ -302,8 +305,9 @@ A **deck** (the app says "block") has cards. A **card** carries its FSRS state: 
   Verify native config, insets, and system-bar contrast on devices.
 - Root `SafeAreaView` uses `edges={['bottom']}` only. `Page` and `FormPage` add the room at the top.
 - Native open modals suppress `BackHandler` events, so each needs `onRequestClose`.
-- Background timer accuracy differs by OS (iOS suspends JS timers; the app compensates with
-  AppState math + scheduled notifications).
+- The timer counts nothing. It knows when a phase ends, and the notifications for the coming phases are
+  planned ahead with the phone. On Android they need the permission in `plugins/withExactAlarms.js` to
+  be on time, see `docs/research/timer.md`.
 
 ---
 

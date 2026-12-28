@@ -15,8 +15,10 @@ You can use the timer without an account. What you do then stays on your phone.
 These are never sent to us:
 
 - your flashcards, calendar and reminders
-- your timer settings, study time and streak
+- your timer settings, to-do list, study time and streak
 - your quizzes and the addresses you invited recently
+
+Your to-do list leaves the phone only when you ask the AI to make a plan of it.
 
 If you back up your phone with Google or Apple, that backup may contain them.
 Uninstalling the app removes them from the phone.
