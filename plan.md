@@ -8,9 +8,9 @@ Earlier plans are in [docs/archive](docs/archive).
 
 **Updated:** 2026-12-28
 
-**Now:** Targets 1 to 3 are merged. Target 4 is built, tested on the emulator and
-reviewed, on `feat/home-and-shared-pieces`. The owner wants the targets done one
-after the other without stopping, so **Target 5** follows directly.
+**Now:** Targets 1 to 9 are built, tested on the emulator and reviewed. The
+owner wants the targets done one after the other without stopping, so **Target
+10** follows, then what is possible of 11.
 
 **For the very end, together with the owner** (decided 2026-12-28)
 
@@ -346,3 +346,28 @@ Done by the assistant at the owner's request.
 - **Tried on the emulator:** all of it in light and dark, with the largest text,
   on a small screen, without motion, and the ways through the menu.
 - **Not tried:** a real screen reader, iOS, a tablet.
+
+### 2026-12-28: Targets 5 to 9
+
+- **Timer and studying together (5, 9).** The timer is worked out from the time at
+  which a phase ends, so it is right after the app was closed. Signals are exact
+  alarms. In the test the phone was asleep and the app closed: the signal came
+  0.2 seconds after the end. A shared session survives a closed app, a pause on
+  either side and the other one leaving. Notes: `docs/research/timer.md`.
+- **Flashcards (6).** The rating comes after the answer. What a button says is what
+  is saved. Undo, skip, edit, delete, search, and one sitting for all blocks.
+  Notes: `docs/research/flashcards.md`.
+- **Active Recall (7).** One question at a time from memory, then compare. Missed
+  ones come again and become flashcards. Own notes, and a way to report what the
+  AI wrote. The server has a new function and a changed quiz; old versions of the
+  app still get what they know.
+- **Calendar (8).** A month with the time studied, sessions that can be changed,
+  and a line that says when reminders cannot come. The page went from 1,760 lines
+  to small pieces. The button that could be dragged onto a day is replaced by a
+  field for the day.
+- **Found on the way:** with animations turned off on the phone, everything that
+  faded in stayed invisible, also the texts in Help. A lint rule forbids that way
+  of doing it now.
+- **Tried on the emulator:** all of the above, light and dark, with animations on
+  and off. The other person in a shared session was a script. **Not tried:** two
+  real phones, iOS, questions from the real Gemini.

@@ -31,12 +31,13 @@ assistant** (Google Gemini) and **light social/collaboration** features on top.
 | Technique | Route | What it does today | Key files |
 |---|---|---|---|
 | **Active Recall** | `/activeRecall` | A topic, or the person's own notes → Gemini writes a summary and questions with their answers. One question at a time: answer from memory, see the answer, tick what was in it. Missed ones come again at the end and become flashcards. Saved after every step. Afterwards, one minute of explaining out loud can be graded by AI. | `app/activeRecall.tsx`, `components/recall/` |
-| **Pomodoro Flow** | `/pomodoro` | Timer for 25 or 50 minutes with breaks. It goes on when the app is closed. a **to-do plan** that people write themselves or let AI make, and **real-time collaborative sessions** (study with a friend via invites). | `app/pomodoro.tsx`, `components/timer/`, `components/together/` |
+| **Pomodoro Flow** | `/pomodoro` | Timer for 25 or 50 minutes with breaks. It goes on when the app is closed. A **to-do plan** that people write themselves or let AI make, and **real-time collaborative sessions** (study with a friend via invites). | `app/pomodoro.tsx`, `components/timer/`, `components/together/` |
 | **Spaced Repetition** | `/spacedRepetition` | Flashcard decks ("blocks") scheduled by the **FSRS** algorithm (`ts-fsrs`). One sitting goes through one block or all: answer, then Forgot, Hard, Good or Easy, each with the time until the card comes back. Undo, skip, edit, delete, search. | `app/spacedRepetition.tsx`, `app/spacedRepetitionBlock.tsx`, `app/review.tsx`, `components/cards/`, `components/fsrsService.ts`, `components/data/decks.ts` |
 | **Deep Work** | `/deepWork` | **Placeholder only** ("Hello Deep Work"); shown as "Coming Soon" on the home screen. The intended concept (distraction-free deep focus) is described in `docs/archive/plan-2026-09.md`. | `app/deepWork.tsx` |
 
 ### Supporting features
-- **Smart Calendar** (`/(tabs)/calender`) — study blocks / deadlines with reminders and a usage heatmap.
+- **Calendar** (`/(tabs)/calendar`) — a month that shows how long somebody studied on each day, and what is
+  planned. Planned sessions can be changed, deleted and planned again, and remind on time. `components/calendar/`.
 - **Profile & Progress** (`/(tabs)/profile`, `/editProfile`) — display name, photo (Firebase
   Storage), profile-strength meter, Pomodoro totals, **launch streak**, daily usage heatmap.
 - **Settings** (`/(tabs)/settings`) — theme (light/dark), notifications & sound toggles,
@@ -114,9 +115,9 @@ Future_Focus_Space/
 │  ├─ +native-intent.tsx   # Every link that opens the app passes here first
 │  ├─ +not-found.tsx       # Unknown links go to the start
 │  ├─ (tabs)/              # Tab group (tab bar hidden; nav via HamburgerMenu)
-│  │  ├─ _layout.tsx       # main / calender / profile / settings
+│  │  ├─ _layout.tsx       # main / calendar / profile / settings
 │  │  ├─ main.tsx          # Home hub: technique cards
-│  │  ├─ calender.tsx      # Calendar (1880 lines — large)
+│  │  ├─ calendar.tsx      # Calendar, put together from components/calendar
 │  │  ├─ profile.tsx
 │  │  └─ settings.tsx
 │  ├─ activeRecall.tsx     # Active Recall, put together from components/recall
@@ -136,8 +137,9 @@ Future_Focus_Space/
 │  ├─ together/    protocol.ts has the rules of a shared session, session.ts the one that runs
 │  ├─ cards/       review.ts has the rules of a sitting with flashcards
 │  ├─ recall/      session.ts has the rules of studying a topic
+│  ├─ calendar/    days.ts and form.ts have the rules, the rest shows them
 │  ├─ brand/       Logo and its moving rings
-│  ├─ (components) OrganicCard, HamburgerMenu, ReviewHorizonHistogram, ...
+│  ├─ (components) OrganicCard, HamburgerMenu, ...
 │  ├─ (hooks)      usePushNotifications, useNavigationGuard,
 │  │               useInactivityReengagement, ThemeContext (provider+hook)
 │  ├─ (services)   fsrsService, settings, calendarReminders, scheduleNotification, analytics, invitations, studyHistory, recordings, profilePicture
@@ -166,17 +168,18 @@ The menu goes back to a page that is already open (`dismissTo`) instead of openi
 
 A page behind the menu is a `Page` with `Section`s from `components/ui/Page.tsx`, filled with the rows of
 `components/ui/Row.tsx`. Questions and small forms are a `Dialog`. Pages
-before Home use `FormPage`. The calendar and the profile still have frames of
-their own.
+before Home use `FormPage`. Something new fades in with `Appear`, never with
+`entering` of Reanimated: with animations turned off, that leaves it invisible.
+The profile still has a frame of its own.
 
 | Route | Screen | Notes |
 |---|---|---|
 | `/` | `app/index.tsx` | Start; also handles the notification that opened the app |
 | `/(tabs)/main` | Home hub | Technique cards (`OrganicCard`) |
-| `/(tabs)/calender` | Calendar | Study blocks, reminders |
+| `/(tabs)/calendar` | Calendar | What was studied and what is planned, reminders |
 | `/(tabs)/profile` | Profile | Stats, streak, photo |
 | `/(tabs)/settings` | Settings | Theme, notifications, account |
-| `/activeRecall` | Active Recall | AI quiz |
+| `/activeRecall` | Active Recall | With `topic` it is filled in already, for a planned session |
 | `/pomodoro` | Pomodoro | Timer + collaboration |
 | `/spacedRepetition` → `/spacedRepetitionBlock` | All blocks → one block | |
 | `/review` | Going through the cards that are due | With `blockId` only from one block |
