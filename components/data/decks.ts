@@ -1,3 +1,4 @@
+import { State } from 'ts-fsrs';
 import type { Rating } from '../fsrsService';
 import { change, read } from './database';
 import { newId } from './newId';
@@ -44,6 +45,16 @@ const DECK = `SELECT id, name,
       AS dueCount,
     (SELECT min(due) FROM cards WHERE deck_id = decks.id) AS nextDue
   FROM decks`;
+
+/** How many cards somebody knows, so that they come back after days. */
+export const countLearned = () =>
+  read(async (db) => {
+    const row = await db.getFirstAsync<{ learned: number }>(
+      'SELECT count(*) AS learned FROM cards WHERE state = ?',
+      State.Review,
+    );
+    return row?.learned ?? 0;
+  });
 
 export const readDecks = () =>
   read((db) =>

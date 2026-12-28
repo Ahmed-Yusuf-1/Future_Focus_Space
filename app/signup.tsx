@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Linking, StyleSheet, Text, View } from 'react-native';
-import { FontAwesome } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { continueWithGoogle, createAccount } from '@/components/auth/account';
 import type { AuthProblem } from '@/components/auth/authMessages';
@@ -9,8 +8,8 @@ import {
   checkEmail,
   checkName,
   checkNewPassword,
-  passwordRules,
 } from '@/components/auth/fields';
+import { PasswordChecklist } from '@/components/auth/PasswordChecklist';
 import {
   getSession,
   getSignUpDraft,
@@ -195,38 +194,6 @@ export default function SignUp() {
   );
 }
 
-/** What the password still needs, ticked off while typing. */
-function PasswordChecklist({ password }: { password: string }) {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.rules}>
-      {passwordRules(password).map(({ label, isMet }) => (
-        <View
-          key={label}
-          style={styles.rule}
-          accessible
-          accessibilityLabel={`${label}, ${isMet ? 'done' : 'still needed'}`}
-        >
-          <FontAwesome
-            name={isMet ? 'check-circle' : 'circle-o'}
-            size={16}
-            color={isMet ? colors.successText : colors.placeholder}
-            style={styles.ruleIcon}
-          />
-          <Text
-            style={[
-              styles.ruleText,
-              { color: isMet ? colors.successText : colors.text },
-            ]}
-          >
-            {label}
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 function Agreement() {
   const { colors } = useTheme();
   const link = (text: string, url: string) => (
@@ -248,25 +215,6 @@ function Agreement() {
 }
 
 const styles = StyleSheet.create({
-  rules: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    rowGap: 6,
-    marginBottom: 18,
-  },
-  rule: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minWidth: '50%',
-    paddingRight: 8,
-  },
-  ruleIcon: { width: 22 },
-  ruleText: {
-    flexShrink: 1,
-    fontFamily: 'Lato_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-  },
   actions: { gap: 12 },
   agreement: {
     fontFamily: 'Lato_400Regular',
