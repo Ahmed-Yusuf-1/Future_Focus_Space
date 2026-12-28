@@ -8,9 +8,9 @@ Earlier plans are in [docs/archive](docs/archive).
 
 **Updated:** 2026-12-28
 
-**Now:** Targets 1 to 9 are built, tested on the emulator and reviewed. The
+**Now:** Targets 1 to 10 are built, tested on the emulator and reviewed. The
 owner wants the targets done one after the other without stopping, so **Target
-10** follows, then what is possible of 11.
+11** follows.
 
 **For the very end, together with the owner** (decided 2026-12-28)
 
@@ -371,3 +371,15 @@ Done by the assistant at the owner's request.
 - **Tried on the emulator:** all of the above, light and dark, with animations on
   and off. The other person in a shared session was a script. **Not tried:** two
   real phones, iOS, questions from the real Gemini.
+
+### 2026-12-28: Target 10
+
+- **Profile.** A daily goal, one next step, and three numbers that are true.
+  "Achievements", "Study Goals" and "Profile strength" are gone. Notes:
+  `docs/research/profile-and-goals.md`.
+- **Changing details.** Name, picture, email and password each have their own small
+  dialog. The new address is confirmed by a link and shows up by itself.
+- **Help and About** say what is true today.
+- **Found on the way:** with large text, titles lost their tails on every page.
+- **Tried on the emulator:** every change, a wrong password, no connection, light
+  and dark, double text size on a small screen. **Not tried:** iOS, a real email.
