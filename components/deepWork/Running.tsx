@@ -70,7 +70,7 @@ export function Running({
         </View>
         <HoldButton
           onEnd={onEnd}
-          question="What you have done until now is added to your hours."
+          question="What you have done until now is added to your hours, from five minutes on."
         />
       </View>
     </View>

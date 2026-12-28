@@ -51,12 +51,12 @@ async function createChannels(): Promise<void> {
   };
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
     ...channel,
-    name: 'Pomodoro Complete',
+    name: 'End of a session',
     sound: SOUND,
   });
   await Notifications.setNotificationChannelAsync(SILENT_CHANNEL_ID, {
     ...channel,
-    name: 'Pomodoro Complete Silent',
+    name: 'End of a session, silent',
     sound: null,
   });
 }
